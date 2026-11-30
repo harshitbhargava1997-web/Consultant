@@ -10,8 +10,8 @@ Prototypes agreed with the owner:
 
 | PR | What | State |
 |---|---|---|
-| 1 | Pilot switch (Super Admin, per school and per teacher) and Students in User Management | this PR |
-| 2 | Library content model, Super Admin publishing (draft → numbered versions) and the teacher reader (book → group → letter → page, strip, projector, QR view) | next |
+| 1 | Pilot switch (Super Admin, per school and per teacher) and Students in User Management | released (PR #63) |
+| 2 | Library content model, Super Admin publishing (draft → numbered versions) and the teacher reader (book → group → letter → page, strip, projector) | this PR |
 | 3 | Teach this lesson, letter checks, group checks and re-checks in the teacher app | after 2 |
 | 4 | Student 360° admin pages (Pilot overview, Class, child panel, PDF) and Teacher 360° "checks on time" | after 3 |
 
@@ -92,7 +92,37 @@ Class (lesson)  {id, title, kind: learn|find|group-check, pages:[pageIds across 
 
 Child names never appear in logs, exports, the projector or the QR view.
 
+## What PR 2 builds
+
+- **School Success → Library** (Super Admin):
+  - New book: title, class, and kind. A Reading Book has Learn and Find and Read sections; a Writing Book has Big letter and Small letter.
+  - A template download per kind.
+  - Upload a spreadsheet with one row per letter. Every row is checked before anything is saved, and the problems are listed. Then Save draft.
+  - **Preview draft** in the real reader, then **Publish vN**, with a confirmation step.
+  - Consultants open published books read only. School leaders don't see the Library.
+- **Storage** (settings rows, no migration):
+  - `libraryIndex` holds the list of books, their versions and the draft.
+  - `libraryBook:<id>:draft` holds the draft. Each save replaces it.
+  - `libraryBook:<id>:v<n>` holds a published version. It is insert-only, so a version can never be overwritten.
+  - Every change is audited: `library-book-created`, `library-draft-saved` or `library-published`.
+- **Teacher app:**
+  - A fifth tab, **Library**, appears only when `pilotOpen(pilot, school, teacher)` is true. The server checks this again on every Library request.
+  - **Shelf:** the published books.
+  - **Book:** a letter picker grouped by Group, with Contents, Videos and Activities tabs.
+  - **Page:** drawn from the section template. It has sound buttons (the phone's voice), video buttons, the find-it grid, blends, and trace and four-line writing.
+  - **Teacher strip:** Story and Rhyme (Learn pages), Summary video, Puppets & flashcards, Activity or Game, and Check & answers.
+  - **Projector view:** the strip is not drawn at all. Flashcards show full screen.
+- **Columns:**
+  - Reading: `group, letter, action, words, blends, story, rhyme, activity, game, check_learn, check_find, puppet, action_video, summary_video, rhyme_video`.
+  - Writing: `group, letter, activity, check, big_video, small_video`.
+  - Lists are separated by `|`, and story and rhyme lines by `//`. Video links must be `https://` and open in a new tab.
+- **Not in PR 2:**
+  - Page pictures and the media zip: picture words show as words for now.
+  - QR short links and the QR simple view.
+  - Teach this lesson, and checks (PR 3).
+
 ## Rollback
 
 - **PR 1** adds two routes, two User Management tabs and settings rows (`libraryPilot`, `students:*`). Nothing existing changes.
+- **PR 2** adds one route, the Library page, the reader and the teacher Library tab, which only shows for pilot teachers. Reverting it hides the Library; the `library*` settings rows can stay.
 - **To roll back,** revert the PR. The settings rows can stay: nothing reads them without the code.
