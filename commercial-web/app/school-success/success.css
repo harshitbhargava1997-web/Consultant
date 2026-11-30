@@ -757,3 +757,30 @@
 .success-app .filterbar.fb .fb-field{display:inline-flex!important;flex-direction:row!important;align-items:center!important;text-align:left;margin:0}
 .success-app .filterbar.fb .fb-field>small{display:inline!important;margin:0!important}
 .success-app .filterbar.fb .search{min-width:180px}
+/* User management → Students and Library pilot (owner decision, 30 November 2026) */
+.success-app .sa-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;margin-bottom:6px}.success-app .sa-bar .field{min-width:260px;margin:0}
+.success-app .sa-bar .pill{display:inline-flex;align-items:center;gap:5px;margin-bottom:9px}
+.success-app .sa-panel{border:1px solid #cfe0d4;background:#f7fbf8;border-radius:10px;padding:16px;margin:0 0 18px}
+.success-app .sa-panel h3{margin-bottom:6px}.success-app .sa-panel input[type=file]{background:white;margin:6px 0 10px}
+.success-app .sa-count{font-size:12px;margin:6px 0 8px}.success-app .sa-bad{color:#a6513f}
+.success-app .sa-preview{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:white}
+.success-app .sa-preview td{padding:8px 12px}.success-app .sa-preview td small{display:block;margin-top:3px}
+.success-app .pill.sa-red{background:#fae9e1;color:#a6513f}.success-app .pill.sa-muted{background:#f1f3f1;color:#7c8984}.success-app .pill.sa-green{background:#eaf4e9;color:#548057}.success-app .pill.sa-blue{background:#edf2f8;color:#5f7896}
+.success-app .sa-form{grid-template-columns:repeat(4,minmax(0,1fr))}
+.success-app .sa-classes{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.success-app .sa-classes .chip,.success-app .students-admin .chip{border:1px solid var(--line);background:white;border-radius:16px;padding:6px 12px;font-size:12px;font-weight:700;color:#6f7d76}
+.success-app .sa-classes .chip.on{background:var(--green);border-color:var(--green);color:white}
+.success-app .sa-tools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.success-app .sa-tools .tabs{margin:0;border:0}
+.success-app .sa-table td{padding:10px 14px;vertical-align:middle}.success-app .sa-table input[type=checkbox]{width:16px;height:16px;accent-color:#2b6d55}.success-app .sa-table td input:not([type]){padding:6px 8px}
+.success-app .sa-row-actions{text-align:right;white-space:nowrap}.success-app .sa-row-actions .button{padding:6px 10px;margin-left:6px}
+.success-app .lp-search{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:2px 10px;max-width:340px;margin-bottom:12px;color:#7c8984}.success-app .lp-search input{border:0;padding:7px 2px}
+.success-app .lp-row{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:white}.success-app .lp-row.on{border-color:#bcd6c6;background:#f7fbf8}
+.success-app .lp-main{display:flex;align-items:center;gap:14px;padding:12px 14px}.success-app .lp-main>div{flex:1}.success-app .lp-main b{font-size:13px}
+.success-app .lp-toggle{width:42px;height:24px;border-radius:12px;background:#d7ddd9;position:relative;flex:none}.success-app .lp-toggle:after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:white;transition:left .15s}
+.success-app .lp-toggle.on{background:var(--green)}.success-app .lp-toggle.on:after{left:21px}
+.success-app .lp-teachers{border-top:1px solid var(--line);padding:12px 14px}
+.success-app .lp-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 14px;margin:10px 0}.success-app .lp-checks label{display:flex;align-items:center;gap:8px;font-size:12.5px}.success-app .lp-checks input{width:16px;height:16px;accent-color:#2b6d55}
+@media(max-width:760px){.success-app .sa-form{grid-template-columns:repeat(2,minmax(0,1fr))}.success-app .sa-bar .field{min-width:0;width:100%}}
+.success-app .library-pilot-admin .lp-search{display:flex!important;flex-direction:row!important;align-items:center!important;text-align:left}
+.success-app .library-pilot-admin .lp-search input{width:100%}
+.success-app .library-pilot-admin .lp-checks label{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;text-align:left;font-weight:500;color:var(--ink)}
