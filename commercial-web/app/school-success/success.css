@@ -643,3 +643,72 @@
 .success-app .ct-total{font-size:12.5px;margin:4px 0 0}
 @media(max-width:650px){.success-app .ct-table td{padding:8px 4px}.success-app .ct-stepper button{width:30px}}
 .success-app .my-day .ct-table td small{color:var(--muted)}
+/* School CRM: one page per school (owner decision, 30 November 2026) */
+.success-app .school-crm .sc-grid{display:grid;grid-template-columns:250px minmax(0,1fr) 330px;gap:16px;align-items:start}
+.success-app .school-crm .card{padding:18px;margin-bottom:16px}
+.success-app .school-crm h3{font-size:14px;margin-bottom:10px}
+.success-app .school-crm .sc-list input{padding:8px 10px;font-size:12px;margin-bottom:10px}
+.success-app .school-crm .sc-picker{display:none}
+.success-app .school-crm .sc-list ul{list-style:none;margin:0 0 10px;padding:0;max-height:560px;overflow:auto}
+.success-app .school-crm .sc-list li button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:9px 10px;border-radius:8px;font-size:12.5px}
+.success-app .school-crm .sc-list li button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.success-app .school-crm .sc-list li button:hover{background:#f4f7f4}
+.success-app .school-crm .sc-list li button.on{background:var(--mint);font-weight:700}
+.success-app .school-crm .sc-list li b{background:#fbe6e2;color:#a33a2b;border-radius:9px;font-size:10px;padding:1px 7px}
+.success-app .school-crm .md-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#c9d1cb}
+.success-app .school-crm .md-dot.red{background:#c4483a}.success-app .school-crm .md-dot.amber{background:#d69a2d}.success-app .school-crm .md-dot.green{background:#3f8f63}
+.success-app .school-crm .sc-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px}
+.success-app .school-crm .sc-head h2{font-size:18px}
+.success-app .school-crm .sc-head small{font-size:11.5px;margin-top:4px}
+.success-app .school-crm .sc-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.success-app .school-crm .sc-row.end{justify-content:flex-end}
+.success-app .school-crm .sc-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid #dce3dc;background:white;border-radius:7px;padding:6px 11px;font-size:11.5px;font-weight:650;color:var(--ink);white-space:nowrap;text-decoration:none}
+.success-app .school-crm .sc-btn:hover{background:#f1f5ef}
+.success-app .school-crm .sc-btn.primary{background:var(--green);border-color:var(--green);color:white}
+.success-app .school-crm .sc-btn.wa{color:#1f7a4a;border-color:#bfe0cc}
+.success-app .school-crm .sc-btn.ghost{border-color:transparent;color:var(--green);padding-inline:6px}
+.success-app .school-crm .sc-btn.danger{color:#a6513f;border-color:#efd5cd}
+.success-app .school-crm .sc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.success-app .school-crm .sc-chips button{border:1.5px solid #dce3dc;border-radius:16px;padding:5px 12px;font-size:11.5px;font-weight:650;background:white}
+.success-app .school-crm .sc-chips button.on{border-color:var(--green);background:var(--mint);color:var(--green)}
+.success-app .school-crm .sc-timeline{list-style:none;margin:6px 0 0;padding:0 0 0 14px;border-left:2px solid #e3ebe5}
+.success-app .school-crm .sc-item{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px 0 12px;font-size:12.5px}
+.success-app .school-crm .sc-item:before{content:'';position:absolute;left:-21px;top:13px;width:10px;height:10px;border-radius:50%;background:white;border:2px solid var(--green)}
+.success-app .school-crm .sc-item.pinned{background:#fffbef;border-radius:8px;padding-inline:8px}
+.success-app .school-crm .sc-item small{display:inline;font-size:11px}
+.success-app .school-crm .sc-item p{margin:4px 0 6px;font-size:12px;color:#55635c;white-space:pre-wrap}
+.success-app .school-crm .sc-note{font-weight:650;white-space:pre-wrap}
+.success-app .school-crm .sc-tag{font-size:10px;font-weight:700;border-radius:5px;padding:3px 7px;white-space:nowrap;background:#eef3f8;color:#3d5a80;align-self:start}
+.success-app .school-crm .sc-tag.ok{background:#e6f3ea;color:#2f7550}
+.success-app .school-crm .sc-tag.ticket{background:#f0eef8;color:#5b4b8a}.success-app .school-crm .sc-tag.ticket.high{background:#fbe6e2;color:#a33a2b}
+.success-app .school-crm .sc-tag.note{background:#f3f1ea;color:#6b5f3a}.success-app .school-crm .sc-tag.visit{background:#e8f1f6;color:#2f6680}
+.success-app .school-crm .sc-tag.follow{background:#fbf1dc;color:#8a5a12}
+.success-app .school-crm .sc-follow{font-size:12px;margin:4px 0 6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.success-app .school-crm .sc-done{color:#2f7550;font-weight:700;font-size:11.5px}
+.success-app .school-crm .sc-noteform{background:#f7f9f6;border-radius:9px;padding:10px;margin-bottom:12px}
+.success-app .school-crm .sc-noteform textarea{font-size:12.5px;margin-bottom:6px}
+.success-app .school-crm .sc-check{display:flex!important;align-items:center;gap:7px;font-size:12px;margin-bottom:8px}
+.success-app .school-crm .sc-check input{width:16px;height:16px}
+.success-app .school-crm .sc-wa{border:2px solid #bfe0cc;background:#f6fcf8}
+.success-app .school-crm .sc-link{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:white;border:1px solid #d6e8dc;border-radius:7px;padding:6px 8px;margin:6px 0 8px;color:#2b4c7a;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.success-app .school-crm .sc-wa textarea{font-size:12px;margin:4px 0 8px}
+.success-app .school-crm .sc-muted{color:var(--muted);font-size:11.5px;margin:4px 0}
+.success-app .school-crm small.sc-muted{display:block;margin-top:6px}
+.success-app .school-crm .sc-ok{color:#2f7550;font-size:11.5px;margin:8px 0 0}
+.success-app .school-crm .sc-error{color:#a6513f;font-size:12px;margin:6px 0}
+.success-app .school-crm .sc-form{display:flex;flex-direction:column;gap:4px}
+.success-app .school-crm .sc-form input,.success-app .school-crm .sc-form textarea{padding:8px 10px;font-size:12.5px;margin-bottom:6px}
+.success-app .school-crm .sc-form label{display:block;font-size:11.5px;font-weight:650;color:#55635c}
+.success-app .school-crm .sc-label{display:block;font-size:11.5px;font-weight:650;color:#55635c;margin-top:4px}
+.success-app .school-crm .sc-contacts{list-style:none;margin:0;padding:0}
+.success-app .school-crm .sc-contacts li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:12.5px}
+.success-app .school-crm .sc-contacts li small{font-size:10.5px}
+.success-app .sc-modal{width:560px}
+.success-app .sc-modal .sc-form input,.success-app .sc-modal .sc-form textarea{margin-bottom:8px}
+.success-app .sc-modal .sc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.success-app .sc-modal .sc-chips button{border:1.5px solid #dce3dc;border-radius:16px;padding:5px 12px;font-size:11.5px;font-weight:650;background:white}
+.success-app .sc-modal .sc-chips button.on{border-color:var(--green);background:var(--mint);color:var(--green)}
+.success-app .sc-modal .sc-label,.success-app .sc-modal label{display:block;font-size:11.5px;font-weight:650;color:#55635c}
+.success-app .sc-modal .sc-error{color:#a6513f;font-size:12px}
+@media(max-width:1250px){.success-app .school-crm .sc-grid{grid-template-columns:220px minmax(0,1fr)}.success-app .school-crm .sc-side{grid-column:2}}
+@media(max-width:850px){.success-app .school-crm .sc-grid{grid-template-columns:1fr}.success-app .school-crm .sc-side{grid-column:auto}.success-app .school-crm .sc-list ul{display:none}.success-app .school-crm .sc-picker{display:block;padding:8px 10px;margin-bottom:8px}}

@@ -92,3 +92,18 @@ The Overview opens on "My day" for consultants and Super Admin (school leaders k
 - **A school's target this week** = the higher of its minimum and the largest plan made for it. My day (numbers, To connect, School health), the CRM "Today" list and the CRM "Connect calls" table all use it. Super Admin's consultant cards and consultant pages show "Plan N · minimum M".
 - **Who sees plans:** a consultant sees their own plan, and from other consultants' plans only the schools they share, without who made them. Super Admin sees all plans.
 - **Not yet:** pausing targets in holiday weeks; planning next week ahead.
+
+## School CRM: one page per school (30 November 2026)
+
+School CRM opens on **School page**; **All records, templates & archive** keeps the earlier view (ticket and call lists, the editor, templates, archive) one tap away.
+
+- **Left:** the consultant's schools (Super Admin: all), red/amber/green health from My day and the number of items due today or overdue; search; on phones a school picker.
+- **Middle:**
+  - **Header:** school, teachers, active this week, last connected, open items.
+  - **Buttons:** + Log call, + Ticket (a short form: title, what is needed, priority, next action date), + Note.
+  - **Timeline:** calls (with the agreed follow-up and ✓ Done), tickets, notes (pinned on top) and classroom visits, filtered All / Calls / Tickets / Notes / Visits. "Open" on a call or ticket opens it in the earlier editor.
+- **Right:**
+  - **School WhatsApp group:** a name and the group invite link, which must be `https://chat.whatsapp.com/…` and is cleaned and checked again when read. Buttons: Open group, Copy link, Edit or Remove, and a ready message (editable) with "Copy message & open group". WhatsApp does not allow a website to post into a group, so the message is copied for the consultant to paste and send.
+  - **Contacts:** one-tap Call and WhatsApp, and Add or Edit.
+  - **Log a call:** Who, Outcome, Note, Next action, Follow up (Tomorrow / In 3 days / Next week / Pick date). It saves through the existing CRM save with its checks.
+- **Storage:** the group link and notes are kept in the School Success setting `crmSchool:<school>`, with a compare-and-set revision (a concurrent save is retried) and an audit row for each change (`crm-whatsapp-group-saved` / `-removed`, `crm-note-added` / `-pinned` / `-unpinned` / `-archived`). Notes are never deleted; Archive hides one and keeps it. API: `GET/POST /api/school-success/school-crm`, for consultants (their schools) and Super Admin only.
