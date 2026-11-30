@@ -2,6 +2,7 @@ import {withRequest,sessionIdentity,actor,database,checkOrigin,failure} from '@/
 import {service,checked} from '@/lib/school-success/database';
 import {moduleGrantSchema,readModuleGrant} from '@/lib/school-success/module-access';
 import {moduleSchools} from '@/lib/school-success/module-schools';
+import {loadArchives,removedSchools} from '@/lib/school-success/directory';
 import {validPassword} from '@/lib/password-policy';
 
 // Consultant logins (owner decision, 30 November 2026). Super Admin creates a consultant's sign-in (name, email,
@@ -62,7 +63,9 @@ export async function GET(req){return withRequest(req,async()=>{try{
   if(data.users.length<1000)break;
  }
  const assignments=(await checked(db.from('success_config').select('value').like('key','moduleAccess:%'))).map(r=>{try{return moduleGrantSchema.parse(JSON.parse(r.value));}catch{return null;}}).filter(Boolean);
- return Response.json({users,assignments,schools:await moduleSchools()},{headers});
+ // Removed schools (30 November 2026) are not offered for new allocations; existing allocations are kept as they are.
+ const [all,archives]=await Promise.all([moduleSchools(),loadArchives(database())]),removed=removedSchools(archives);
+ return Response.json({users,assignments,schools:all.filter(s=>!removed.has(s))},{headers});
 }catch(e){return failure(e);}});}
 export async function POST(req){return withRequest(req,async()=>{try{
  checkOrigin(req);const a=await actor(req);if(!a.isSuperAdmin)throw Error('403:Super Admin access required');

@@ -712,3 +712,16 @@
 .success-app .sc-modal .sc-error{color:#a6513f;font-size:12px}
 @media(max-width:1250px){.success-app .school-crm .sc-grid{grid-template-columns:220px minmax(0,1fr)}.success-app .school-crm .sc-side{grid-column:2}}
 @media(max-width:850px){.success-app .school-crm .sc-grid{grid-template-columns:1fr}.success-app .school-crm .sc-side{grid-column:auto}.success-app .school-crm .sc-list ul{display:none}.success-app .school-crm .sc-picker{display:block;padding:8px 10px;margin-bottom:8px}}
+/* Archived schools: select several to restore; Super Admin can remove (30 November 2026) */
+.success-app .dir-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#eaf3ee;border:1px solid #cfe3d7;border-radius:9px;padding:9px 12px;margin:0 0 14px;font-size:12.5px}
+.success-app .dir-bar b{margin-right:auto}
+.success-app .dir-check{display:inline-flex;align-items:center}
+.success-app .dir-check input,.success-app .dir-box{width:18px;height:18px;accent-color:var(--green);cursor:pointer}
+.success-app .dir-pick{position:relative;border-width:1.5px}
+.success-app .dir-pick.on{border-color:var(--green);background:#f6fbf8}
+.success-app .dir-pick h2{padding-left:28px}
+.success-app .dir-check.corner{position:absolute;left:20px;top:24px}
+.success-app .dir-confirm{width:520px}
+.success-app .dir-confirm ul{margin:4px 0 12px 18px;padding:0;font-size:13px}
+.success-app .dir-stop{background:#fff4ef;border-radius:8px;padding:10px 12px;font-size:12.5px;margin:10px 0}
+.success-app .dir-keep{background:#eaf3ee;border-radius:8px;padding:10px 12px;font-size:12.5px;margin:10px 0 14px}

@@ -3,7 +3,7 @@ import { classifyImportRows } from '@/lib/school-success/consultant-schools';
 // Loaded when needed: only consultants adding or importing schools use it.
 const consultantStore = () => import('@/lib/school-success/consultant-store');
 import { ensureCrmArchive, applyCrmArchive } from '@/lib/school-success/crm-archive';
-import { loadArchives, isArchived, archiveKey } from '@/lib/school-success/directory';
+import { loadArchives, isArchived, removedSchools, directoryChanges } from '@/lib/school-success/directory';
 import { env } from '@/lib/school-success/environment';
 import { r2UploadsConfigured, loadR2Config } from '@/lib/school-success/r2-evidence';
 import { ticketSchema } from '@/lib/school-success/crm';
@@ -40,16 +40,18 @@ async function handlerGET(req) {
         ]);
         const raw=await rawTask,dataDone=performance.now();
         const local=localRows.results.map(r=>({...JSON.parse(r.payload),id:r.id,kind:r.kind,version:r.version}));
-        const allEntries=[...applyCrmArchive(mapped.entries,crmArchive).filter(r=>r.kind!=='submission'||r.date>=from&&r.date<=to),...local.filter(r=>!a.allowedSchools||a.allowedSchools.includes(r.school))];
+        // Removed schools (30 November 2026) are left out of everything below; their records stay stored.
+        const removed=removedSchools(archiveRows),kept=s=>!removed.has(s);
+        const allEntries=[...applyCrmArchive(mapped.entries,crmArchive).filter(r=>r.kind!=='submission'||r.date>=from&&r.date<=to),...local.filter(r=>!a.allowedSchools||a.allowedSchools.includes(r.school))].filter(r=>kept(r.school||r.name));
         const parsed = reportSettingsSchema.safeParse(saved ? JSON.parse(saved.value) : null);
         const reportSettings = parsed.success ? parsed.data : defaultReportSettings;
         const calendars = Object.fromEntries((raw.calendars || []).map((r) => [r.school, Array.isArray(r.calendar_dates) ? r.calendar_dates : []]));
-        const allMembers=allMemberRows.results.filter(r=>!a.allowedSchools||a.allowedSchools.includes(r.school));
-        const archives = archiveRows.filter(r=>!a.allowedSchools||a.allowedSchools.includes(r.school)), active = (r) => !isArchived(archives, r.school || r.name, r.teacher || '');
+        const allMembers=allMemberRows.results.filter(r=>(!a.allowedSchools||a.allowedSchools.includes(r.school))&&kept(r.school));
+        const archives = archiveRows.filter(r=>(!a.allowedSchools||a.allowedSchools.includes(r.school))&&kept(r.school)), active = (r) => !isArchived(archives, r.school || r.name, r.teacher || '');
         const entries = allEntries.filter(active), members = allMembers.filter((r) => !isArchived(archives, r.school, r.name));
-        const roster = [...new Map([...mapped.roster, ...allMembers].map((r) => [JSON.stringify([r.school, r.name]), { school: r.school, name: r.name }])).values()];
+        const roster = [...new Map([...mapped.roster.filter(r => kept(r.school)), ...allMembers].map((r) => [JSON.stringify([r.school, r.name]), { school: r.school, name: r.name }])).values()];
         const activeRoster = roster.filter(r => !isArchived(archives, r.school, r.name));
-        const directory = a.role === 'admin' ? { archives, schools: [...new Set([...allEntries.map(r => r.school || r.name), ...roster.map(r => r.school), ...archives.map(r => r.school)])].filter(Boolean).sort(), teachers: [...new Map([...roster, ...archives.filter(r => r.kind === 'teacher').map(r => ({ school: r.school, name: r.teacher }))].map(r => [JSON.stringify([r.school, r.name]), r])).values()], members: allMembers } : undefined;
+        const directory = a.role === 'admin' ? { archives, schools: [...new Set([...allEntries.map(r => r.school || r.name), ...roster.map(r => r.school), ...archives.map(r => r.school)])].filter(Boolean).sort(), teachers: [...new Map([...roster, ...archives.filter(r => r.kind === 'teacher').map(r => ({ school: r.school, name: r.teacher }))].map(r => [JSON.stringify([r.school, r.name]), r])).values()], members: allMembers, removed: a.isSuperAdmin ? archiveRows.filter(r => r.kind === 'school' && r.archived && r.removed).map(r => ({ school: r.school, removedAt: r.removedAt || r.updatedAt || '', removedBy: r.removedByName || r.removedBy || '' })).sort((x, y) => x.school.localeCompare(y.school)) : undefined } : undefined;
         const visibleEntries = a.role === 'admin' ? entries : entries.filter(r => (r.kind === 'school' && (r.school || r.name) === a.school) || (r.kind === 'submission' && r.school === a.school && r.teacher === a.name && (a.role !== 'school-teacher' || r.uploadedBy === a.email))), archivedEntries = a.role === 'admin' ? allEntries.filter(r => !active(r)) : undefined;
         // Written after-class reflections are small server-built documents in the lesson's evidence folder;
         // attach their text for the records this caller is already allowed to read.
@@ -71,15 +73,19 @@ async function handlerPOST(req) {
         // Consultants may add new schools (owner decision, 30 November 2026); see the school branch below.
         if(b.data?.school)assertSchool(a,b.data.school);if(b.school)assertSchool(a,b.school);
         if(b.action==='member'&&!a.isSuperAdmin)throw Error('403:Only Super Admin may change access');
-        if (b.action === 'directoryArchive') {
+        // Archive and restore one school or teacher, or several at once (directoryBulk); Super Admin can also remove an
+        // archived school or bring it back (30 November 2026). The rules are in directoryChanges.
+        if (b.action === 'directoryArchive' || b.action === 'directoryBulk') {
             if (a.role !== 'admin')
                 throw Error('403:Admin required');
-            if (!['school', 'teacher'].includes(b.target) || typeof b.school !== 'string' || !b.school.trim() || b.school.length > 1000 || typeof b.archived !== 'boolean' || b.target === 'teacher' && (typeof b.teacher !== 'string' || !b.teacher.trim() || b.teacher.length > 1000))
-                throw Error('Choose a school or teacher to archive or restore');
-            const value = { kind: b.target, school: b.school.trim(), teacher: b.target === 'teacher' ? b.teacher.trim() : '', archived: b.archived, updatedAt: now, updatedBy: a.email };
-            const key = archiveKey(value.kind, value.school, value.teacher);
-            await db.batch([db.prepare('INSERT INTO portal_config(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind(key, JSON.stringify(value)), db.prepare('INSERT INTO portal_audit(id,actor,action,record,created) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(), a.email, b.archived ? 'archive-directory' : 'restore-directory', key, now)]);
-            return Response.json({ ok: true, ...value });
+            const bulk = b.action === 'directoryBulk', target = bulk ? b.target : b.target, items = bulk ? b.items : [{ school: b.school, teacher: b.teacher }];
+            const op = bulk ? b.op : typeof b.archived === 'boolean' ? (b.archived ? 'archive' : 'restore') : '';
+            if (!['school', 'teacher'].includes(target) || !op) throw Error('Choose a school or teacher to archive or restore');
+            for (const item of Array.isArray(items) ? items : []) if (typeof item?.school === 'string') assertSchool(a, item.school.trim());
+            const changes = directoryChanges({ op, target, items, archives: await loadArchives(db), actor: a, now });
+            if (changes.length) await db.batch(changes.flatMap(c => [db.prepare('INSERT INTO portal_config(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind(c.key, JSON.stringify(c.value)), db.prepare('INSERT INTO portal_audit(id,actor,action,record,created) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(), a.email, c.audit, c.key, now)]));
+            if (!bulk) { const value = changes[0]?.value || { kind: target, school: String(b.school).trim(), teacher: target === 'teacher' ? String(b.teacher).trim() : '', archived: op === 'archive' }; return Response.json({ ok: true, ...value }); }
+            return Response.json({ ok: true, changed: changes.length });
         }
         if (b.action === 'schoolLink') {
             if (a.role !== 'admin')

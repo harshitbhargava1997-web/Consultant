@@ -107,3 +107,16 @@ School CRM opens on **School page**; **All records, templates & archive** keeps 
   - **Contacts:** one-tap Call and WhatsApp, and Add or Edit.
   - **Log a call:** Who, Outcome, Note, Next action, Follow up (Tomorrow / In 3 days / Next week / Pick date). It saves through the existing CRM save with its checks.
 - **Storage:** the group link and notes are kept in the School Success setting `crmSchool:<school>`, with a compare-and-set revision (a concurrent save is retried) and an audit row for each change (`crm-whatsapp-group-saved` / `-removed`, `crm-note-added` / `-pinned` / `-unpinned` / `-archived`). Notes are never deleted; Archive hides one and keeps it. API: `GET/POST /api/school-success/school-crm`, for consultants (their schools) and Super Admin only.
+
+## Archived schools: select, restore, remove (30 November 2026)
+
+- **User management → Schools & teachers → Archived:**
+  - **Schools:** tick boxes on archived schools, with Select all, Clear and **Restore N schools**.
+  - **Archived teachers:** tick boxes and **Restore N teachers**, for teachers whose school is active.
+  - **Super Admin:** also gets **Remove N schools…**.
+- **Remove** (Super Admin, archived schools only, confirmed by typing the number of schools):
+  - **Stays archived:** the school keeps its archive record, now marked `removed`, so teacher links, PINs and default reports stay closed.
+  - **Left out:** the portal read leaves it out of every list and report (including "include archived"), My day and the CRM, and it is no longer offered when allocating schools to consultants. Existing allocations are left as they are.
+  - **Nothing is erased:** lesson plans, evidence, usage, calls and tickets stay stored.
+- **Removed tab** (Super Admin): who removed each school and when, with **Bring back to Archived**. A removed school cannot be restored or archived again until it is brought back.
+- **API:** `POST /api/school-success/portal` with `{action:'directoryBulk', op:'archive'|'restore'|'remove'|'bringBack', target:'school'|'teacher', items:[{school, teacher?}]}`, up to 200 items. Each school is checked against the caller's schools. The rules are in `directoryChanges` (lib/school-success/directory.js), which the single archive and restore buttons now use too. Each change writes an audit row: `archive-directory`, `restore-directory`, `remove-directory-school` or `bring-back-directory-school`.
