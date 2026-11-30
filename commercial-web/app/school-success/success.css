@@ -793,3 +793,34 @@
 .success-app .la-confirm{border-top:1px solid var(--line);padding:12px 14px;background:#fffaf0}.success-app .la-confirm p{margin:0 0 6px;color:var(--ink)}
 .success-app .la-problems{margin:6px 0 10px;padding-left:18px;color:#a6513f;font-size:12px}
 @media(max-width:760px){.success-app .la-form{grid-template-columns:1fr}}
+/* School Success → Student 360° (owner decision, 30 November 2026) */
+.success-app .s3-head{margin:2px 0 16px}.success-app .s3-head h2{font-size:24px;letter-spacing:-.5px}.success-app .s3-head p{margin:6px 0 0;font-size:12.5px}
+.success-app .s3-stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.success-app .s3-amber{color:#b06a12}
+.success-app .s3-board,.success-app .s3-mat{min-width:560px}.success-app .s3-board td,.success-app .s3-mat td{padding:7px 6px;vertical-align:middle}.success-app .s3-board th,.success-app .s3-mat th{padding:8px 6px;text-align:center}.success-app .s3-board th:first-child,.success-app .s3-board th:nth-child(3),.success-app .s3-mat th:first-child{text-align:left}
+.success-app .s3-board td small{display:block}.success-app .s3-g{font-weight:800;color:var(--green);text-align:center}
+.success-app .s3-stack{display:flex;height:26px;border-radius:6px;overflow:hidden;font-size:11.5px;font-weight:800;min-width:140px}.success-app .s3-stack i{display:flex;align-items:center;justify-content:center;font-style:normal;white-space:nowrap}
+.success-app .s3-stack .s0,.success-app .s3-legend .s0{background:#2b6d55;color:#fff}.success-app .s3-stack .s1,.success-app .s3-legend .s1{background:#e3a95a;color:#3a2a10}.success-app .s3-stack .s2,.success-app .s3-legend .s2{background:#c4483a;color:#fff}.success-app .s3-stack .sn{background:#f0f2f1;color:#7c8984;font-weight:600}
+.success-app .s3-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--muted);margin-top:12px}.success-app .s3-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.success-app .s3-cell{display:flex;align-items:center;justify-content:center;height:28px;min-width:38px;border-radius:6px;font-size:12px;font-weight:800}
+.success-app .s3-cell.c0,.success-app .s3-sq.c0,.success-app .s3-two .c0,.success-app .s3-lets .c0,.success-app .s3-mk.c0,.success-app .s3-pill.c0{background:#e8f1ea;color:#2b6d55}
+.success-app .s3-cell.c1,.success-app .s3-sq.c1,.success-app .s3-two .c1,.success-app .s3-lets .c1,.success-app .s3-mk.c1,.success-app .s3-pill.c1{background:#fbeed8;color:#b06a12}
+.success-app .s3-cell.c2,.success-app .s3-sq.c2,.success-app .s3-two .c2,.success-app .s3-lets .c2,.success-app .s3-mk.c2,.success-app .s3-pill.c2{background:#fbe3df;color:#c4483a}
+.success-app .s3-cell.cn,.success-app .s3-sq.cn,.success-app .s3-two .cn,.success-app .s3-lets .cn{background:#f0f2f1;color:#7c8984}
+.success-app .s3-strip{min-width:560px}.success-app .s3-strip td,.success-app .s3-strip th{padding:3px 2px;border:0;text-align:center;background:none}.success-app .s3-strip td:first-child{text-align:left;white-space:nowrap;font-size:11.5px;padding-right:8px}
+.success-app .s3-strip th{font:700 13px 'Andika','Comic Sans MS',sans-serif;color:var(--muted)}.success-app .s3-strip th.weak{color:#c4483a}.success-app .s3-sq{display:block;height:20px;min-width:14px;border-radius:4px}
+.success-app .s3-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line)}.success-app .s3-row:first-of-type{border-top:0}.success-app .s3-row b{font-size:13px}.success-app .s3-row small{display:block}
+.success-app .s3-pill{font-size:10.5px;font-weight:800;border-radius:12px;padding:3px 9px;white-space:nowrap;flex:none}
+.success-app .s3-click{cursor:pointer}.success-app .s3-click:hover td{background:#f6f8f4}.success-app .s3-avg{font-size:11.5px;color:var(--muted);text-align:center;font-weight:700}.success-app .s3-mat td.s3-avg:first-child{text-align:left}
+.success-app .s3-classes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.success-app .s3-classes .chip{border:1px solid var(--line);background:white;border-radius:16px;padding:6px 12px;font-size:12px;font-weight:700;color:#6f7d76}.success-app .s3-classes .chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.success-app .s3-dim{position:fixed;inset:0;background:#0d1a1566;z-index:70}
+.success-app .s3-drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:#f7f9f6;z-index:71;overflow-y:auto;box-shadow:-10px 0 40px #0003;padding:20px 22px 30px}
+.success-app .s3-dh{display:flex;justify-content:space-between;gap:10px}.success-app .s3-dh h2{font-size:20px}.success-app .s3-dh small{font-size:12px;margin-top:4px}.success-app .s3-x{width:34px;height:34px;border-radius:50%;background:#e9eeea;display:flex;align-items:center;justify-content:center;flex:none}
+.success-app .s3-lvl{background:#e8f1ea;color:#2b6d55;border-radius:9px;padding:10px 12px;font-weight:700;margin:14px 0 10px;font-size:13px}
+.success-app .s3-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}.success-app .s3-two div{border-radius:9px;padding:10px;text-align:center}.success-app .s3-two b{display:block;font:800 24px/1.1 Manrope,sans-serif}.success-app .s3-two small{font-size:11px;font-weight:600;color:inherit}
+.success-app .s3-lbl{font-size:12px;color:var(--green);margin:12px 0 6px}
+.success-app .s3-lets{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}.success-app .s3-lets div{border-radius:7px;padding:4px 0;text-align:center}.success-app .s3-lets b{display:block;font:700 17px/1.1 'Andika','Comic Sans MS',sans-serif}.success-app .s3-lets small{font-size:10px;font-weight:800;color:inherit}
+.success-app .s3-gc{background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:8px}.success-app .s3-gc.off{opacity:.6;display:flex;justify-content:space-between}.success-app .s3-gct{display:flex;justify-content:space-between;gap:8px}.success-app .s3-gc p{margin:6px 0 0;font-size:12px}
+.success-app .s3-mk{display:inline-block;border-radius:7px;padding:3px 8px;font-size:11.5px;font-weight:800;margin:6px 6px 0 0}
+.success-app .s3-priv{font-size:11.5px;border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+@media(max-width:600px){.success-app .s3-lets{grid-template-columns:repeat(7,minmax(0,1fr))}}
+.success-app .student360 .grid-main>*,.success-app .student360 .card{min-width:0}
