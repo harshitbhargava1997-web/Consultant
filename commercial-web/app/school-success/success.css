@@ -553,3 +553,15 @@
 .success-app .ds-week-row{max-width:none}.success-app .lp-week-day.tdy{box-shadow:inset 0 -3px 0 var(--green)}.success-app .lp-week-day.picked{outline:2px solid var(--green);outline-offset:1px}
 .success-app .ds-week-day{font-weight:800;font-size:14px;margin:12px 0 0;color:var(--ink)}.success-app .ds-week-sheet .ds-label{display:none}
 .success-app .ds-notice-change{display:block;margin:0 0 8px;font-size:13px}
+/* Consultant user management (owner decision, 30 November 2026) */
+.success-app .ca-chip{display:inline-flex;align-items:center;gap:4px;border-radius:7px;padding:2px 8px;font-size:11px;font-weight:700;margin:2px 4px 2px 0;background:var(--mint);color:var(--green)}
+.success-app .ca-chip.ad{background:#e9f0f9;color:#2b4c7a}.success-app .ca-chip.im{background:#f1ecf7;color:#4d3868}
+.success-app .ca-chip button{padding:0;color:inherit;opacity:.7}
+.success-app .ca-chips{display:flex;flex-wrap:wrap;margin:2px 0 8px}
+.success-app .ca-list{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 8px;margin-top:6px}
+.success-app .ca-list label{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:12px}.success-app .ca-list input{width:16px}
+.success-app .ca-check{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px}.success-app .ca-check input{width:18px;margin-top:2px}
+.success-app .ca-check b{display:block;font-size:12px}.success-app .ca-modal{width:680px}
+.success-app .consultants-admin td small{display:block}
+.success-app .ca-check,.success-app .ca-list label{display:flex!important;flex-direction:row!important;align-items:flex-start;text-align:left;gap:10px}
+.success-app .ca-check input,.success-app .ca-list input{width:16px!important;height:16px;flex:none;margin:2px 0 0}

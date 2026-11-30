@@ -1,4 +1,7 @@
 import {withRequest} from '@/lib/school-success/server';
+import { classifyImportRows } from '@/lib/school-success/consultant-schools';
+// Loaded when needed: only consultants adding or importing schools use it.
+const consultantStore = () => import('@/lib/school-success/consultant-store');
 import { ensureCrmArchive, applyCrmArchive } from '@/lib/school-success/crm-archive';
 import { loadArchives, isArchived, archiveKey } from '@/lib/school-success/directory';
 import { env } from '@/lib/school-success/environment';
@@ -65,7 +68,7 @@ async function handlerPOST(req) {
         assertConsultant(a);
         const b = await req.json();
         const now = new Date().toISOString();
-        if(a.allowedSchools&&b.kind==='school')throw Error('403:Only Super Admin may add schools');
+        // Consultants may add new schools (owner decision, 30 November 2026); see the school branch below.
         if(b.data?.school)assertSchool(a,b.data.school);if(b.school)assertSchool(a,b.school);
         if(b.action==='member'&&!a.isSuperAdmin)throw Error('403:Only Super Admin may change access');
         if (b.action === 'directoryArchive') {
@@ -116,7 +119,22 @@ async function handlerPOST(req) {
                 throw Error('403:Admin required');
             if (b.format !== 'usage' || !Array.isArray(b.data) || b.data.length < 1 || b.data.length > 20000 || typeof b.preview !== 'boolean')
                 throw Error('Choose 1–20,000 usage rows and validate before importing');
-            return Response.json(await gateway({ action: 'importUsage', rows: b.data, source: String(b.source || 'UserMetrics').slice(0, 2000), preview: b.preview, actor: a.email }));
+            // A consultant imports rows for their schools; a school name new to School Success joins their schools
+            // (when "Can add new schools" is on); a school already in the directory but not theirs is not imported.
+            let rows = b.data, ownRejected = [], newSchools = [];
+            if (a.allowedSchools) {
+                const { addConsultantSchools, directorySchools } = await consultantStore();
+                const sorted = classifyImportRows(rows, { allowed: a.allowedSchools, known: await directorySchools(), canAddSchools: a.canAddSchools });
+                rows = sorted.keep; ownRejected = sorted.rejected; newSchools = sorted.newSchools;
+                if (newSchools.length) {
+                    if (b.preview) for (const s of newSchools) { if (!a.allowedSchools.includes(s)) a.allowedSchools.push(s); }
+                    else await addConsultantSchools(a, newSchools, 'import');
+                }
+            }
+            if (!rows.length)
+                return Response.json({ total: b.data.length, newRows: 0, inserted: 0, skipped: 0, enriched: 0, rejected: ownRejected, period: null, newSchools });
+            const value = await gateway({ action: 'importUsage', rows, source: String(b.source || 'UserMetrics').slice(0, 2000), preview: b.preview, actor: a.email });
+            return Response.json({ ...value, total: b.data.length, rejected: [...(value.rejected || []), ...ownRejected], newSchools });
         }
         if (a.role !== 'admin')
             throw Error('403:Admin required');
@@ -152,6 +170,18 @@ async function handlerPOST(req) {
         }
         if (kind !== 'school')
             throw Error('Usage entry is paused until original database import is connected');
+        if (a.allowedSchools) {
+            const { addConsultantSchools, directorySchools } = await consultantStore();
+            // Consultants: edit only their own schools; a new school must be new to School Success, and then joins
+            // their schools. An existing school is allocated by Super Admin.
+            const name = String(data.name || '').trim();
+            if (b.id) assertSchool(a, name);
+            else {
+                if (!a.canAddSchools) throw Error('403:Ask Super Admin to add this school for you.');
+                if ((await directorySchools()).has(name)) throw Error('403:"' + name + '" is already in School Success. Ask Super Admin to allocate it to you.');
+                await addConsultantSchools(a, [name], 'added');
+            }
+        }
         const id = b.id || crypto.randomUUID();
         const prev = await db.prepare('SELECT * FROM portal_entries WHERE id=?').bind(id).first();
         if (prev && prev.kind !== kind)

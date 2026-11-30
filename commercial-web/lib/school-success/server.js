@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {service,checked,localDatabase} from './database';
 import {loadArchives,isArchived} from './directory';
 import {schoolLinkIdentity} from './teacher-flow';
-import {activeTeacherNames,readModuleGrant} from './module-access';
+import {activeTeacherNames,readModuleGrant,grantSchools} from './module-access';
 import {unseal} from './r2-evidence';
 import {env} from './environment';
 import {configStore,readPin,linkHash} from './teacher-pin';
@@ -69,7 +69,9 @@ async function identify(req){
  const saved=isSuperAdmin?null:await checked(db.from('success_config').select('value').eq('key','moduleAccess:'+user.id).maybeSingle());
  const grant=readModuleGrant(saved?.value,user.id);
  if(!isSuperAdmin&&!grant)throw Error('403:Ask Super Admin to assign your School Success module access');
- return {email:user.email||user.phone,name:user.user_metadata?.full_name||user.email||user.phone||'Administrator',role:'admin',leader:!isSuperAdmin&&grant?.role==='leader',staffRole:isSuperAdmin?'super_admin':grant.role,visionRole:isSuperAdmin?'super_admin':grant.role==='leader'?'school_leader':'consultant',isSuperAdmin,title:!isSuperAdmin&&grant?.role==='leader'?grant.title||'':undefined,userId:user.id,school:'',allowedSchools:isSuperAdmin?null:grant.schools};
+ // A consultant's schools are those Super Admin allocated plus those they added or imported (30 November 2026).
+ return {email:user.email||user.phone,name:user.user_metadata?.full_name||user.email||user.phone||'Administrator',role:'admin',leader:!isSuperAdmin&&grant?.role==='leader',staffRole:isSuperAdmin?'super_admin':grant.role,visionRole:isSuperAdmin?'super_admin':grant.role==='leader'?'school_leader':'consultant',isSuperAdmin,title:!isSuperAdmin&&grant?.role==='leader'?grant.title||'':undefined,userId:user.id,school:'',allowedSchools:isSuperAdmin?null:grantSchools(grant),
+  canAddSchools:isSuperAdmin||Boolean(grant?.canAddSchools),addedSchools:isSuperAdmin?[]:grant.added};
 }
 // School leaders (principals, coordinators) are staff for their own school's reports, lesson reviews, classroom
 // visits and teacher PINs. Everything else that staff can do is consultant-only and fails closed for leaders.
