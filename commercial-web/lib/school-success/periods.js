@@ -45,6 +45,3 @@ export function periodLabel(from,to,today=istToday()){
  return (k==='custom'?'Custom':PRESETS.find(p=>p[0]===k)[1])+' · '+rangeText(from,to,today);
 }
 export const inPeriod=(date,from,to)=>Boolean(date)&&date.slice(0,10)>=from&&date.slice(0,10)<=to;
-// Until someone picks a period in the bar, Teacher 360° and School 360° open on This month and every other page on
-// This week (owner decision, 30 November 2026). A period picked in the bar then stays on every page.
-export const pageDefaultPeriod=page=>page==='School 360°'||page==='Teacher 360°'?'thisMonth':DEFAULT_PERIOD;
