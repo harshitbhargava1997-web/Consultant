@@ -43,6 +43,15 @@ export async function weekLessonRows({school,teacher='',from,to}) {
     }
     return {records,reviews,notes};
 }
+// "Teachers active" on My day (owner decision, 30 November 2026): who planned at least one lesson in these dates,
+// within the caller's schools. Only the school, teacher and planned date are read.
+export async function weekPlanners(a,from,to) {
+    const scope=readScope(a,true);
+    const rows=await all('teacher_records','id',{...scope,select:'Center,FullName,planned_lesson_on',and:scope.and?'('+scope.and.slice(1,-1)+',planned_lesson_on.gte.'+from+',planned_lesson_on.lte.'+to+')':'(planned_lesson_on.gte.'+from+',planned_lesson_on.lte.'+to+')',lesson_stage:'not.is.null'});
+    const allowed=a.allowedSchools?new Set(a.allowedSchools):null,seen=new Map();
+    for(const r of rows){if(!r.Center||!r.FullName||!(r.planned_lesson_on>=from&&r.planned_lesson_on<=to)||allowed&&!allowed.has(r.Center))continue;seen.set(JSON.stringify([r.Center,r.FullName]),{school:r.Center,teacher:r.FullName});}
+    return [...seen.values()];
+}
 // Day status (owner decision, 28 November 2026). The caller checks the school (and, for a teacher, that it is their
 // own day) before either call.
 export async function dayStatuses(query){return readDayStatuses(query,all);}

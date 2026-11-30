@@ -73,3 +73,14 @@ The original source implementation remains the basis for the module. “Live API
 ![Final independent module with reopened preparation](school-success-module-final.jpg)
 
 Cleanup completed: five disposable R2 objects, all four fixture accounts, module records, templates, links, grants and fixture state were removed by their exact run identity. The verification function now returns disabled status and requires JWT verification. Final read-only counts: 8 Vision schools, 43 Vision memberships, 2 native public link records, 2 historical implementation entries, no native lessons, 1 historical mapping row, and 61,523 copied School Success records. QA user/record/member/template/link/state counts are all zero. No QA credential values belong in source or documentation.
+
+## My day on the Overview (30 November 2026)
+
+The Overview opens on "My day" for consultants and Super Admin (school leaders keep their own dashboard).
+
+- **Four numbers:** Overdue, Due today, Open tickets, Connected calls this week (against two per school).
+- **Action list:** Overdue / Today / Later this week, built from tickets with a next-action date, agreed follow-up actions, and calls still to make. Each row has Call and WhatsApp (from the school's saved contacts), Log call, Open, ✓ Done (follow-ups) and Snooze (Tomorrow / In 3 days / Next week). Done and Snooze save through the existing CRM save, so the usual checks and history apply.
+- **To connect this week:** schools still below the target of two connected calls.
+- **School health:** red = an overdue item or no connected call in 7 days; amber = below this week's target; green = on track. "Teachers active" = teachers who planned at least one lesson for this week (Monday–Sunday), read by `GET /api/school-success/my-day` (school, teacher and planned date only, within the caller's schools).
+- **Super Admin:** a Consultant filter (including Unassigned schools), one card per consultant (Overdue, Today, Calls), and a page per consultant (Overdue, To connect, Calls made this week, Open tickets, their schools). Consultants come from School Success grants (allocated + own schools); a school can show more than one consultant.
+- **Known limits:** calls are not stored with who logged them, so a consultant's "Calls made" are the calls logged at their schools. The weekly target is fixed at two until Connect targets are added. Holiday weeks are not yet excluded.
