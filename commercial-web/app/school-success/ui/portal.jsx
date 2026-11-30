@@ -27,7 +27,7 @@ const LessonDocumentationLink=dynamic(()=>import("./lesson-doc-link"),{loading:(
 import { parseLessonDocumentationLink, LESSON_DOCS_VIEW } from '@/lib/school-success/lesson-links';
 import { targetFunction } from '@/lib/school-success/connect-targets';
 import FilterBar from './filter-bar';
-import { presetRange, inPeriod, periodLabel, pageDefaultPeriod } from '@/lib/school-success/periods';
+import { presetRange, inPeriod, periodLabel } from '@/lib/school-success/periods';
 import { scopeData } from '@/lib/school-success/scope';
 import { filterSchools, consultantIndex } from '@/lib/school-success/my-day';
 import { weekRange } from '@/lib/school-success/day-periods';
@@ -74,7 +74,7 @@ export default function Portal({ shortLink = null } = {}) {
     useEffect(() => {
         // A Teacher 360° "Open lesson documentation" link: load exactly its period through the authorised read.
         const params = linkParams(), docView = params.get('view') === LESSON_DOCS_VIEW, link = docView ? parseLessonDocumentationLink(location.search) : null;
-        if (docView) { setDocLink({ link }); setSignInHref('/?next=' + encodeURIComponent(location.pathname + location.search)); if (link) { setFrom(link.from); setTo(link.to); setPeriodTouched(true); } }
+        if (docView) { setDocLink({ link }); setSignInHref('/?next=' + encodeURIComponent(location.pathname + location.search)); if (link) { setFrom(link.from); setTo(link.to); } }
         refresh(link ? { from: link.from, to: link.to } : undefined).then(() => { if (docView) setPage('Lesson documentation'); }).catch(e => {
             // Staff (principals, coordinators, school management, consultants) sign in here, in School Success.
             // School links keep their own teacher name + PIN sign-in.
@@ -92,8 +92,6 @@ export default function Portal({ shortLink = null } = {}) {
     const [crmMode, setCrmMode] = useState('school'), [crmFocus, setCrmFocus] = useState(0);
     // The filter bar (30 November 2026): Super Admin's Consultant filter ('' = all, the unassigned value, or a userId).
     const [consultant, setConsultant] = useState('');
-    // Until a period is picked in the bar, each page opens on its own default (This month on the 360° pages).
-    const [periodTouched, setPeriodTouched] = useState(false);
     const staff = data?.actor?.role === 'admin' && !data?.actor?.leader;
     async function loadDay() { try { setDayInfo(await requestJson(() => successFetch('/api/school-success/my-day'))); setDayError(''); } catch (e) { setDayError(e.message); } }
     useEffect(() => { if (staff) loadDay(); }, [staff]);
@@ -114,7 +112,7 @@ export default function Portal({ shortLink = null } = {}) {
     const teacherNames = [...new Set([...(shown?.roster || []).filter((m) => !school || m.school === school).map((m) => m.name), ...members.filter(m => !school || m.school === school).map(m => m.name), ...filter('usage').map(r => r.teacher), ...submissions.map(r => r.teacher)])];
     function chooseConsultant(value) { setConsultant(value); if (school && value && !filterSchools(value, consultants, allSchools).includes(school)) setSchool(''); }
     function chooseSchool(value) { setSchool(value); if (page === 'School 360°') setSchool360View(old => ({ ...old, level: 'portfolio', school: '', teacherKey: '', restoreScroll: 0 })); }
-    function choosePeriod(range, picked = true) { if (picked) setPeriodTouched(true); setFrom(range.from); setTo(range.to); run(() => refresh(range)); }
+    function choosePeriod(range) { setFrom(range.from); setTo(range.to); run(() => refresh(range)); }
     // Lesson reviews open on today's week when it is in the period, else the nearest end of the period.
     const reviewDay = today() < from ? from : today() > to ? to : today();
     async function run(fn) { setBusy(true); setError(''); setNotice(''); try {
@@ -145,7 +143,7 @@ export default function Portal({ shortLink = null } = {}) {
     const select = (key, label, opts) => <Field label={label}><select required disabled={modal === 'contact' && Boolean(form.id) && ['school', 'entity'].includes(key)} value={form[key] ?? ''} onChange={e => update(key, e.target.value)}><option value="">Select…</option>{opts.map(o => <option key={o}>{o}</option>)}</select></Field>;
     const textarea = (key, label, required = true) => <Field label={label}><textarea required={required} rows={3} value={form[key] || ''} onChange={e => update(key, e.target.value)}/></Field>;
     const amount = (m) => usage.filter(r => r.module === m).reduce((n, r) => n + r.minutes, 0);
-    const changePage = (p) => { if(p === 'School 360°' && page !== p){setSchool('');setSchool360View(old=>({...old,level:'portfolio',school:'',teacherKey:'',restoreScroll:0}));} setPage(p); setMobile(false); setQuery(''); if (!periodTouched) { const r = presetRange(pageDefaultPeriod(p), today()); if (r.from !== from || r.to !== to) choosePeriod(r, false); } };
+    const changePage = (p) => { if(p === 'School 360°' && page !== p){setSchool('');setSchool360View(old=>({...old,level:'portfolio',school:'',teacherKey:'',restoreScroll:0}));} setPage(p); setMobile(false); setQuery(''); };
     const search = (r) => JSON.stringify(r).toLowerCase().includes(query.toLowerCase());
     const csvExport = (rows, name) => download(name + '.csv', csv(rows.map(({ id, version, kind, feedbackNotes, ...r }) => r)));
     if (auth.step)
