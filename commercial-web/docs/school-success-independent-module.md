@@ -84,3 +84,11 @@ The Overview opens on "My day" for consultants and Super Admin (school leaders k
 - **School health:** red = an overdue item or no connected call in 7 days; amber = below this week's target; green = on track. "Teachers active" = teachers who planned at least one lesson for this week (Monday–Sunday), read by `GET /api/school-success/my-day` (school, teacher and planned date only, within the caller's schools).
 - **Super Admin:** a Consultant filter (including Unassigned schools), one card per consultant (Overdue, Today, Calls), and a page per consultant (Overdue, To connect, Calls made this week, Open tickets, their schools). Consultants come from School Success grants (allocated + own schools); a school can show more than one consultant.
 - **Known limits:** calls are not stored with who logged them, so a consultant's "Calls made" are the calls logged at their schools. The weekly target is fixed at two until Connect targets are added. Holiday weeks are not yet excluded.
+
+## Connect targets (30 November 2026)
+
+- **Super Admin → My day → "Connect targets":** one minimum of connected calls per school per week (0–10; before anything is saved it is 2, the earlier rule), plus special schools with their own minimum and an optional "Until" date (inclusive). Saved as the School Success setting `connectTargets`, with an audit row `connect-targets-saved`.
+- **Consultant → My day → "My call plan":** for this week (Monday–Sunday) only, a number per school that starts at the minimum; "−" stops at the minimum. Only schools planned above the minimum are stored, as `callPlan:<Monday>:<userId>`, with an audit row `call-plan-saved`. The server checks the week, the schools (theirs only) and the minimum again.
+- **A school's target this week** = the higher of its minimum and the largest plan made for it. My day (numbers, To connect, School health), the CRM "Today" list and the CRM "Connect calls" table all use it. Super Admin's consultant cards and consultant pages show "Plan N · minimum M".
+- **Who sees plans:** a consultant sees their own plan, and from other consultants' plans only the schools they share, without who made them. Super Admin sees all plans.
+- **Not yet:** pausing targets in holiday weeks; planning next week ahead.

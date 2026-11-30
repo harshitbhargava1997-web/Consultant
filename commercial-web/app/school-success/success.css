@@ -618,3 +618,26 @@
 .success-app .my-day .md-call small{font-size:11px}
 @media(max-width:850px){.success-app .my-day .md-stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:650px){.success-app .my-day .md-item{grid-template-columns:minmax(0,1fr) auto}.success-app .my-day .md-item .md-tag{grid-column:1/3;justify-self:start}.success-app .my-day .md-actions{grid-column:1/3}.success-app .my-day .md-filter select{min-width:0}}
+/* Connect targets (owner decision, 30 November 2026) */
+.success-app .my-day .md-head-actions{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.success-app .my-day .md-plan{margin-top:8px;font-size:10.5px;color:#55635c}
+.success-app .my-day td small{color:#8a5a12}
+.success-app .ct-modal{width:680px}
+.success-app .ct-block{border-top:1px solid var(--line);padding:16px 0 6px}
+.success-app .ct-block:first-of-type{border-top:0;padding-top:4px}
+.success-app .ct-block h3{margin-bottom:8px}
+.success-app .ct-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12.5px}
+.success-app .ct-help{font-size:11.5px;color:var(--muted);margin:8px 0 12px;line-height:1.55}
+.success-app .ct-stepper{display:inline-flex;align-items:center;border:1px solid #d6dfd8;border-radius:9px;overflow:hidden;background:white}
+.success-app .ct-stepper button{width:34px;height:32px;font-size:17px;font-weight:700;color:var(--green)}
+.success-app .ct-stepper button:hover:not(:disabled){background:var(--mint)}
+.success-app .ct-stepper b{min-width:32px;text-align:center;font-size:14px;border-inline:1px solid #e3e9e4;line-height:32px}
+.success-app .ct-table{margin-bottom:12px}
+.success-app .ct-table td{padding:10px 8px;vertical-align:middle}
+.success-app .ct-table th{padding:8px}
+.success-app .ct-table select,.success-app .ct-table input{padding:7px 8px;font-size:12px}
+.success-app .ct-table small{font-size:10.5px}
+.success-app .ct-ended{color:#a8661a!important}
+.success-app .ct-total{font-size:12.5px;margin:4px 0 0}
+@media(max-width:650px){.success-app .ct-table td{padding:8px 4px}.success-app .ct-stepper button{width:30px}}
+.success-app .my-day .ct-table td small{color:var(--muted)}
