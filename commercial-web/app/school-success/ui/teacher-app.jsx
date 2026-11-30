@@ -105,11 +105,12 @@ export function TeacherHome({summary,language,teacher,school,newFeedback,onRead,
  </div>;
 }
 
-export function TabBar({mode,onGo,badge,language,disabled}){
+// library: show the Library tab (only for teachers in the Library pilot, 30 November 2026).
+export function TabBar({mode,onGo,badge,language,disabled,library=false}){
  const t=(en,hi)=>language==='hi'?hi:en;
- const tabs=[['',House,t('Home','मुख्य')],['preparation',ClipboardList,t('Plan','योजना')],['evidence',Camera,t('Evidence','प्रमाण')],['feedback',MessageSquareText,t('Feedback','प्रतिक्रिया')]];
+ const tabs=[['',House,t('Home','मुख्य')],['preparation',ClipboardList,t('Plan','योजना')],['evidence',Camera,t('Evidence','प्रमाण')],['feedback',MessageSquareText,t('Feedback','प्रतिक्रिया')],...(library?[['library',BookOpen,t('Library','पुस्तकालय')]]:[])];
  const active=mode==='read'?'':mode;
- return <nav className="ta-tabs" aria-label={t('Teacher menu','शिक्षक मेनू')}>{tabs.map(([k,Icon,l])=><button type="button" key={k||'home'} disabled={disabled} aria-current={active===k?'page':undefined} className={'ta-tab'+(active===k?' on':'')} onClick={()=>onGo(k)}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='feedback'&&badge>0&&<span className="ta-badge">{badge}</span>}</button>)}</nav>;
+ return <nav className={'ta-tabs'+(library?' five':'')} aria-label={t('Teacher menu','शिक्षक मेनू')}>{tabs.map(([k,Icon,l])=><button type="button" key={k||'home'} disabled={disabled} aria-current={active===k?'page':undefined} className={'ta-tab'+(active===k?' on':'')} onClick={()=>onGo(k)}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='feedback'&&badge>0&&<span className="ta-badge">{badge}</span>}</button>)}</nav>;
 }
 
 export function ProfileSheet({open,onClose,name,school,language,onLanguage,onChangePin,onLogout,onVideo}){

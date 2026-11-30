@@ -1,0 +1,78 @@
+'use client';
+import {useEffect,useMemo,useState} from 'react';
+import {ArrowLeft,ChevronDown,Volume2,PlayCircle,Maximize2,BookOpen,Music,Film,Layers,Gamepad2,CheckCircle2,X,ChevronLeft,ChevronRight,ExternalLink} from 'lucide-react';
+import {successFetch} from '@/lib/school-success/client';
+import {bookGroups,SECTIONS,KINDS} from '@/lib/school-success/library';
+import './library.css';
+
+// Library reader (owner decision, 30 November 2026). Teachers in the Library pilot, consultants and Super Admin.
+// Shelf → book → letter (Contents · Videos · Activities) → page. Pages are drawn from the book's section template.
+// The teacher strip (story, rhyme, summary video, puppet and flashcards, activity, check) is teacher-only: it is not
+// drawn at all on the projector. `preview` shows one book (for example a draft) without the shelf.
+const LOOK={a:'aodq',b:'bdpq',c:'coea',d:'dbpq',e:'eoca',f:'ftlk',g:'gqpy',h:'hnbk',i:'iljt',j:'jigy',k:'khxl',l:'lIit',m:'mnwu',n:'nmhu',o:'ocae',p:'pqbd',q:'qpgd',r:'rnvt',s:'szce',t:'tfli',u:'unvw',v:'vwyu',w:'wvmn',x:'xkzy',y:'yvgj',z:'zsxn'};
+function say(t){try{if(window.speechSynthesis&&window.SpeechSynthesisUtterance){const u=new SpeechSynthesisUtterance(t);u.lang='en-IN';u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u);}}catch{}}
+const Icon=({icon:I,label,onClick,small})=><button type="button" className={'lib-ic'+(small?' sm':'')} aria-label={label} title={label} onClick={e=>{e.stopPropagation();onClick();}}><I size={small?13:16}/></button>;
+const video=(href,label)=>href?<a className="lib-item" href={href} target="_blank" rel="noopener noreferrer"><span className="lib-thumb"><PlayCircle size={20}/></span><span><b>{label}</b><small>Opens the video</small></span><ExternalLink size={14}/></a>:null;
+function cards(l){return [{t:l.letter+' '+l.lo,k:'Letter',say:l.lo},...(l.action?[{t:l.action,k:'Action card',say:l.action}]:[]),...(l.words||[]).map(w=>({t:w,k:'Picture word',say:w})),...(l.blends||[]).map(b=>({t:b,k:'Blend',say:b}))];}
+
+// One page, drawn from the section template. Shared by the teacher view and the projector.
+export function PageBody({book,l,section}){
+ const [hit,setHit]=useState({});
+ if(section==='learn')return <><div className="lib-big">{l.letter} {l.lo}<Icon icon={Volume2} label={'Say '+l.lo} onClick={()=>say(l.lo+', as in '+(l.words?.[0]||''))}/></div>
+  <div className="lib-act">{l.action}{l.videos?.action&&<a className="lib-ic" href={l.videos.action} target="_blank" rel="noopener noreferrer" aria-label="Action video"><PlayCircle size={16}/></a>}</div>
+  <div className="lib-sh">Say each picture word</div><div className="lib-words">{l.words.map(w=><div key={w} className="lib-word"><Icon small icon={Volume2} label={'Say '+w} onClick={()=>say(w)}/>{[...w].map((c,i)=><span key={i} className={c.toLowerCase()===l.lo?'lib-hl':''}>{c}</span>)}</div>)}</div></>;
+ if(section==='find'){const look=(LOOK[l.lo]||l.lo+'aeo').slice(1).split('');const raw=[l.letter,l.lo,...look,l.lo,l.letter,...look.map(c=>c.toUpperCase()),l.lo,l.letter].slice(0,12);
+  const set=raw.map((c,i)=>[c,(i*7+(l.i||0)*3)%12]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  return <><div className="lib-sh">Find it: tap every {l.letter} and {l.lo}</div><div className="lib-grid">{set.map((c,i)=><button type="button" key={i} className={'lib-cell'+(hit[i]?' hit':'')} onClick={()=>setHit(h=>({...h,[i]:!h[i]}))}>{c}</button>)}</div>
+   <div className="lib-sh">Action and read</div><div className="lib-blends">{l.blends.map(b=><span key={b} className="lib-blend">{b}<Icon small icon={Volume2} label={'Say '+b} onClick={()=>say(b)}/></span>)}</div></>;}
+ const c=section==='big'?l.letter:l.lo;
+ return <><div className="lib-trace">{c}{l.videos?.[section]&&<a className="lib-ic lib-tr-ic" href={l.videos[section]} target="_blank" rel="noopener noreferrer" aria-label={'How to write '+c}><PlayCircle size={16}/></a>}</div><div className="lib-lines">{(c+' ').repeat(5)}</div><div className="lib-lines">{(c+' ').repeat(5)}</div></>;
+}
+
+export default function LibraryReader({preview=null,onExit}){
+ const [books,setBooks]=useState(null),[book,setBook]=useState(preview),[cur,setCur]=useState(0),[tab,setTab]=useState('Contents'),[page,setPage]=useState(null),[sheet,setSheet]=useState(false),[pop,setPop]=useState(null),[proj,setProj]=useState(false),[fc,setFc]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ useEffect(()=>{if(preview)return;successFetch('/api/school-success/library').then(async r=>{const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'The Library could not be opened');setBooks(v);}).catch(e=>setError(e.message));},[preview]);
+ async function open(id){setBusy(true);setError('');try{const r=await successFetch('/api/school-success/library?book='+encodeURIComponent(id)),v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'This book could not be opened');setBook(v.book);setCur(0);setTab('Contents');setPage(null);}catch(e){setError(e.message);}finally{setBusy(false);}}
+ const groups=useMemo(()=>book?bookGroups(book):[],[book]);
+ const letters=groups.flatMap(g=>g.letters),l=letters[cur],secs=book?SECTIONS[book.kind]:[];
+ if(error&&!book)return <div className="lib"><div className="alert error" role="alert">{error}</div></div>;
+ if(!book){
+  if(!books)return <div className="lib"><p className="hint">Opening the Library…</p></div>;
+  if(!books.open)return <div className="lib"><div className="lib-card"><h3>The Library is not open for you yet</h3><p className="hint">It opens when your school joins the Library pilot.</p></div></div>;
+  return <div className="lib"><div className="lib-head"><h2>Library</h2><span className="lib-pilot">PILOT</span></div>
+   {books.books.length===0?<div className="lib-card"><h3>No books yet</h3><p className="hint">Books appear here when they are published.</p></div>:<div className="lib-covers">{books.books.map((b,i)=><button type="button" key={b.id} className="lib-cover" disabled={busy} onClick={()=>open(b.id)}><span className={'lib-cv c'+(i%4)}><b>{b.kind==='reading'?'Aa':'✎'}</b><span>{b.grade}</span></span><span className="lib-cm"><b>{b.title}</b><small>{KINDS[b.kind]} · {b.letters} letters · v{b.version}</small></span></button>)}</div>}
+   {error&&<div className="alert error" role="alert">{error}</div>}</div>;
+ }
+ const back=()=>{if(page){setPage(null);setProj(false);return;}if(preview){onExit?.();return;}setBook(null);};
+ const head=<div className="lib-bar"><button type="button" className="lib-back" onClick={back} aria-label="Back"><ArrowLeft size={18}/></button><div><b>{page?`${secs.find(s=>s[0]===page)?.[1]} · ${l.letter} ${l.lo}`:book.title}</b><small>{page?`${KINDS[book.kind]} p.${l.page+(page===secs[1][0]?1:0)} · Group ${l.group}`:`${book.grade} · ${book.draft?'Draft preview':'v'+book.version}`}</small></div></div>;
+ const strip=book.kind==='reading'?[
+  ...(page==='learn'&&l.story?.length?[['story',BookOpen,'Story']]:[]),...(page==='learn'&&l.rhyme?.length?[['rhyme',Music,'Rhyme']]:[]),
+  ...(l.videos?.summary?[['summary',Film,'Summary video']]:[]),['pf',Layers,'Puppets & flashcards'],['act',Gamepad2,page==='find'?'Game':'Activity'],['chk',CheckCircle2,'Check & answers']]
+  :[['act',Gamepad2,'Activity'],['chk',CheckCircle2,'Check & answers']];
+ const popBody={story:<><div className="lib-storypic">Story picture</div><div className="lib-card lib-story">{(l.story||[]).map((s,i)=><div key={i}>{s}</div>)}</div><button type="button" className="button primary full" onClick={()=>say((l.story||[]).join(' '))}><Volume2 size={15}/>Read the story aloud</button></>,
+  rhyme:<><div className="lib-card lib-story lib-rhyme">{(l.rhyme||[]).map((s,i)=><div key={i}>{s}</div>)}</div>{l.videos?.rhyme?<a className="button primary full" href={l.videos.rhyme} target="_blank" rel="noopener noreferrer"><PlayCircle size={15}/>Sing along (video)</a>:<button type="button" className="button full" onClick={()=>say((l.rhyme||[]).join(' '))}><Volume2 size={15}/>Say the rhyme</button>}</>,
+  pf:<>{l.puppet&&<div className="lib-card"><b>Puppet</b><p className="hint">The {l.puppet} puppet tells the {l.letter} story and says /{l.lo}/ with the action. Children copy it; the puppet "forgets" the sound and children remind it.</p></div>}<div className="lib-card"><b>Flashcards · {cards(l).length}</b><div className="lib-fcgrid">{cards(l).map((c,i)=><button type="button" key={i} className="lib-fcmini" onClick={()=>{setPop(null);setFc(i);}}><b>{c.t}</b><small>{c.k}</small></button>)}</div><button type="button" className="button primary full" onClick={()=>{setPop(null);setFc(0);}}>Show flashcards on screen</button></div></>,
+  act:<div className="lib-card">{book.kind==='reading'?(page==='find'?l.game:l.activity)||'No activity in this book yet.':l.activity||'No activity in this book yet.'}</div>,
+  chk:<div className="lib-card">{book.kind==='reading'?(page==='find'?l.checkFind:l.checkLearn)||'No check in this book yet.':l.check||'No check in this book yet.'}</div>,
+  summary:<>{video(l.videos?.summary,'Summary video · '+l.letter+' '+l.lo)}</>};
+ const popTitle={story:'Story',rhyme:'Rhyme',pf:'Puppets & flashcards',act:page==='find'?'Game':'Activity',chk:'Check & answers',summary:'Summary video'};
+ const pages=secs.map(s=>s[0]),pi=pages.indexOf(page);
+ const overlay=<>
+  {pop&&<div className="lib-sheet" onClick={e=>{if(e.target===e.currentTarget)setPop(null);}}><div role="dialog" aria-label={popTitle[pop]}><div className="lib-sheet-head"><h3>{popTitle[pop]} · {l.letter} {l.lo}</h3><button type="button" className="lib-x" aria-label="Close" onClick={()=>setPop(null)}><X size={16}/></button></div>{popBody[pop]}</div></div>}
+  {fc!==null&&(()=>{const cs=cards(l),c=cs[fc];return <div className="lib-fcv" role="dialog" aria-label="Flashcards"><div className="lib-fcbar"><span>Flashcard {fc+1} of {cs.length} · {c.k}</span><button type="button" onClick={()=>setFc(null)}>✕ Close</button></div><div className="lib-fccard"><b className={c.t.length>6?'long':''}>{c.t}</b></div><div className="lib-fcnav"><button type="button" disabled={!fc} onClick={()=>setFc(fc-1)}><ChevronLeft size={16}/>Back</button><button type="button" aria-label="Say it" onClick={()=>say(c.say)}><Volume2 size={16}/></button><button type="button" disabled={fc>=cs.length-1} onClick={()=>setFc(fc+1)}>Next<ChevronRight size={16}/></button></div></div>;})()}
+ </>;
+ if(page&&proj)return <div className="lib lib-proj" role="dialog" aria-label="Projector view"><div className="lib-pbanner">Projector view · the teacher strip is hidden</div><div className="lib-page"><div className="lib-ph">{KINDS[book.kind]} · Group {l.group} · {l.letter} {l.lo}</div><PageBody key={l.lo+page} book={book} l={l} section={page}/></div>
+  <div className="lib-pbar">{page==='learn'&&l.story?.length>0&&<button type="button" onClick={()=>setPop('story')}>Story</button>}{page==='learn'&&l.rhyme?.length>0&&<button type="button" onClick={()=>setPop('rhyme')}>Rhyme</button>}{book.kind==='reading'&&<button type="button" onClick={()=>setFc(0)}>Flashcards</button>}<button type="button" disabled={pi<=0} onClick={()=>setPage(pages[pi-1])}>‹ Page</button><button type="button" disabled={pi>=pages.length-1} onClick={()=>setPage(pages[pi+1])}>Page ›</button><button type="button" className="x" onClick={()=>setProj(false)}>✕ Exit projector</button></div>{overlay}</div>;
+ if(page)return <div className="lib">{head}<div className="lib-page"><div className="lib-corner"><Icon icon={Maximize2} label="Projector view" onClick={()=>setProj(true)}/></div><div className="lib-ph">{KINDS[book.kind]} · Group {l.group} · {secs.find(s=>s[0]===page)[1]} · {l.letter} {l.lo}</div><PageBody key={l.lo+page} book={book} l={l} section={page}/>
+  <div className="lib-strip"><span>Teacher strip · teacher only · hidden on the projector</span>{strip.map(([k,I,label])=><button type="button" key={k} className={k==='story'||k==='rhyme'?'sr':k==='pf'?'pf':''} onClick={()=>setPop(k)}><I size={14}/>{label}</button>)}</div></div>
+  <div className="lib-pnav"><button type="button" disabled={pi<=0} onClick={()=>setPage(pages[pi-1])}>← Back</button><button type="button" disabled={pi>=pages.length-1} onClick={()=>setPage(pages[pi+1])}>Next page →</button></div>{overlay}</div>;
+ return <div className="lib">{head}
+  <button type="button" className="lib-picker" onClick={()=>setSheet(true)}><span><b>{l.letter} {l.lo}</b>Group {l.group}{l.action?' · '+l.action:''}</span><ChevronDown size={18}/></button>
+  <div className="lib-tabs" role="tablist">{['Contents','Videos','Activities'].map(t=><button type="button" role="tab" aria-selected={tab===t} key={t} className={tab===t?'on':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
+  {tab==='Contents'&&secs.map(([k,title],j)=><button type="button" key={k} className="lib-item" onClick={()=>setPage(k)}><span className="lib-thumb">{k==='small'?l.lo:k==='big'?l.letter:l.letter+l.lo}</span><span><b>{title==='Big letter'?'Big '+l.letter:title==='Small letter'?'Small '+l.lo:title}</b><small>{KINDS[book.kind]} p.{l.page+j}</small></span><ChevronRight size={16}/></button>)}
+  {tab==='Videos'&&(()=>{const v=book.kind==='reading'?[video(l.videos?.action,'Action video · '+(l.action||l.letter)),video(l.videos?.summary,'Summary video'),video(l.videos?.rhyme,'Rhyme sing-along')]:[video(l.videos?.big,'How to write big '+l.letter),video(l.videos?.small,'How to write small '+l.lo)];return v.some(Boolean)?v:<p className="hint">No videos for {l.letter} {l.lo} in this book yet.</p>;})()}
+  {tab==='Activities'&&(book.kind==='reading'?<><div className="lib-card"><h3>{l.letter} Learn + Big {l.letter}</h3><div className="lib-lbl">Activity</div><div>{l.activity||'—'}</div><div className="lib-lbl">Check</div><div>{l.checkLearn||'—'}</div></div><div className="lib-card"><h3>{l.letter} Find and Read + Small {l.lo}</h3><div className="lib-lbl">Game</div><div>{l.game||'—'}</div><div className="lib-lbl">Check</div><div>{l.checkFind||'—'}</div></div></>:<div className="lib-card"><h3>Write {l.letter} {l.lo}</h3><div className="lib-lbl">Activity</div><div>{l.activity||'—'}</div><div className="lib-lbl">Check</div><div>{l.check||'—'}</div></div>)}
+  {sheet&&<div className="lib-sheet" onClick={e=>{if(e.target===e.currentTarget)setSheet(false);}}><div role="dialog" aria-label="Choose a letter"><div className="lib-sheet-head"><h3>Choose a letter</h3><button type="button" className="lib-x" aria-label="Close" onClick={()=>setSheet(false)}><X size={16}/></button></div>{groups.map(g=><div key={g.n}><div className="lib-gh">Group {g.n}</div><div className="lib-ltiles">{g.letters.map(x=><button type="button" key={x.lo} className={'lib-lt'+(x.i===cur?' on':'')} onClick={()=>{setCur(x.i);setSheet(false);}}><b>{x.letter} {x.lo}</b><small>p.{x.page}</small></button>)}</div></div>)}</div></div>}
+  {error&&<div className="alert error" role="alert">{error}</div>}
+ </div>;
+}

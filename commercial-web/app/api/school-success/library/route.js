@@ -1,0 +1,54 @@
+import {withRequest,actor,failure,checkOrigin,database} from '@/lib/school-success/server';
+import {service} from '@/lib/school-success/database';
+import {configStore} from '@/lib/school-success/teacher-pin';
+import {PILOT_KEY,readPilot,pilotOpen} from '@/lib/school-success/library-pilot';
+import {INDEX_KEY,draftKey,versionKey,readIndex,applyLibraryChange,publishedBooks} from '@/lib/school-success/library';
+export const runtime='nodejs';
+const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+// Library (owner decision, 30 November 2026; docs/school-success-library-pilot.md).
+//   GET               → {open, books}   teachers: only when the Library pilot is on for them; consultants and
+//                                       Super Admin: always (read only for consultants); Super Admin also gets {index}
+//   GET ?book=id      → {book}          the current published version (Super Admin: &draft=1 for the draft)
+//   POST {action:'create'|'draft'|'publish', …} → Super Admin only
+// School leaders do not use the Library.
+async function reader(req){
+ const a=await actor(req),store=configStore(service());
+ if(a.role==='school-teacher'){
+  if(!a.name||!a.school)throw Error('403:Choose your name and enter your PIN first.');
+  const pilot=readPilot((await store.get(PILOT_KEY))?.value);
+  return {a,store,open:pilotOpen(pilot,a.school,a.name)};
+ }
+ if(a.role!=='admin'||a.leader)throw Error('403:The Library is for teachers in the pilot and School Success staff');
+ return {a,store,open:true};
+}
+export async function GET(req){return withRequest(req,async()=>{try{
+ const {a,store,open}=await reader(req),q=new URL(req.url).searchParams,id=q.get('book');
+ if(!open)return Response.json({open:false,books:[]},{headers});
+ const index=readIndex((await store.get(INDEX_KEY))?.value);
+ if(id===null)return Response.json({open:true,books:publishedBooks(index),...(a.isSuperAdmin?{index}:{})},{headers});
+ const book=index.books.find(b=>b.id===id);if(!book)throw Error('This book is not in the Library');
+ if(q.get('draft')==='1'){
+  if(!a.isSuperAdmin)throw Error('403:Only Super Admin previews drafts');
+  const draft=(await store.get(draftKey(id)))?.value;if(!draft)throw Error('This book has no draft');
+  return Response.json({book:{...draft,version:0,draft:true}},{headers});
+ }
+ if(!book.current)throw Error('This book is not published yet');
+ const saved=(await store.get(versionKey(id,book.current)))?.value;if(!saved)throw Error('503:This book could not be loaded. Try again.');
+ return Response.json({book:saved},{headers});
+}catch(e){return failure(e);}});}
+export async function POST(req){return withRequest(req,async()=>{try{
+ checkOrigin(req);
+ const {a,store}=await reader(req),body=await req.json();
+ if(!a.isSuperAdmin)throw Error('403:Only Super Admin publishes Library books');
+ for(let i=0;i<3;i++){
+  const saved=await store.get(INDEX_KEY),now=new Date().toISOString();
+  const draft=body?.action==='publish'&&typeof body.id==='string'?(await store.get(draftKey(body.id)))?.value:null;
+  const {index,write,audit,book}=applyLibraryChange(saved?.value,body,{actor:a,now,draft});
+  // The book's content is written first; the index only points at it once it exists.
+  if(write&&!await store.put(write.key,write.value,write.key===draftKey(book.id)?((await store.get(write.key))?.revision??null):null))throw Error('409:This version already exists. Refresh and try again.');
+  if(!await store.put(INDEX_KEY,index,saved?saved.revision:null))continue;
+  await database().prepare('INSERT INTO portal_audit(id,actor,action,record,created) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),a.email,audit,'library:'+book.id,now).run();
+  return Response.json({index,book},{headers});
+ }
+ throw Error('409:Someone else changed the Library just now. Try again.');
+}catch(e){return failure(e);}});}

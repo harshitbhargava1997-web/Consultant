@@ -14,6 +14,8 @@ import {TeacherHome, TabBar, ProfileSheet, PlanReader, todaysLessons} from './te
 import OnboardingVideo, {videoApi} from './onboarding-video';
 import SchoolSharingLinks from './school-sharing-links';
 import LessonEvidence from './lesson-evidence';
+import dynamic from 'next/dynamic';
+const LibraryReader = dynamic(() => import('./library-reader'), { loading: () => null });
 import { submissionSchema } from '@/lib/school-success/teacher-submissions';
 import { planSubmissions, nextSchoolDay, PLAN_TYPES } from '@/lib/school-success/planning-guide';
 const day = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
@@ -77,6 +79,9 @@ export default function TeacherPortal({ data, school, refresh }) {
         finally { setSummaryLoading(false); }
     }
     useEffect(() => { setSummary(null); if (language) void loadSummary(); }, [selectedSchool, teacherValue, language]);
+    // Library pilot (30 November 2026): the Library tab shows only when Super Admin has turned the pilot on for this teacher.
+    const [libraryOpen, setLibraryOpen] = useState(false);
+    useEffect(() => { setLibraryOpen(false); if (!schoolLink || !teacherValue) return; let live = true; successFetch('/api/school-success/library').then(r => r.ok ? r.json() : null).then(v => { if (live) setLibraryOpen(Boolean(v?.open)); }).catch(() => {}); return () => { live = false; }; }, [schoolLink, teacherValue]);
     useEffect(() => { if (!schoolLink || !teacherValue) return; videoApi({ action: 'get' }, contextHeaders).then(r => setVideo({ id: r.videoId || '', watched: !r.videoId || !!r.watched, replay: false })).catch(() => {}); }, [schoolLink, teacherValue]);
     async function signOut() { clearTeacherSession(); setMode(''); setResumeToken(''); setReceipt(null); setPinPanel(false); const url = new URL(location.href); url.searchParams.delete('teacher'); url.searchParams.delete('resume'); historyReplace(url); try { await refresh(); } catch (e) { setError(e.message); } }
     function historyReplace(url) { window.history.replaceState(null, '', url.href); }
@@ -155,10 +160,11 @@ export default function TeacherPortal({ data, school, refresh }) {
          {mode === '' && <TeacherHome summary={summary} language={language} teacher={teacherValue} school={selectedSchool} newFeedback={newFeedbackCount(summary, who)} onRead={readPlan} onEvidence={openLesson} onPlan={() => go('preparation')} dayApi={selectedSchool && teacherValue ? dayApi : undefined} loading={summaryLoading} error={summaryError} onRetry={loadSummary} notice={receiptCard}/>}
          {mode === 'read' && readTarget && <PlanReader key={readTarget.token + ':' + readTarget.period} marks={(summary?.feedback || []).flatMap(f => f.highlights || [])} token={readTarget.token} periodIndex={readTarget.period} match={readTarget.match} request={request} language={language} today={summary?.today || day()} onBack={() => go('')} onEvidence={openLesson}/>}
          {mode === 'evidence' && <div id="lesson-evidence"><LessonEvidence language={language} key={selectedSchool + '|' + teacherValue + '|' + resumeToken} token={resumeToken} headers={contextHeaders} uploadsEnabled={data.uploadsEnabled} school={selectedSchool} teacher={teacherValue} compactSearch lessonChoices={summary?.lessons} onPickLesson={token => openLesson(token)} initialPeriod={evPeriod} onReadPlan={readPlan} onHome={() => go('')} nextLesson={next && { badge: dayLabel(next.plannedOn, language).split(',')[0], title: label(next.periods[0] || {}) + (next.periods.length > 1 ? ' +' + (next.periods.length - 1) : ''), subtitle: (next.periods[0]?.topic || '') + ' · ' + t('Read plan','योजना पढ़ें'), onOpen: () => readPlan(next.resumeToken, 0, next.periods[0]) }} onSaved={async () => { void loadSummary(); }}/></div>}
+         {mode === 'library' && libraryOpen && <LibraryReader key={selectedSchool + '|' + teacherValue}/>}
          {mode === 'feedback' && <div className="ta-feedback"><FeedbackCard summary={summary} language={language} who={who} onOpen={token => readPlan(token, 0)} onNote={noteFeedback} filters/></div>}
          {mode === 'preparation' && <LessonPlanForm key={draftKey} language={language} plan={plan} setPlan={setPlan} identity={identity} submit={submit} busy={busy} error={error} canSave={!!selectedSchool && !!teacherValue} draftStatus={draftStatus} today={day()} savedLessons={summary?.lessons || []} onReadSaved={schoolLink ? readPlan : null} dayApi={selectedSchool && teacherValue ? dayApi : undefined}/>}
          {mode !== 'preparation' && error && <div className="alert error" role="alert">{error}</div>}
-         <TabBar mode={mode} onGo={tab} badge={mode === 'feedback' ? 0 : newFeedbackCount(summary, who)} language={language} disabled={!!busy}/>
+         <TabBar mode={mode} onGo={tab} badge={mode === 'feedback' ? 0 : newFeedbackCount(summary, who)} language={language} disabled={!!busy} library={libraryOpen}/>
          <ProfileSheet open={sheet} onClose={() => setSheet(false)} name={teacherValue} school={selectedSchool} language={language} onLanguage={chooseLanguage} onChangePin={() => { setSheet(false); setPinNotice(''); setPinPanel(true); requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'start' })); }} onLogout={() => { setSheet(false); void signOut(); }} onVideo={video.id ? () => { setSheet(false); setVideo(v => ({ ...v, replay: true })); } : undefined}/>
         </div>;
     }

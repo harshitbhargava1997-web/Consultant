@@ -784,3 +784,12 @@
 .success-app .library-pilot-admin .lp-search{display:flex!important;flex-direction:row!important;align-items:center!important;text-align:left}
 .success-app .library-pilot-admin .lp-search input{width:100%}
 .success-app .library-pilot-admin .lp-checks label{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;text-align:left;font-weight:500;color:var(--ink)}
+/* School Success → Library (owner decision, 30 November 2026) */
+.success-app .la-form{grid-template-columns:2fr 1fr 2fr}
+.success-app .la-book{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:white}
+.success-app .la-main{display:flex;align-items:center;gap:14px;padding:12px 14px;flex-wrap:wrap}.success-app .la-main>div:first-child{flex:1;min-width:220px}.success-app .la-main b{font-size:13.5px}
+.success-app .la-main .actions{flex-wrap:wrap;gap:8px}
+.success-app .la-book .sa-panel{margin:0 14px 14px}
+.success-app .la-confirm{border-top:1px solid var(--line);padding:12px 14px;background:#fffaf0}.success-app .la-confirm p{margin:0 0 6px;color:var(--ink)}
+.success-app .la-problems{margin:6px 0 10px;padding-left:18px;color:#a6513f;font-size:12px}
+@media(max-width:760px){.success-app .la-form{grid-template-columns:1fr}}
