@@ -120,3 +120,19 @@ School CRM opens on **School page**; **All records, templates & archive** keeps 
   - **Nothing is erased:** lesson plans, evidence, usage, calls and tickets stay stored.
 - **Removed tab** (Super Admin): who removed each school and when, with **Bring back to Archived**. A removed school cannot be restored or archived again until it is brought back.
 - **API:** `POST /api/school-success/portal` with `{action:'directoryBulk', op:'archive'|'restore'|'remove'|'bringBack', target:'school'|'teacher', items:[{school, teacher?}]}`, up to 200 items. Each school is checked against the caller's schools. The rules are in `directoryChanges` (lib/school-success/directory.js), which the single archive and restore buttons now use too. Each change writes an audit row: `archive-directory`, `restore-directory`, `remove-directory-school` or `bring-back-directory-school`.
+
+## One filter bar on every page (30 November 2026)
+
+For Super Admin and consultants (the principals' dashboard is unchanged), every page has one bar: **Consultant** (Super Admin only), **School**, **Period** and Search.
+
+- **Period:**
+  - **Default:** **This week** (Monday to Sunday). Each visit opens on This week, and the choice stays while moving between pages.
+  - **Quick choices:** This week, Last week, This month, Last month, Last 3 months.
+  - **Custom:** up to 100 days, the data limit (`lib/school-success/periods.js`).
+  - Choosing a period loads it straight away; there is no separate "Apply" step.
+- **Consultant:** narrows the School list and every page except My day to that consultant's schools (or "Unassigned schools"), in one place (`lib/school-success/scope.js`, applied in portal.jsx). My day takes the same choice and keeps its consultant cards and pages.
+- **School 360°, Teacher 360° and the lesson list:** their own date boxes are replaced by a line showing the bar's period. PDFs and exports follow it. Teacher 360° keeps "Compare with".
+- **Lesson reviews (day-wise, weekly, overview):** open on today's week when it is inside the period, otherwise on the nearest end of the period.
+- **Classroom visits:** only visits in the period, with a count.
+- **School CRM page:** the timeline shows the period, pinned notes always show, and "Show all history" shows everything. Weekly call targets stay weekly.
+- **My day:** always shows today and this week; the page says so.

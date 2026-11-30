@@ -7,6 +7,7 @@ import {successFetch} from '@/lib/school-success/client';
 import {actionItems,schoolHealth,lastConnected,phoneLinks,addDays} from '@/lib/school-success/my-day';
 import {connectDone} from '@/lib/school-success/crm';
 import {schoolTimeline,groupMessage} from '@/lib/school-success/school-crm';
+import {inPeriod,rangeText} from '@/lib/school-success/periods';
 
 const short=d=>d?new Date(d.slice(0,10)+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'UTC'}):'';
 const ENTITIES=['Owner','Principal','Coordinator'];
@@ -108,11 +109,13 @@ function TicketDialog({school,today,onClose,onSaved}){
  </section></div>;
 }
 
-export default function SchoolCRMPage({data,schools,school,setSchool,today,dayInfo,targetOf,refresh,onOpenRecord,onContact,onAllRecords,focusLog}){
+export default function SchoolCRMPage({data,from='',to='',schools,school,setSchool,today,dayInfo,targetOf,refresh,onOpenRecord,onContact,onAllRecords,focusLog}){
  const rows=data.entries,roster=data.roster||[],actorName=data.actor.name||'';
  const [search,setSearch]=useState(''),[filter,setFilter]=useState('all'),[info,setInfo]=useState(null),[infoError,setInfoError]=useState('');
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(''),[ticket,setTicket]=useState(false);
  const [noteText,setNoteText]=useState(''),[notePinned,setNotePinned]=useState(false),[noteOpen,setNoteOpen]=useState(false);
+ // The timeline shows the filter bar's period; pinned notes always show; "Show all history" shows everything.
+ const [allHistory,setAllHistory]=useState(false);
  const planners=dayInfo?.planners||null;
  const health=useMemo(()=>new Map(schoolHealth({rows,schools,today,roster,planners,targetOf}).map(h=>[h.school,h])),[rows,schools,today,roster,planners,targetOf]);
  const due=useMemo(()=>{const a=actionItems(rows,schools,today),m=new Map();for(const i of [...a.overdue,...a.today])m.set(i.school,(m.get(i.school)||0)+1);return m;},[rows,schools,today]);
@@ -127,8 +130,9 @@ export default function SchoolCRMPage({data,schools,school,setSchool,today,dayIn
  if(!current)return <section className="card"><h2>No schools yet</h2><p>Add your schools in User management, or import your school data.</p></section>;
 
  const h=health.get(current),contacts=rows.filter(r=>r.kind==='contact'&&r.school===current);
- const items=schoolTimeline({entries:rows,notes:info?.notes||[],school:current,filter});
- const counts=schoolTimeline({entries:rows,notes:info?.notes||[],school:current}).reduce((m,i)=>({...m,[i.type]:(m[i.type]||0)+1}),{});
+ const inRange=i=>allHistory||!from||i.pinned||inPeriod(i.date,from,to);
+ const items=schoolTimeline({entries:rows,notes:info?.notes||[],school:current,filter}).filter(inRange);
+ const counts=schoolTimeline({entries:rows,notes:info?.notes||[],school:current}).filter(inRange).reduce((m,i)=>({...m,[i.type]:(m[i.type]||0)+1}),{});
  const message=groupMessage({school:current,active:h?.active,teachers:h?.teachers||0,consultant:actorName});
  async function act(fn,done){setBusy(true);setError('');setNotice('');try{const r=await fn();if(done)setNotice(done);return r||true;}catch(e){setError(e.message);return false;}finally{setBusy(false);}}
  const crm=change=>act(async()=>{const d=await post('/api/school-success/school-crm',{school:current,...change});setInfo(d);},{setGroup:'WhatsApp group saved.',removeGroup:'WhatsApp group link removed.',addNote:'Note saved.',pinNote:change.pinned?'Note pinned.':'Note unpinned.',archiveNote:'Note archived.'}[change.action]);
@@ -159,9 +163,10 @@ export default function SchoolCRMPage({data,schools,school,setSchool,today,dayIn
      <div className="sc-row"><button type="button" className="sc-btn primary" onClick={()=>document.getElementById('sc-log')?.scrollIntoView({behavior:'smooth',block:'center'})}>+ Log call</button><button type="button" className="sc-btn" onClick={()=>setTicket(true)}>+ Ticket</button><button type="button" className="sc-btn" onClick={()=>setNoteOpen(o=>!o)}>+ Note</button></div></div>
     {noteOpen&&<form className="sc-noteform" onSubmit={addNote}><textarea rows={2} maxLength={1000} required placeholder="A short note about this school, e.g. Owner prefers WhatsApp after 4 pm" value={noteText} onChange={e=>setNoteText(e.target.value)}/><label className="sc-check"><input type="checkbox" checked={notePinned} onChange={e=>setNotePinned(e.target.checked)}/> Pin to the top</label><div className="sc-row"><button className="sc-btn primary" disabled={busy||!info}>Save note</button><button type="button" className="sc-btn" onClick={()=>setNoteOpen(false)}>Cancel</button></div></form>}
     <Chips label="Show" options={[['all','All'],['call','Calls'+(counts.call?' '+counts.call:'')],['ticket','Tickets'+(counts.ticket?' '+counts.ticket:'')],['note','Notes'+(counts.note?' '+counts.note:'')],['visit','Visits'+(counts.visit?' '+counts.visit:'')]]} value={filter} onChange={v=>setFilter(v||'all')}/>
+    {from&&<div className="sc-range"><span className="sc-muted">{allHistory?'Showing all history':'Showing '+rangeText(from,to)+' (from the filter bar) · pinned notes always show'}</span><label className="sc-check"><input type="checkbox" checked={allHistory} onChange={e=>setAllHistory(e.target.checked)}/> Show all history</label></div>}
     {infoError&&<p className="sc-error">Notes and the WhatsApp group could not be loaded: {infoError}</p>}
     <ul className="sc-timeline">{items.map(i=><Item key={i.type+':'+(i.row.id||i.row.at)} i={i}/>)}</ul>
-    {!items.length&&<p className="sc-muted">Nothing here yet. Log a call, add a ticket or write a note.</p>}
+    {!items.length&&<p className="sc-muted">{allHistory||!from?'Nothing here yet. Log a call, add a ticket or write a note.':'Nothing in this period. Tick "Show all history" to see older items.'}</p>}
    </section>
    <div className="sc-side">
     <WhatsAppGroup school={current} info={info} busy={busy} onChange={crm} message={message}/>

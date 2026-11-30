@@ -1,4 +1,5 @@
 'use client';
+import {periodLabel} from '@/lib/school-success/periods';
 import {useEffect,useMemo,useState} from 'react';
 import {successFetch} from '@/lib/school-success/client';
 import {portfolioCountColumns,portfolioPdfSettings,selectedPortfolioCounts,portfolioComparison} from '@/lib/school-success/school-portfolio';
@@ -17,7 +18,7 @@ const safeName=name=>name.replace(/[^\p{L}\p{N}._-]+/gu,'_').slice(0,90)||'Portf
 const percent=value=>value===null?'—':Math.round(value)+'%';
 function save(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 const safeMediaUrl=url=>typeof url==='string'&&(/^https?:\/\//i.test(url)||url.startsWith('/api/school-success/evidence?'))?url:'';
-export default function SchoolPortfolio({data,schoolFilter='',query='',from,to,setFrom,setTo,refresh,view,onViewChange,onReview}){
+export default function SchoolPortfolio({periodInBar=false,data,schoolFilter='',query='',from,to,setFrom,setTo,refresh,view,onViewChange,onReview}){
  const [busy,setBusy]=useState(''),[error,setError]=useState('');
  const [previousData,setPreviousData]=useState(null);
  const model=useMemo(()=>buildSchoolPortfolio(data,from,to,{includeArchived:view.includeArchived}),[data,from,to,view.includeArchived]);
@@ -55,7 +56,7 @@ export default function SchoolPortfolio({data,schoolFilter='',query='',from,to,s
  const evidencePage=Math.max(1,Math.min(view.evidencePage||1,Math.ceil(evidence.length/20)||1));
  return <div className="school360">{breadcrumb}
   <section className="card"><div className="card-head"><div><h2>{view.level==='portfolio'?'School 360° · Complete portfolio':view.school}</h2><p>{view.level==='portfolio'?'Compare usage, participation and submission counts across your schools.':'Review this school, then open a teacher’s existing 360° report.'}</p></div><School size={24}/></div>
-   <div className="report-filter-grid"><label className="field"><span>Review period · from</span><input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label className="field"><span>To</span><input type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></label><button className="button" disabled={!!busy||!from||!to||from>to} onClick={()=>run('Loading selected period',()=>refresh({from,to}))}>Apply period</button></div>
+   {periodInBar?<p className="hint period-note">Review period: <b>{periodLabel(from,to)}</b>. Change it in the filter bar at the top of the page.</p>:<div className="report-filter-grid"><label className="field"><span>Review period · from</span><input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label className="field"><span>To</span><input type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></label><button className="button" disabled={!!busy||!from||!to||from>to} onClick={()=>run('Loading selected period',()=>refresh({from,to}))}>Apply period</button></div>}
    <label className="check-line"><input type="checkbox" checked={Boolean(view.includeArchived)} onChange={e=>change({includeArchived:e.target.checked})}/>Include archived schools and teachers</label>
    <p className="hint">Durations use hours and minutes. Targets follow the saved Teacher 360° benchmarks and each school’s working days.</p>
   </section>
