@@ -616,7 +616,9 @@
 .success-app .my-day .md-person .avatar{width:44px;height:44px;font-size:18px;background:var(--mint);color:var(--green)}
 .success-app .my-day .md-call{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line);font-size:12.5px}
 .success-app .my-day .md-call small{font-size:11px}
-@media(max-width:850px){.success-app .my-day .md-stats{grid-template-columns:repeat(2,1fr)}}
+.success-app .my-day .md-stats.five{grid-template-columns:repeat(5,1fr)}
+@media(max-width:1150px){.success-app .my-day .md-stats.five{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:850px){.success-app .my-day .md-stats,.success-app .my-day .md-stats.five{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:650px){.success-app .my-day .md-item{grid-template-columns:minmax(0,1fr) auto}.success-app .my-day .md-item .md-tag{grid-column:1/3;justify-self:start}.success-app .my-day .md-actions{grid-column:1/3}.success-app .my-day .md-filter select{min-width:0}}
 /* Connect targets (owner decision, 30 November 2026) */
 .success-app .my-day .md-head-actions{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}

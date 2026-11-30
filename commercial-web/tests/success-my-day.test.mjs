@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {actionItems,schoolHealth,dayCounts,toConnect,callsThisWeek,consultantIndex,filterSchools,phoneLinks,schoolContact,lastConnected,UNASSIGNED} from '../lib/school-success/my-day.js';
+import {actionItems,schoolHealth,dayCounts,toConnect,callsText,callsThisWeek,consultantIndex,filterSchools,phoneLinks,schoolContact,lastConnected,UNASSIGNED} from '../lib/school-success/my-day.js';
 
 const TODAY='2026-12-02'; // Wednesday; the week is Mon 30 Nov – Sun 6 Dec
 const call=(id,school,extra={})=>({kind:'call',id,version:'v'+id,school,entity:'Principal',name:'Meera Rao',date:'2026-11-30',followup:'',notes:'N',outcome:'Connected',status:'Successfully Resolved',recordType:'Connect call',archived:false,nextAction:'',actionDone:false,...extra});
@@ -49,6 +49,12 @@ test('to connect, calls made and the four numbers', () => {
  const n=dayCounts(rows,SCHOOLS,TODAY);
  assert.deepEqual({overdue:n.overdue,today:n.today,openTickets:n.openTickets,highTickets:n.highTickets,connected:n.connected,target:n.target,toConnect:n.toConnect,callsMade:n.callsMade},{overdue:2,today:1,openTickets:2,highTickets:1,connected:3,target:8,toConnect:5,callsMade:4});
  assert.deepEqual(n.outcomes,{Connected:3,'No answer':1});
+ assert.deepEqual([n.schoolsConnected,n.schools],[2,4],'Green Valley and Shanti Niketan have a connected call this week');
+ // No weekly minimum (target 0): the counts are still there, shown without "/ 0".
+ const zero=dayCounts(rows,SCHOOLS,TODAY,()=>0);
+ assert.deepEqual([zero.connected,zero.target,zero.toConnect,zero.callsMade,zero.schoolsConnected],[3,0,0,4,2]);
+ assert.equal(toConnect(rows,SCHOOLS,TODAY,()=>0).length,0);
+ assert.deepEqual([callsText(3,8),callsText(3,0),callsText(1,2,' of '),callsText(1,0,' of ')],['3 / 8','3','1 of 2','1']);
 });
 
 test('school health: red, amber, green; Teachers active = planned at least one lesson this week', () => {

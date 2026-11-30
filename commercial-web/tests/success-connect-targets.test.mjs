@@ -99,5 +99,5 @@ test('routes: who can save, and targets reach My day and the CRM', () => {
  const portal=readFileSync(new URL('../app/school-success/ui/portal.jsx',import.meta.url),'utf8');
  assert.match(portal,/<CRMWorkspace [^>]*targetOf=\{targetOf\}/);
  const crm=readFileSync(new URL('../app/school-success/ui/crm-workspace.jsx',import.meta.url),'utf8');
- assert.match(crm,/<td>\{r\.completed\} \/ \{r\.target\}<\/td>/);
+ assert.match(crm,/<td>\{r\.target > 0 \? r\.completed \+ ' \/ ' \+ r\.target : r\.completed\}<\/td>/,'no "/ 0" when there is no minimum');
 });
