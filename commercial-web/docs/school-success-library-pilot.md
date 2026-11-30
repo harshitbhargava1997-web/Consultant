@@ -12,8 +12,8 @@ Prototypes agreed with the owner:
 |---|---|---|
 | 1 | Pilot switch (Super Admin, per school and per teacher) and Students in User Management | released (PR #63) |
 | 2 | Library content model, Super Admin publishing (draft → numbered versions) and the teacher reader (book → group → letter → page, strip, projector) | released (PR #64) |
-| 3 | Teach this lesson, letter checks, group checks, re-checks and Class progress / Student 360° in the teacher app | this PR |
-| 4 | Student 360° admin pages (Pilot overview, Class, child panel, PDF) and Teacher 360° "checks on time" | after 3 |
+| 3 | Teach this lesson, letter checks, group checks, re-checks and Class progress / Student 360° in the teacher app | released (PR #65) |
+| 4 | Student 360° admin page (Pilot overview, Class, child panel), opening on This month | this PR |
 
 ## 1. Pilot switch
 
@@ -148,9 +148,33 @@ Child names never appear in logs, exports, the projector or the QR view.
   - Consultants and Super Admin, for their schools (used by PR 4).
   - School leaders: not yet.
 
+## What PR 4 builds
+
+- **School Success → Student 360°** (sidebar) for consultants and Super Admin. It follows the filter bar: Consultant, School and Period.
+- **Opens on This month:** if the bar is on its default (This week), opening the page switches the period to This month.
+- **Scores are always each child's latest result.** The period only decides which checks are counted.
+- **Pilot overview:**
+  - Headline: % secure in the latest group check.
+  - Key figures: children, letter-check score, group-check score, to re-check, and checks in the period.
+  - Latest group check by class: a stacked bar plus the class score for each group, G1–G5.
+  - Letters that need attention: a strip of every letter for every class.
+  - To re-check across classes, Needs help first.
+  - Group checks on time.
+- **Class:**
+  - Figures for the class, and a child-by-child table switching between Groups and Letters G1, G2…
+  - To re-check, with unsure letters, and the checks in the period.
+- **Child panel:** level, letter and group scores, all letters, group marks, unsure letters and history.
+- **On time** means the group check was done within 3 school days (Monday–Saturday) of the group's last Find and Read check.
+- **Read only:** one GET route reads the books, the pilot switch, students and checks. Nothing is written.
+- **Not yet:**
+  - A Student 360° view for principals and coordinators, who use the Leader app.
+  - The Student 360° PDF.
+  - Teacher 360° "checks on time".
+
 ## Rollback
 
 - **PR 1** adds two routes, two User Management tabs and settings rows (`libraryPilot`, `students:*`). Nothing existing changes.
 - **PR 2** adds one route, the Library page, the reader and the teacher Library tab, which only shows for pilot teachers. Reverting it hides the Library; the `library*` settings rows can stay.
 - **PR 3** adds one route (`library-checks`) and the checks screens inside the Library. Reverting it removes the checks screens; the `libraryChecks:*` rows can stay.
+- **PR 4** adds one read-only route and one page. Reverting it removes the page.
 - **To roll back,** revert the PR. The settings rows can stay: nothing reads them without the code.
