@@ -39,8 +39,9 @@ export function lastConnected(rows,school){
 }
 
 // Health: red = an overdue item, or no connected call in the last 7 days; amber = below this week's target; green.
-export function schoolHealth({rows,schools,today,roster=[],planners=null,consultantsOf=()=>[]}){
- const weekly=new Map(weeklyConnects(rows,schools,today).map(w=>[w.school,w])),{overdue}=actionItems(rows,schools,today);
+// A school whose target this week is 0 (Super Admin set no minimum and nobody planned a call) is never red for calls.
+export function schoolHealth({rows,schools,today,roster=[],planners=null,consultantsOf=()=>[],targetOf}){
+ const weekly=new Map(weeklyConnects(rows,schools,today,targetOf).map(w=>[w.school,w])),{overdue}=actionItems(rows,schools,today);
  const plannedBy=planners?new Map():null;
  if(planners)for(const p of planners){if(!plannedBy.has(p.school))plannedBy.set(p.school,new Set());plannedBy.get(p.school).add(p.teacher);}
  return schools.map(school=>{
@@ -48,7 +49,7 @@ export function schoolHealth({rows,schools,today,roster=[],planners=null,consult
   const open=rows.filter(r=>!r.archived&&r.school===school&&(r.kind==='ticket'?r.status!=='Resolved':isCall(r)&&!connectDone(r))).length;
   const teachers=[...new Set(roster.filter(t=>t.school===school).map(t=>t.name))];
   const active=plannedBy?teachers.filter(t=>plannedBy.get(school)?.has(t)).length:null;
-  const health=late>0||!last||last<addDays(today,-7)?'red':w.remaining>0?'amber':'green';
+  const health=late>0||w.target>0&&(!last||last<addDays(today,-7))?'red':w.remaining>0?'amber':'green';
   return {school,consultants:consultantsOf(school),lastConnected:last,connected:w.completed,target:w.target,remaining:w.remaining,overdue:late,open,teachers:teachers.length,active,health};
  }).sort((a,b)=>({red:0,amber:1,green:2}[a.health]-{red:0,amber:1,green:2}[b.health])||a.school.localeCompare(b.school));
 }
@@ -62,8 +63,8 @@ export function callsThisWeek(rows,schools,today){
 }
 
 // The four numbers at the top, for one set of schools.
-export function dayCounts(rows,schools,today){
- const items=actionItems(rows,schools,today),weekly=weeklyConnects(rows,schools,today),inScope=new Set(schools);
+export function dayCounts(rows,schools,today,targetOf){
+ const items=actionItems(rows,schools,today),weekly=weeklyConnects(rows,schools,today,targetOf),inScope=new Set(schools);
  const calls=callsThisWeek(rows,schools,today);
  const outcomes={};for(const c of calls)outcomes[c.outcome]=(outcomes[c.outcome]||0)+1;
  return {
@@ -77,7 +78,7 @@ export function dayCounts(rows,schools,today){
 }
 
 // Schools still below this week's target, most calls needed first.
-export const toConnect=(rows,schools,today)=>weeklyConnects(rows,schools,today).filter(w=>w.remaining>0).sort((a,b)=>b.remaining-a.remaining||a.school.localeCompare(b.school));
+export const toConnect=(rows,schools,today,targetOf)=>weeklyConnects(rows,schools,today,targetOf).filter(w=>w.remaining>0).sort((a,b)=>b.remaining-a.remaining||a.school.localeCompare(b.school));
 
 // Super Admin: consultants (from their School Success grants) and the schools nobody is allocated to.
 // consultants: [{userId,name,schools}] · returns a map school → consultant names, and the unassigned schools.
