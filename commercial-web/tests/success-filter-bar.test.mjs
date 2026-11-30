@@ -64,3 +64,12 @@ test('portal: This week by default, one bar, data scoped, period on visits, CRM 
  const leader=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
  assert.doesNotMatch(leader,/FilterBar|periodInBar/);
 });
+
+test('360° pages open on This month until a period is picked in the bar', async () => {
+ const {pageDefaultPeriod}=await import('../lib/school-success/periods.js');
+ assert.deepEqual(['Overview','School CRM','School 360°','Teacher 360°','Lesson reviews','Classroom visits'].map(pageDefaultPeriod),['thisWeek','thisWeek','thisMonth','thisMonth','thisWeek','thisWeek']);
+ const portal=readFileSync(new URL('../app/school-success/ui/portal.jsx',import.meta.url),'utf8');
+ assert.match(portal,/if \(!periodTouched\) \{ const r = presetRange\(pageDefaultPeriod\(p\), today\(\)\); if \(r\.from !== from \|\| r\.to !== to\) choosePeriod\(r, false\); \}/);
+ assert.match(portal,/function choosePeriod\(range, picked = true\) \{ if \(picked\) setPeriodTouched\(true\);/,'a period picked in the bar stays on every page');
+ assert.match(portal,/onPeriod=\{choosePeriod\}/);
+});
