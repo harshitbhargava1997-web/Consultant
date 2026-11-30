@@ -4,6 +4,8 @@ import {ArrowLeft,ChevronDown,Volume2,PlayCircle,Maximize2,BookOpen,Music,Film,L
 import {successFetch} from '@/lib/school-success/client';
 import {bookGroups,SECTIONS,KINDS} from '@/lib/school-success/library';
 import './library.css';
+import {day,useChecks,ClassChip,LetterCheckSheet,GroupCheck,Recheck,ClassProgress,TeachMode,lessonDone} from './library-checks-ui';
+import {worst} from '@/lib/school-success/library-checks';
 
 // Library reader (owner decision, 30 November 2026). Teachers in the Library pilot, consultants and Super Admin.
 // Shelf → book → letter (Contents · Videos · Activities) → page. Pages are drawn from the book's section template.
@@ -29,11 +31,12 @@ export function PageBody({book,l,section}){
  return <><div className="lib-trace">{c}{l.videos?.[section]&&<a className="lib-ic lib-tr-ic" href={l.videos[section]} target="_blank" rel="noopener noreferrer" aria-label={'How to write '+c}><PlayCircle size={16}/></a>}</div><div className="lib-lines">{(c+' ').repeat(5)}</div><div className="lib-lines">{(c+' ').repeat(5)}</div></>;
 }
 
-export default function LibraryReader({preview=null,onExit}){
+export default function LibraryReader({preview=null,onExit,onEvidence}){
  const [books,setBooks]=useState(null),[book,setBook]=useState(preview),[cur,setCur]=useState(0),[tab,setTab]=useState('Contents'),[page,setPage]=useState(null),[sheet,setSheet]=useState(false),[pop,setPop]=useState(null),[proj,setProj]=useState(false),[fc,setFc]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  useEffect(()=>{if(preview)return;successFetch('/api/school-success/library').then(async r=>{const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'The Library could not be opened');setBooks(v);}).catch(e=>setError(e.message));},[preview]);
  async function open(id){setBusy(true);setError('');try{const r=await successFetch('/api/school-success/library?book='+encodeURIComponent(id)),v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'This book could not be opened');setBook(v.book);setCur(0);setTab('Contents');setPage(null);}catch(e){setError(e.message);}finally{setBusy(false);}}
  const groups=useMemo(()=>book?bookGroups(book):[],[book]);
+ const c=useChecks(book),[teach,setTeach]=useState(null),[lc,setLc]=useState(null),[gc,setGc]=useState(false),[rc,setRc]=useState(null);
  const letters=groups.flatMap(g=>g.letters),l=letters[cur],secs=book?SECTIONS[book.kind]:[];
  if(error&&!book)return <div className="lib"><div className="alert error" role="alert">{error}</div></div>;
  if(!book){
@@ -66,12 +69,23 @@ export default function LibraryReader({preview=null,onExit}){
  if(page)return <div className="lib">{head}<div className="lib-page"><div className="lib-corner"><Icon icon={Maximize2} label="Projector view" onClick={()=>setProj(true)}/></div><div className="lib-ph">{KINDS[book.kind]} · Group {l.group} · {secs.find(s=>s[0]===page)[1]} · {l.letter} {l.lo}</div><PageBody key={l.lo+page} book={book} l={l} section={page}/>
   <div className="lib-strip"><span>Teacher strip · teacher only · hidden on the projector</span>{strip.map(([k,I,label])=><button type="button" key={k} className={k==='story'||k==='rhyme'?'sr':k==='pf'?'pf':''} onClick={()=>setPop(k)}><I size={14}/>{label}</button>)}</div></div>
   <div className="lib-pnav"><button type="button" disabled={pi<=0} onClick={()=>setPage(pages[pi-1])}>← Back</button><button type="button" disabled={pi>=pages.length-1} onClick={()=>setPage(pages[pi+1])}>Next page →</button></div>{overlay}</div>;
+ const Tools=({lesson})=>{const d=lessonDone(c,l,lesson),bad=d?Object.keys(d.marks||{}).length:0;return <div className="lib-tools"><button type="button" className="button primary full" onClick={()=>setTeach(lesson)}>▶ Teach this lesson</button><button type="button" className="button full" onClick={()=>setLc(lesson)}>{d?`✓ Letter check done ${day(d.at)} · ${bad} not secure`:`📝 Letter check · ${lesson==='learn'?'Sound':'Read & Write'}`}</button></div>;};
  return <div className="lib">{head}
   <button type="button" className="lib-picker" onClick={()=>setSheet(true)}><span><b>{l.letter} {l.lo}</b>Group {l.group}{l.action?' · '+l.action:''}</span><ChevronDown size={18}/></button>
-  <div className="lib-tabs" role="tablist">{['Contents','Videos','Activities'].map(t=><button type="button" role="tab" aria-selected={tab===t} key={t} className={tab===t?'on':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
+  {c.available&&<ClassChip c={c}/>}
+  <div className="lib-tabs" role="tablist">{['Contents','Videos','Activities',...(c.available?['Group check','Class progress']:[])].map(t=><button type="button" role="tab" aria-selected={tab===t} key={t} className={tab===t?'on':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
   {tab==='Contents'&&secs.map(([k,title],j)=><button type="button" key={k} className="lib-item" onClick={()=>setPage(k)}><span className="lib-thumb">{k==='small'?l.lo:k==='big'?l.letter:l.letter+l.lo}</span><span><b>{title==='Big letter'?'Big '+l.letter:title==='Small letter'?'Small '+l.lo:title}</b><small>{KINDS[book.kind]} p.{l.page+j}</small></span><ChevronRight size={16}/></button>)}
   {tab==='Videos'&&(()=>{const v=book.kind==='reading'?[video(l.videos?.action,'Action video · '+(l.action||l.letter)),video(l.videos?.summary,'Summary video'),video(l.videos?.rhyme,'Rhyme sing-along')]:[video(l.videos?.big,'How to write big '+l.letter),video(l.videos?.small,'How to write small '+l.lo)];return v.some(Boolean)?v:<p className="hint">No videos for {l.letter} {l.lo} in this book yet.</p>;})()}
-  {tab==='Activities'&&(book.kind==='reading'?<><div className="lib-card"><h3>{l.letter} Learn + Big {l.letter}</h3><div className="lib-lbl">Activity</div><div>{l.activity||'—'}</div><div className="lib-lbl">Check</div><div>{l.checkLearn||'—'}</div></div><div className="lib-card"><h3>{l.letter} Find and Read + Small {l.lo}</h3><div className="lib-lbl">Game</div><div>{l.game||'—'}</div><div className="lib-lbl">Check</div><div>{l.checkFind||'—'}</div></div></>:<div className="lib-card"><h3>Write {l.letter} {l.lo}</h3><div className="lib-lbl">Activity</div><div>{l.activity||'—'}</div><div className="lib-lbl">Check</div><div>{l.check||'—'}</div></div>)}
+  {tab==='Activities'&&(book.kind==='reading'?<><div className="lib-card"><h3>{l.letter} Learn + Big {l.letter}</h3><div className="lib-lbl">Activity</div><div>{l.activity||'—'}</div><div className="lib-lbl">Check</div><div>{l.checkLearn||'—'}</div>{c.available&&<Tools lesson="learn"/>}</div><div className="lib-card"><h3>{l.letter} Find and Read + Small {l.lo}</h3><div className="lib-lbl">Game</div><div>{l.game||'—'}</div><div className="lib-lbl">Check</div><div>{l.checkFind||'—'}</div>{c.available&&<Tools lesson="find"/>}</div></>:<div className="lib-card"><h3>Write {l.letter} {l.lo}</h3><div className="lib-lbl">Activity</div><div>{l.activity||'—'}</div><div className="lib-lbl">Check</div><div>{l.check||'—'}</div></div>)}
+  {tab==='Group check'&&c.available&&(()=>{const g=groups.find(x=>x.n===l.group),r=c.checks.groups[g.n],due=r?Object.keys(r.marks||{}).filter(id=>c.students?.some(s=>s.id===id)).length:0;return <><div className="lib-card"><h3>Group {g.n} check</h3><p className="hint">After the last letter of the group. Each child does the action, says the sound and reads one blend for every letter.</p><div className="lib-ltiles">{g.letters.map(x=><div key={x.lo} className="lib-lt"><b>{x.letter} {x.lo}</b><small>{x.blends.at(-1)}</small></div>)}</div></div>
+   <div className="lib-card"><h3>Results{c.cls?' · '+c.cls:''}</h3>{r?<p className="hint">Recorded {day(r.at)}{r.recheckedAt?' · last re-check '+day(r.recheckedAt):''} · {(c.students||[]).filter(s=>!worst(r.marks?.[s.id])).length} secure · {due} to re-check</p>:<p className="hint">Not recorded yet. Everyone starts Secure; you tap only the children who are not there yet.</p>}
+    <button type="button" className="button primary full" onClick={()=>setGc(true)}>📝 {r?'Edit results':'Record child by child'}</button>{due>0&&<button type="button" className="button full" onClick={()=>setRc({n:g.n})}>🔁 Re-check {due} {due===1?'child':'children'}</button>}<button type="button" className="button full" onClick={()=>setTab('Class progress')}>📊 Class progress & Student 360°</button></div></>;})()}
+  {tab==='Class progress'&&c.available&&<ClassProgress c={c} groups={groups} group={groups.find(x=>x.n===l.group)} onRecheck={(n,only)=>setRc({n,only})}/>}
+  {c.error&&tab!=='Contents'&&<div className="alert error" role="alert">{c.error}</div>}
+  {teach&&<TeachMode book={book} l={l} lesson={teach} c={c} onClose={()=>setTeach(null)} onEvidence={()=>{setTeach(null);onEvidence?.();}}/>}
+  {lc&&<LetterCheckSheet c={c} l={l} lesson={lc} onClose={()=>setLc(null)}/>}
+  {gc&&<GroupCheck c={c} group={groups.find(x=>x.n===l.group)} onClose={()=>setGc(false)}/>}
+  {rc&&<Recheck c={c} group={groups.find(x=>x.n===rc.n)} only={rc.only} onClose={()=>setRc(null)}/>}
   {sheet&&<div className="lib-sheet" onClick={e=>{if(e.target===e.currentTarget)setSheet(false);}}><div role="dialog" aria-label="Choose a letter"><div className="lib-sheet-head"><h3>Choose a letter</h3><button type="button" className="lib-x" aria-label="Close" onClick={()=>setSheet(false)}><X size={16}/></button></div>{groups.map(g=><div key={g.n}><div className="lib-gh">Group {g.n}</div><div className="lib-ltiles">{g.letters.map(x=><button type="button" key={x.lo} className={'lib-lt'+(x.i===cur?' on':'')} onClick={()=>{setCur(x.i);setSheet(false);}}><b>{x.letter} {x.lo}</b><small>p.{x.page}</small></button>)}</div></div>)}</div></div>}
   {error&&<div className="alert error" role="alert">{error}</div>}
  </div>;
