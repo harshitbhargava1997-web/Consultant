@@ -24,11 +24,13 @@ function Stat({label,value,note,tone,onClick}){
  return onClick?<button type="button" className={'md-stat '+(tone||'')} onClick={onClick}>{body}</button>:<div className={'md-stat '+(tone||'')}>{body}</div>;
 }
 
-export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,onOpenSchool,refresh,info,infoError,reloadInfo}){
+export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,onOpenSchool,refresh,info,infoError,reloadInfo,who:barWho,setWho:setBarWho}){
  const isSuper=Boolean(data.actor.isSuperAdmin),rows=data.entries,roster=data.roster||[];
  const extra=info,loadError=infoError;
  const [dialog,setDialog]=useState('');
- const [who,setWho]=useState(''),[detail,setDetail]=useState('');
+ // The Consultant choice comes from the filter bar at the top of the page when the portal passes it.
+ const [ownWho,setOwnWho]=useState(''),[detail,setDetail]=useState('');
+ const who=setBarWho?barWho||'':ownWho,setWho=setBarWho||setOwnWho;
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const consultants=extra?.consultants||[];
  const index=useMemo(()=>consultantIndex(consultants,schools),[consultants,schools]);
@@ -134,9 +136,9 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
  const cards=isSuper&&!school&&!who?consultants.map(c=>{const s=filterSchools(c.userId,consultants,schools),n=dayCounts(rows,s,today,targetOf),p=targets?planSummary(s,settings,plans.find(x=>x.userId===c.userId),today):null;return {key:c.userId,name:c.name,schools:s.length,n,p,open:()=>setDetail(c.userId)};}):[];
  const unassigned=isSuper&&!school&&!who?index.unassigned:[];
  return <div className="my-day">{alerts}
-  <div className="md-head"><div><span className="eyebrow">MY DAY</span><h2>{dayName(today)}</h2></div>
+  <div className="md-head"><div><span className="eyebrow">MY DAY</span><h2>{dayName(today)}</h2><small className="md-always">My day always shows today and this week, whatever period is chosen above.</small></div>
    <div className="md-head-actions">{targets&&(isSuper?<button type="button" className="button" onClick={()=>setDialog('targets')}>Connect targets · minimum {settings.minimum}</button>:schools.length>0&&<button type="button" className="button" onClick={()=>setDialog('plan')}>My call plan</button>)}
-   {isSuper&&!school&&<label className="md-filter"><span>Consultant</span><select value={who} onChange={e=>{setWho(e.target.value);setDetail('');}}><option value="">All consultants</option>{consultants.map(c=><option key={c.userId} value={c.userId}>{c.name}</option>)}<option value={UNASSIGNED}>Unassigned schools</option></select></label>}</div>
+   {isSuper&&!school&&!setBarWho&&<label className="md-filter"><span>Consultant</span><select value={who} onChange={e=>{setWho(e.target.value);setDetail('');}}><option value="">All consultants</option>{consultants.map(c=><option key={c.userId} value={c.userId}>{c.name}</option>)}<option value={UNASSIGNED}>Unassigned schools</option></select></label>}</div>
   </div>
   {dialog==='targets'&&targets&&<TargetsDialog settings={settings} schools={schools} today={today} onClose={()=>setDialog('')} onSaved={savedTargets}/>}
   {dialog==='plan'&&targets&&<PlanDialog settings={settings} myPlan={targets.myPlan} schools={schools} today={today} week={week} onClose={()=>setDialog('')} onSaved={savedTargets}/>}

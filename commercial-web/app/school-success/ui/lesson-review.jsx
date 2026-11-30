@@ -2,12 +2,13 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowUpRight,ClipboardCheck,X} from 'lucide-react';
 import {successFetch} from '@/lib/school-success/client';
+import {periodLabel} from '@/lib/school-success/periods';
 import {buildLessonRecords,classLine,formatDay} from '@/lib/school-success/lesson-records';
 import {reviewCriteria,reviewLevels} from '@/lib/school-success/lesson-reviews';
 import './lesson-records.css';
 
 const pageSize=20;
-export default function LessonReviewWorkspace({data,school,from,to,setFrom,setTo,onApply,busy,query='',onReview}) {
+export default function LessonReviewWorkspace({periodInBar=false,data,school,from,to,setFrom,setTo,onApply,busy,query='',onReview}) {
  const [teacher,setTeacher]=useState(''),[status,setStatus]=useState('all'),[page,setPage]=useState(0);
  const lessons=useMemo(()=>buildLessonRecords(data.entries,from,to).filter(l=>!school||l.school===school),[data.entries,from,to,school]);
  const teachers=[...new Map(lessons.map(l=>[l.teacherKey,school?l.teacher:l.teacher+' · '+l.school])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
@@ -19,11 +20,13 @@ export default function LessonReviewWorkspace({data,school,from,to,setFrom,setTo
  const current=Math.min(page,Math.max(0,Math.ceil(visible.length/pageSize)-1));
  const fresh=from===data.period?.from&&to===data.period?.to;
  return <section className="card lesson-records"><div className="card-head"><div><h2>Lessons to review</h2><p>{formatDay(from)} – {formatDay(to)}</p></div><ClipboardCheck size={22}/></div>
+  {periodInBar?<p className="hint period-note">Period: <b>{periodLabel(from,to)}</b>. Change it in the filter bar at the top of the page.</p>:<>
   <form className="report-filter-grid" onSubmit={e=>{e.preventDefault();setPage(0);onApply();}}>
    <label className="field"><span>From</span><input type="date" required max={to} value={from} onChange={e=>setFrom(e.target.value)}/></label>
    <label className="field"><span>To</span><input type="date" required min={from} value={to} onChange={e=>setTo(e.target.value)}/></label>
    <button className="button" disabled={busy}>Apply period</button>
   </form>
+  </>}
   {!fresh?<p role="status">Apply the selected dates to review lessons.</p>:<>
   <div className="form-grid">
    <label className="field"><span>Teacher</span><select value={teacher} onChange={e=>{setTeacher(e.target.value);setPage(0);}}><option value="">All teachers</option>{teachers.map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>
