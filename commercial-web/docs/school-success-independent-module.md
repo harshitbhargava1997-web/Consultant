@@ -126,7 +126,7 @@ School CRM opens on **School page**; **All records, templates & archive** keeps 
 For Super Admin and consultants (the principals' dashboard is unchanged), every page has one bar: **Consultant** (Super Admin only), **School**, **Period** and Search.
 
 - **Period:**
-  - **Default:** **This week** (Monday to Sunday). Each visit opens on This week, and the choice stays while moving between pages.
+  - **Default:** **This week** (Monday to Sunday) on every page except **Teacher 360° and School 360°**, which open on **This month**. Once someone picks a period in the bar, it stays on every page until they leave the portal.
   - **Quick choices:** This week, Last week, This month, Last month, Last 3 months.
   - **Custom:** up to 100 days, the data limit (`lib/school-success/periods.js`).
   - Choosing a period loads it straight away; there is no separate "Apply" step.
