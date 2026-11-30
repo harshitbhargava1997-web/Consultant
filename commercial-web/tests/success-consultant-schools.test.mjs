@@ -69,3 +69,24 @@ test('server: sign-in, add school, import and Super Admin save follow the rules'
  assert.match(live,/const source = importRowSchool\(row\);/);
  assert.match(live,/if \(body\.rows && body\.action !== 'importUsage'\)/);
 });
+
+test('consultant logins: Super Admin only; School Success sign-in only; first sign-in sets their own password', () => {
+ const access=src('app/api/school-success/access/route.js');
+ const post=access.slice(access.indexOf('export async function POST'));
+ assert.ok(post.indexOf("if(!a.isSuperAdmin)throw Error('403:Super Admin access required')")<post.indexOf("body?.action==='createLogin'"),'only Super Admin reaches create or reset');
+ const create=access.slice(access.indexOf('async function createConsultantLogin'),access.indexOf('async function resetConsultantPassword'));
+ assert.match(create,/app_metadata:\{must_change_password:true\}/);
+ assert.match(create,/validPassword\(body\.password\)/);
+ assert.doesNotMatch(create,/literacy_/,'no Vision literacy school membership or role is created');
+ assert.match(create,/role:'consultant'/);
+ assert.match(create,/catch\(e\)\{await service\(\)\.auth\.admin\.deleteUser\(userId\)/,'a login without access is removed again');
+ assert.match(create,/create-consultant-login/);
+ assert.doesNotMatch(create,/password[^']*\)\s*;?\s*console|log\(/,'passwords are never logged');
+ const reset=access.slice(access.indexOf('async function resetConsultantPassword'),access.indexOf('export async function GET'));
+ assert.match(reset,/grant\.role!=='consultant'/,'only consultants');
+ assert.match(reset,/literacy_platform_admins/,'never a platform Super Admin');
+ assert.match(reset,/must_change_password:true/);
+ assert.match(reset,/reset-consultant-password/);
+ const signIn=src('app/school-success/ui/success-sign-in.jsx');
+ assert.match(signIn,/must_change_password\)\{[^}]*setStep\('change'\)/,'the existing sign-in asks for a new password first');
+});

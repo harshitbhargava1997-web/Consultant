@@ -25,6 +25,13 @@
 - **Audit log:** every addition (`consultant-school-added`, `consultant-school-imported`) and removal (`consultant-school-removed`) is recorded.
 - **Removing access only removes access.** The school, its teachers and their evidence stay.
 - **Unchanged:** school leaders, teacher PIN sign-in, and Super Admin's own access.
+- **Create consultant login** (Super Admin, Consultants tab) creates the consultant's sign-in and their School Success access in one step.
+  - Super Admin enters a name, an email and an initial password (twice), then allocates schools and sets "Can add new schools".
+  - It creates **no Vision literacy school or role**.
+  - At first sign-in the consultant must set their own password (the existing School Success sign-in step).
+- **Reset password** (Edit consultant) sets a new initial password, which the consultant changes at their next sign-in. It works only for School Success consultants, never for a platform Super Admin.
+- Passwords are never returned, shown again or logged. The audit log records `create-consultant-login` and `reset-consultant-password`.
+- **Add existing account** still gives consultant access to an account that already exists.
 - Code: `lib/school-success/consultant-schools.js`, `lib/school-success/consultant-store.js`, `app/school-success/ui/consultants-admin.jsx`. Tests: `tests/success-consultant-schools.test.mjs`.
 
 ## Adding principals and coordinators (Super Admin, inside School Success)

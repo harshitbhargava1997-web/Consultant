@@ -19,7 +19,15 @@ function Editor({data,grant,onClose,onSaved}){
  const isNew=!grant;
  const [userId,setUser]=useState(grant?.userId||''),[enabled,setEnabled]=useState(grant?grant.enabled:true),[schools,setSchools]=useState(grant?.schools||[]);
  const [added,setAdded]=useState(grant?.added||[]),[canAdd,setCanAdd]=useState(grant?grant.canAddSchools!==false:true),[query,setQuery]=useState('');
- const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[reset,setReset]=useState(null),[resetDone,setResetDone]=useState('');
+ async function resetPassword(){
+  setError('');setResetDone('');
+  if((reset.pass||'').length<6)return setError('Use a new initial password with at least 6 characters.');
+  if(reset.pass!==reset.again)return setError('The two passwords do not match.');
+  setBusy(true);
+  try{await api('/api/school-success/access',{action:'resetPassword',userId,password:reset.pass});setReset(null);setResetDone('New initial password set. Share it privately: they will choose their own at next sign-in.');}
+  catch(e){setError(e.message);}finally{setBusy(false);}
+ }
  const taken=new Set(data.assignments.map(a=>a.userId)),people=data.users.filter(u=>!isNew||!taken.has(u.id));
  const own=new Set(added.map(a=>a.school)),shown=data.schools.filter(s=>!own.has(s)&&s.toLowerCase().includes(query.toLowerCase()));
  async function save(){
@@ -42,8 +50,48 @@ function Editor({data,grant,onClose,onSaved}){
    <div className="ca-chips">{added.length?added.map(a=><Chip key={a.school} kind={a.via==='import'?'im':'ad'} label={'Remove '+a.school} onRemove={()=>setAdded(v=>v.filter(x=>x.school!==a.school))}>{a.school} · {a.via==='import'?'from import':'added'}{a.at?' '+day(a.at):''}</Chip>):<small>None</small>}</div>
   </div>
   <label className="ca-check"><input type="checkbox" checked={canAdd} onChange={e=>setCanAdd(e.target.checked)}/><span><b>Can add new schools</b><small>The consultant can add schools that are new to School Success, and import usage data for new schools. Schools already in School Success are always allocated here.</small></span></label>
+  {!isNew&&<div className="field ca-reset"><span>Password</span>
+   {resetDone&&<p className="alert success" role="status">{resetDone}</p>}
+   {reset?<div className="form-grid"><label className="field"><span>New initial password</span><input type="password" autoComplete="new-password" maxLength={128} value={reset.pass||''} onChange={e=>setReset(r=>({...r,pass:e.target.value}))}/></label>
+    <label className="field"><span>Confirm</span><input type="password" autoComplete="new-password" maxLength={128} value={reset.again||''} onChange={e=>setReset(r=>({...r,again:e.target.value}))}/></label>
+    <div className="actions"><button type="button" className="button" disabled={busy} onClick={()=>setReset(null)}>Cancel</button><button type="button" className="button primary" disabled={busy} onClick={()=>void resetPassword()}>Set new password</button></div></div>
+   :<button type="button" className="button" onClick={()=>{setResetDone('');setReset({});}}>Reset password</button>}</div>}
   <p className="hint">Removing a school only removes this consultant's access. The school, its teachers and all evidence stay. Every change is recorded.</p>
   <div className="modal-actions"><button type="button" className="button" disabled={busy} onClick={onClose}>Cancel</button><button type="button" className="button primary" disabled={busy||!userId||(enabled&&!schools.length&&!added.length&&!canAdd)} onClick={()=>void save()}>{busy?'Saving…':'Save'}</button></div>
+ </section></div>;
+}
+
+// A new consultant's sign-in (name, email, initial password) with their schools, in one step (30 November 2026).
+function NewLogin({data,onClose,onSaved}){
+ const [name,setName]=useState(''),[email,setEmail]=useState(''),[pass,setPass]=useState(''),[again,setAgain]=useState('');
+ const [schools,setSchools]=useState([]),[canAdd,setCanAdd]=useState(true),[query,setQuery]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const shown=data.schools.filter(s=>s.toLowerCase().includes(query.toLowerCase()));
+ async function save(){
+  setError('');
+  if(pass.length<6)return setError('Use an initial password with at least 6 characters.');
+  if(pass!==again)return setError('The two passwords do not match.');
+  setBusy(true);
+  try{await api('/api/school-success/access',{action:'createLogin',name,email,password:pass,schools,canAddSchools:canAdd});
+   onSaved('Login created for '+email.trim().toLowerCase()+'. Share the initial password privately: '+name.trim().split(' ')[0]+' will set their own password at first sign-in.');}
+  catch(e){setError(e.message);}finally{setBusy(false);}
+ }
+ return <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget&&!busy)onClose();}}><section role="dialog" aria-modal="true" aria-labelledby="ca-new-title" className="modal ca-modal">
+  <div className="card-head"><h2 id="ca-new-title">Create consultant login</h2><button type="button" className="icon" aria-label="Close" disabled={busy} onClick={onClose}><X/></button></div>
+  {error&&<p className="alert error" role="alert">{error}</p>}
+  <div className="form-grid">
+   <label className="field"><span>Full name</span><input value={name} maxLength={160} autoComplete="off" onChange={e=>setName(e.target.value)}/></label>
+   <label className="field"><span>Email (their sign-in)</span><input type="email" value={email} maxLength={254} autoComplete="off" onChange={e=>setEmail(e.target.value)}/></label>
+   <label className="field"><span>Initial password</span><input type="password" value={pass} maxLength={128} autoComplete="new-password" onChange={e=>setPass(e.target.value)}/></label>
+   <label className="field"><span>Confirm initial password</span><input type="password" value={again} maxLength={128} autoComplete="new-password" onChange={e=>setAgain(e.target.value)}/></label>
+  </div>
+  <div className="field"><span>Allocated schools · {schools.length} (optional)</span>
+   <div className="ca-chips">{schools.map(s=><Chip key={s} kind="al" label={'Remove '+s} onRemove={()=>setSchools(v=>v.filter(x=>x!==s))}>{s}</Chip>)}</div>
+   <input type="search" placeholder="Find a school to allocate" value={query} onChange={e=>setQuery(e.target.value)}/>
+   <div className="ca-list">{shown.slice(0,200).map(s=><label key={s}><input type="checkbox" checked={schools.includes(s)} onChange={e=>setSchools(v=>e.target.checked?[...v,s]:v.filter(x=>x!==s))}/>{s}</label>)}</div>
+  </div>
+  <label className="ca-check"><input type="checkbox" checked={canAdd} onChange={e=>setCanAdd(e.target.checked)}/><span><b>Can add new schools</b><small>They can add schools new to School Success and import usage data for new schools.</small></span></label>
+  <p className="hint">This creates a School Success sign-in only: no Vision literacy school or role. At first sign-in the consultant must choose their own password. The initial password is not shown again or stored by School Success.</p>
+  <div className="modal-actions"><button type="button" className="button" disabled={busy} onClick={onClose}>Cancel</button><button type="button" className="button primary" disabled={busy||name.trim().length<2||!email.includes('@')||!pass||(!schools.length&&!canAdd)} onClick={()=>void save()}>{busy?'Creating…':'Create login'}</button></div>
  </section></div>;
 }
 
@@ -57,7 +105,7 @@ export default function ConsultantsAdmin(){
  if(!data)return <section className="card">{error?<p className="alert error" role="alert">{error}</p>:<p role="status">Loading consultants…</p>}</section>;
  return <section className="card consultants-admin">
   <div className="card-head"><div><h2>Consultants</h2><p>Each consultant works on the schools allocated here and the schools they add or import themselves. Schools already in School Success are only allocated here.</p></div>
-   <button type="button" className="button primary" onClick={()=>{setNotice('');setEdit('new');}}><Plus size={16}/>Add consultant</button></div>
+   <div className="actions"><button type="button" className="button primary" onClick={()=>{setNotice('');setEdit('login');}}><Plus size={16}/>Create consultant login</button><button type="button" className="button" onClick={()=>{setNotice('');setEdit('new');}}><Plus size={16}/>Add existing account</button></div></div>
   {error&&<p className="alert error" role="alert">{error}</p>}
   {notice&&<p className="alert success" role="status">{notice}</p>}
   {recent.length>0&&<p className="hint">Recently added by consultants: {recent.map(a=>a.school+' ('+a.who+(a.at?', '+day(a.at):'')+')').join(' · ')}</p>}
@@ -69,6 +117,7 @@ export default function ConsultantsAdmin(){
    {!rows.length&&<tr><td colSpan={5}>No consultants yet.</td></tr>}
   </tbody></table></div>
   <p className="hint"><Chip kind="al">Allocated</Chip> by Super Admin · <Chip kind="ad">added</Chip> by the consultant · <Chip kind="im">import</Chip> from the consultant's usage data</p>
-  {edit&&<Editor data={data} grant={edit==='new'?null:edit} onClose={()=>setEdit(null)} onSaved={async m=>{setEdit(null);setNotice(m);await load();}}/>}
+  {edit==='login'&&<NewLogin data={data} onClose={()=>setEdit(null)} onSaved={async m=>{setEdit(null);setNotice(m);await load();}}/>}
+  {edit&&edit!=='login'&&<Editor data={data} grant={edit==='new'?null:edit} onClose={()=>setEdit(null)} onSaved={async m=>{setEdit(null);setNotice(m);await load();}}/>}
  </section>;
 }
