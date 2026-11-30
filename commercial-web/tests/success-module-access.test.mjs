@@ -14,7 +14,10 @@ test('consultant access requires an explicit enabled user ID grant with schools'
  assert.deepEqual(readModuleGrant(JSON.stringify(grant),userId).schools,['S']);
  assert.equal(readModuleGrant(grant,randomUUID()),null);
  assert.equal(readModuleGrant({...grant,enabled:false},userId),null);
- assert.equal(readModuleGrant({...grant,schools:[]},userId),null);
+ // A consultant with no schools is valid only while they may add their own (owner decision, 30 November 2026).
+ assert.equal(readModuleGrant({...grant,schools:[],canAddSchools:false},userId),null);
+ assert.equal(readModuleGrant({...grant,schools:[],role:'leader',title:'Principal'},userId),null,'a school leader always needs a school');
+ assert.deepEqual(readModuleGrant({...grant,schools:[]},userId).schools,[]);
  assert.equal(readModuleGrant('invalid',userId),null);
  assert.equal(moduleGrantSchema.safeParse({...grant,userId:'Same name'}).success,false);
 });

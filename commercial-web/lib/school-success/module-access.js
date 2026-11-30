@@ -8,8 +8,19 @@ export const moduleGrantSchema=z.object({
  // leader: school principal, coordinator or school management; their own school's reports, lesson reviews, visits and teacher PINs only.
  role:z.enum(['consultant','leader']).default('consultant'),
  // For school leaders: shown to Super Admin in School Success → Schools & teachers.
- title:z.enum(['Principal','Coordinator','School management']).optional()
-}).transform(value=>({...value,schools:[...new Set(value.schools)]})).refine(value=>!value.enabled||value.schools.length>0,'Choose at least one School Success school');
+ title:z.enum(['Principal','Coordinator','School management']).optional(),
+ // Consultant user management (owner decision, 30 November 2026): consultants may add new schools and import usage
+ // data for schools not yet in the directory; those schools join their own list ("added"), next to the schools
+ // Super Admin allocated ("schools"). On by default; Super Admin can switch it off per consultant.
+ canAddSchools:z.boolean().default(true),
+ added:z.array(z.object({school:z.string().trim().min(1).max(1000),via:z.enum(['added','import']),at:z.string().max(40).default('')})).max(500).default([])
+}).transform(value=>{
+ const schools=[...new Set(value.schools)],seen=new Set(schools);
+ const added=value.role==='consultant'?value.added.filter(a=>{if(seen.has(a.school))return false;seen.add(a.school);return true;}):[];
+ return {...value,schools,added,canAddSchools:value.role==='consultant'&&value.canAddSchools};
+}).refine(value=>!value.enabled||value.schools.length>0||value.added.length>0||value.canAddSchools,'Choose at least one School Success school');
+// Every school a grant opens: allocated by Super Admin, then added or imported by the consultant.
+export const grantSchools=grant=>[...new Set([...(grant?.schools||[]),...(grant?.added||[]).map(a=>a.school)])];
 
 export function readModuleGrant(value,userId){
  try{

@@ -68,7 +68,8 @@ export async function runUsageImport({rows,source,preview,send,onProgress=()=>{}
  const plan=preview?previewRows(original):{input:original,duplicates:new Map()};
  const batches=usageImportBatches(plan.input,source,preview,limits);
  const localSkipped=[...plan.duplicates.values()].reduce((sum,group)=>sum+group.length,0);
- const result={preview,total:original.length,newRows:0,inserted:0,skipped:localSkipped,enriched:0,rejected:[],period:null};
+ // newSchools: schools new to School Success that join a consultant's schools with this import (30 November 2026).
+ const result={preview,total:original.length,newRows:0,inserted:0,skipped:localSkipped,enriched:0,rejected:[],period:null,newSchools:[]};
  let completed=localSkipped;
  for(let i=0;i<batches.length;i++){
   onProgress({preview,completed,total:original.length,batch:i+1,batches:batches.length});
@@ -77,6 +78,7 @@ export async function runUsageImport({rows,source,preview,send,onProgress=()=>{}
    if(value.total!==batches[i].length)throw Error('The server did not confirm every row in this batch. Please retry.');
    for(const key of ['newRows','inserted','skipped','enriched'])result[key]+=value[key];
    result.rejected.push(...value.rejected);
+   for(const s of Array.isArray(value.newSchools)?value.newSchools:[])if(typeof s==='string'&&!result.newSchools.includes(s))result.newSchools.push(s);
    if(value.period){
     result.period={from:result.period&&result.period.from<value.period.from?result.period.from:value.period.from,
      to:result.period&&result.period.to>value.period.to?result.period.to:value.period.to};

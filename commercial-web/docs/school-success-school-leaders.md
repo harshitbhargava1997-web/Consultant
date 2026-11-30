@@ -6,6 +6,34 @@
 - principals and coordinators have the same access;
 - leaders may reset teacher PINs.
 
+
+## 30 November 2026: consultant user management (owner decision)
+- **Super Admin → User management → Consultants** (new tab).
+  - Lists every consultant with their schools, each tagged by where it came from: **Allocated** (by Super Admin), **added** (by the consultant) or **import** (from the consultant's usage data). It also shows "Can add new schools" and Access On/Off.
+  - **Edit** allocates directory schools, removes a consultant's own school, and switches access or "Can add new schools".
+  - **Add consultant** picks a confirmed sign-up account.
+  - A "Recently added by consultants" line lists the latest additions.
+- **A consultant works on** the schools allocated to them plus the schools they added or imported.
+- **"Can add new schools"** is on by default and can be switched off per consultant.
+  - With it on, **Add school** works for consultants. The name must be new to School Success, and the school joins their list.
+  - Usage imports for school names new to School Success also add those schools to their list (on import, never on the check).
+- **A school already in School Success** (allocated to someone else, or to no one) is never claimed by a consultant.
+  - Add school refuses it.
+  - Import rows for it are not imported and say "Ask Super Admin to allocate it".
+- **Storage:** the consultant's grant (`moduleAccess:<user>` in School Success settings) gains `canAddSchools` and `added` (school, how, when). Existing grants read as before, with "Can add new schools" on.
+- **Super Admin saves** keep a consultant's own schools unless Super Admin removes them. Super Admin cannot add to that list; allocated schools go in the allocated list.
+- **Audit log:** every addition (`consultant-school-added`, `consultant-school-imported`) and removal (`consultant-school-removed`) is recorded.
+- **Removing access only removes access.** The school, its teachers and their evidence stay.
+- **Unchanged:** school leaders, teacher PIN sign-in, and Super Admin's own access.
+- **Create consultant login** (Super Admin, Consultants tab) creates the consultant's sign-in and their School Success access in one step.
+  - Super Admin enters a name, an email and an initial password (twice), then allocates schools and sets "Can add new schools".
+  - It creates **no Vision literacy school or role**.
+  - At first sign-in the consultant must set their own password (the existing School Success sign-in step).
+- **Reset password** (Edit consultant) sets a new initial password, which the consultant changes at their next sign-in. It works only for School Success consultants, never for a platform Super Admin.
+- Passwords are never returned, shown again or logged. The audit log records `create-consultant-login` and `reset-consultant-password`.
+- **Add existing account** still gives consultant access to an account that already exists.
+- Code: `lib/school-success/consultant-schools.js`, `lib/school-success/consultant-store.js`, `app/school-success/ui/consultants-admin.jsx`. Tests: `tests/success-consultant-schools.test.mjs`.
+
 ## Adding principals and coordinators (Super Admin, inside School Success)
 1. Open **School Success → User management**, then **Add school leader** (or the **School leaders** tab). Super Admin only.
 2. Choose the school, then enter:

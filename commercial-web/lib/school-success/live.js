@@ -6,6 +6,7 @@ import {readDayStatuses,appendDayStatus} from './day-status.js';
 import {lessonRecordId,reviewerRole,reviewerName,mayEditReview,weeklyReview,rubricReview} from './lesson-reviews.js';
 import { service, checked } from './database';
 import { prepareUsageImport } from './usage-import.js';
+import { importRowSchool } from './consultant-schools.js';
 import {readScope,recordQuery,readAllPages} from './read-query.js';
 // Only the private Site server holds the bearer token. No browser keys or arbitrary SQL.
 const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -343,12 +344,13 @@ export async function gateway(body) {
         if (body.action === 'noteFeedback' && (a.role !== 'school-teacher' || body.school !== a.school || body.teacher !== a.name || body.actor !== a.email))
             throw Error('403:Only the teacher can mark their feedback as noted');
         if (body.action === 'importUsage' && a.allowedSchools) {
+            // Every row's school (whatever its column is called) must be one of the consultant's schools.
             for (const row of body.rows) {
-                const source = row.Center || row.Institution || row.school;
-                assertSchool(a, source);
+                const source = importRowSchool(row);
+                if (source) assertSchool(a, source);
             }
         }
-        if (body.rows)
+        if (body.rows && body.action !== 'importUsage')
             for (const row of body.rows) {
                 assertSchool(a, row.Center);
                 if (a.role !== 'admin' && (row.Center !== a.school || row.FullName !== a.name))
