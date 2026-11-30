@@ -11,8 +11,8 @@ Prototypes agreed with the owner:
 | PR | What | State |
 |---|---|---|
 | 1 | Pilot switch (Super Admin, per school and per teacher) and Students in User Management | released (PR #63) |
-| 2 | Library content model, Super Admin publishing (draft → numbered versions) and the teacher reader (book → group → letter → page, strip, projector) | this PR |
-| 3 | Teach this lesson, letter checks, group checks and re-checks in the teacher app | after 2 |
+| 2 | Library content model, Super Admin publishing (draft → numbered versions) and the teacher reader (book → group → letter → page, strip, projector) | released (PR #64) |
+| 3 | Teach this lesson, letter checks, group checks, re-checks and Class progress / Student 360° in the teacher app | this PR |
 | 4 | Student 360° admin pages (Pilot overview, Class, child panel, PDF) and Teacher 360° "checks on time" | after 3 |
 
 ## 1. Pilot switch
@@ -121,8 +121,36 @@ Child names never appear in logs, exports, the projector or the QR view.
   - QR short links and the QR simple view.
   - Teach this lesson, and checks (PR 3).
 
+## What PR 3 builds
+
+- **Your class:** in a Reading Book, the teacher picks their class once; the choice is remembered on the phone. Only classes of the book's grade that have children appear.
+- **Activities:** each class card has **▶ Teach this lesson** and **📝 Letter check**. Once done, the button reads "✓ done 30 Nov · 2 not secure".
+- **Teach this lesson:**
+  - The Learn class has 7 steps: Revision, Story with puppets, Song & action, Physical activity, Worksheet, Writing, Check. The Find class follows the same shape.
+  - Each step has a timer and step dots.
+  - **Show on class screen** shows only class-safe content, with no teacher notes and no children's names.
+  - The Check step holds the letter check. **Finish lesson** saves it, then offers 📷 Add evidence now.
+- **Group check tab:**
+  - **Record child by child:** Sound, Read and Write for every child. Children not secure in a letter check come first, under a 🚩 filter. Tap a name to mark the letters the child is unsure of.
+  - **Edit results:** a correction keeps the earlier marks.
+  - **🔁 Re-check:** only children not yet Secure, only the skills they missed. A history line is added.
+- **Class progress tab:**
+  - **To revisit** with Re-check now.
+  - **Groups or Letters:** scores out of 100, with class averages.
+  - Tap a child for their **Student 360°:** level, letter and group scores, all letters, group marks, unsure letters, history, and a re-check button.
+- **Storage:**
+  - One settings row per school, class and book: `libraryChecks:["<school>","<class>","<book>"]`.
+  - Only marks other than Secure are stored.
+  - Corrections keep up to 5 earlier versions, and history keeps the last 12 lines.
+  - Audit rows (`library-letter-check`, `library-group-check`, `library-recheck`, `…-corrected`) record the key only, never children's names.
+- **Who:**
+  - Teachers with the pilot on, for their own school.
+  - Consultants and Super Admin, for their schools (used by PR 4).
+  - School leaders: not yet.
+
 ## Rollback
 
 - **PR 1** adds two routes, two User Management tabs and settings rows (`libraryPilot`, `students:*`). Nothing existing changes.
 - **PR 2** adds one route, the Library page, the reader and the teacher Library tab, which only shows for pilot teachers. Reverting it hides the Library; the `library*` settings rows can stay.
+- **PR 3** adds one route (`library-checks`) and the checks screens inside the Library. Reverting it removes the checks screens; the `libraryChecks:*` rows can stay.
 - **To roll back,** revert the PR. The settings rows can stay: nothing reads them without the code.
