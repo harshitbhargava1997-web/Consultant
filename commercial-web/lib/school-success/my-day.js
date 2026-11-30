@@ -73,11 +73,15 @@ export function dayCounts(rows,schools,today,targetOf){
   highTickets:rows.filter(r=>r.kind==='ticket'&&!r.archived&&inScope.has(r.school)&&r.status!=='Resolved'&&['High','Urgent'].includes(r.priority)).length,
   connected:weekly.reduce((n,w)=>n+w.completed,0),target:weekly.reduce((n,w)=>n+w.target,0),
   toConnect:weekly.reduce((n,w)=>n+w.remaining,0),
-  callsMade:calls.length,outcomes
+  callsMade:calls.length,outcomes,
+  // Schools with at least one connected call this week (shown even when no weekly minimum is set).
+  schoolsConnected:weekly.filter(w=>w.completed>0).length,schools:weekly.length
  };
 }
 
 // Schools still below this week's target, most calls needed first.
+// "3 / 8" against a target, or just the count when the target is 0 (no weekly minimum and nothing planned).
+export const callsText=(connected,target,of=' / ')=>target>0?connected+of+target:String(connected);
 export const toConnect=(rows,schools,today,targetOf)=>weeklyConnects(rows,schools,today,targetOf).filter(w=>w.remaining>0).sort((a,b)=>b.remaining-a.remaining||a.school.localeCompare(b.school));
 
 // Super Admin: consultants (from their School Success grants) and the schools nobody is allocated to.
