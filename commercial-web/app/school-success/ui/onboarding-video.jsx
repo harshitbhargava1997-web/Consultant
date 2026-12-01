@@ -116,7 +116,7 @@ function VideoAdminOne({schools,kind}){
 // the same locked player and is recorded the same way.
 export function TrainingButton({count=0,language='en',onOpen}){
  const t=(en,hi)=>language==='hi'?hi:en;
- return <button type="button" className={'tv-btn'+(count?' due':'')} onClick={onOpen} aria-label={count?t(`Training: ${count} to watch`,`प्रशिक्षण: ${count} देखना बाकी`):t('Training videos','प्रशिक्षण वीडियो')}><GraduationCap size={16}/><span>{t('Training','प्रशिक्षण')}</span>{count>0&&<b className="tv-badge">{count}</b>}</button>;
+ return <button type="button" className={'tv-btn'+(count?' due':'')} onClick={onOpen} aria-label={count?t(`Training: ${count} to watch`,`प्रशिक्षण: ${count} देखना बाकी`):t('Training videos','प्रशिक्षण वीडियो')}><GraduationCap size={16}/><span>{t('Training','प्रशिक्षण')}</span>{count>0?<b className="tv-badge">{t(count+' pending',count+' बाकी')}</b>:<CircleCheck size={15} className="tv-ok"/>}</button>;
 }
 export function TrainingSheet({items,language='en',onPlay,onClose}){
  const t=(en,hi)=>language==='hi'?hi:en;
@@ -124,9 +124,9 @@ export function TrainingSheet({items,language='en',onPlay,onClose}){
  const done=items.filter(v=>v.watched).length;
  const day=v=>v?new Date(v).toLocaleDateString(language==='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'}):'';
  return <div className="tv-sheet" onClick={e=>{if(e.target===e.currentTarget)onClose();}}><div role="dialog" aria-label={t('Training videos','प्रशिक्षण वीडियो')}>
-  <div className="tv-sh"><div><b>{t('Training videos','प्रशिक्षण वीडियो')}</b><small>{t(`${done} of ${items.length} watched · watch any time`,`${items.length} में से ${done} देखे · कभी भी देखें`)}</small></div><button type="button" className="tv-x" aria-label={t('Close','बंद करें')} onClick={onClose}><X size={16}/></button></div>
+  <div className="tv-sh"><div><b>{t('Training videos','प्रशिक्षण वीडियो')}</b><small>{done<items.length?t(`${items.length-done} pending · ${done} completed. Please complete the pending training.`,`${items.length-done} बाकी · ${done} पूरे। कृपया बाकी प्रशिक्षण पूरा करें।`):t('All completed · watch again any time','सभी पूरे · कभी भी दोबारा देखें')}</small></div><button type="button" className="tv-x" aria-label={t('Close','बंद करें')} onClick={onClose}><X size={16}/></button></div>
   {list.map(v=>{const pct=v.watched?100:Math.max(0,Math.min(100,v.percent||0));return <button type="button" key={v.kind} className="tv-card" onClick={()=>onPlay(v.kind)}>
    <span className="tv-thumb"><span className="tv-pl"><Play size={16}/></span><i className={'tv-pg'+(v.watched?' full':'')} style={{width:pct+'%'}}/></span>
-   <span className="tv-body"><b>{v.title}</b><small>{v.sub}</small><em className={v.watched?'ok':pct?'go':'new'}>{v.watched?t('✓ Watched','✓ देखा')+(v.completedAt?' '+day(v.completedAt):'')+' · '+t('Watch again','फिर देखें'):pct?t(`${pct}% · Continue`,`${pct}% · जारी रखें`):t('Not watched · Watch now','नहीं देखा · अभी देखें')}</em></span></button>;})}
+   <span className="tv-body"><span className="tv-top"><b>{v.title}</b><i className={'tv-status '+(v.watched?'ok':'due')}>{v.watched?t('Completed','पूरा'):t('Pending','बाकी')}</i></span><small>{v.sub}</small><em className={v.watched?'ok':pct?'go':'new'}>{v.watched?t('✓ Completed','✓ पूरा')+(v.completedAt?' '+day(v.completedAt):'')+' · '+t('Watch again','फिर देखें'):pct?t(`${pct}% watched · Continue`,`${pct}% देखा · जारी रखें`):t('Not started · Watch now','शुरू नहीं · अभी देखें')}</em></span></button>;})}
  </div></div>;
 }
