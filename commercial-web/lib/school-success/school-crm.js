@@ -5,6 +5,8 @@
 //              Notes are never deleted: archiving hides one and keeps it.
 // Stored as the School Success setting crmSchool:<school>, changed only through applyChange below.
 import {z} from 'zod';
+import {connectDone,weeklyConnects} from './crm.js';
+import {actionItems} from './my-day.js';
 
 export const MAX_NOTES=300;
 export const schoolKey=school=>'crmSchool:'+school;
@@ -50,8 +52,15 @@ export function applyChange(record,input,{by,at}){
 }
 
 // The page's timeline: calls (with their agreed follow-up), tickets, notes and classroom visits, newest first, with
-// pinned notes on top. kinds: 'all' | 'call' | 'ticket' | 'note' | 'visit'.
+// pinned notes on top. kinds: 'all' | 'call' | 'ticket' | 'note' | 'visit' | 'archived'.
+// 'archived' (1 December 2026, from the former "All records & archive" screen): calls and tickets in the CRM archive
+// and archived notes, read only; they never show under 'all'.
 export function schoolTimeline({entries,notes=[],school,filter='all'}){
+ if(filter==='archived'){
+  const old=entries.filter(r=>r.school===school&&r.archived&&(r.kind==='call'||r.kind==='ticket'));
+  return [...old.map(r=>({type:'archived',date:r.date||'',row:r})),...notes.filter(n=>n.archived).map(n=>({type:'archived',date:String(n.at||'').slice(0,10),row:{...n,kind:'note'}}))]
+   .sort((a,b)=>b.date.localeCompare(a.date)||String(b.row.id||'').localeCompare(String(a.row.id||'')));
+ }
  const mine=entries.filter(r=>r.school===school&&!r.archived);
  const items=[
   ...mine.filter(r=>r.kind==='call'&&r.recordType!=='Ticket').map(r=>({type:'call',date:r.date||'',row:r})),
@@ -66,4 +75,21 @@ export function schoolTimeline({entries,notes=[],school,filter='all'}){
 export function groupMessage({school,active,teachers,consultant}){
  const line=Number.isInteger(active)&&teachers>0?' This week at '+school+', '+active+' of '+teachers+' teachers have planned their lessons.':'';
  return 'Namaste everyone!'+line+' Teachers who have not planned yet, please plan this week\'s lessons by Friday. Thank you!'+(consultant?' — '+consultant:'');
+}
+
+// The school page header (1 December 2026): this week's connected calls against the target, open tickets, and
+// follow-ups due today or overdue.
+export function schoolCounts({entries,school,today,targetOf}){
+ const w=weeklyConnects(entries,[school],today,targetOf)[0]||{completed:0,target:0,remaining:0};
+ const tickets=entries.filter(r=>r.kind==='ticket'&&!r.archived&&r.school===school&&r.status!=='Resolved');
+ const {overdue,today:dueToday}=actionItems(entries,[school],today);
+ const next=[...overdue,...dueToday].sort((a,b)=>a.due.localeCompare(b.due))[0]||null;
+ return {connected:w.completed,target:w.target,remaining:w.remaining,openTickets:tickets.length,ticketsDue:tickets.filter(r=>r.followup&&r.followup<=today).length,
+  due:overdue.length+dueToday.length,overdue:overdue.length,next};
+}
+// One row per call or ticket for the school's CSV export (the same columns as the former records export).
+export function crmExportRows(entries,school){
+ return entries.filter(r=>r.school===school&&(r.kind==='call'||r.kind==='ticket')).sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(r=>({School:r.school,Type:r.kind==='ticket'?'Ticket':r.recordType||'Connect call',Stakeholder:r.entity||'',Name:r.name||'',Date:r.date,
+  Status:r.kind==='ticket'?r.status:connectDone(r)?'Completed':'Pending',Priority:r.priority||'',Title:r.title||'',Notes:r.description||r.notes||'',Resolution:r.resolution||'',CallOutcome:r.outcome||'Not recorded',
+  NextAction:r.nextAction||'',ResponsiblePerson:r.actionOwner||'',ActionComplete:r.actionDone?'Yes':'No',FollowupDate:r.followup||'',Archived:r.archived?'Yes':'No'}));
 }

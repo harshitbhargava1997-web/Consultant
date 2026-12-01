@@ -29,12 +29,14 @@ function PeriodPicker({from,to,today,busy,onChange}){
  </div>;
 }
 
-export default function FilterBar({isSuper,consultants,consultant,setConsultant,schools,school,setSchool,from,to,today,busy,onPeriod,query,setQuery,unassigned}){
+export default function FilterBar({isSuper,consultants,consultant,setConsultant,schools,pins=[],school,setSchool,from,to,today,busy,onPeriod,query,setQuery,unassigned}){
+ // Pinned schools first (1 December 2026).
+ const pinned=pins.filter(s=>schools.includes(s)),others=schools.filter(s=>!pinned.includes(s));
  const who=consultants.find(c=>c.userId===consultant);
  const allLabel=consultant===UNASSIGNED?'All unassigned schools':who?'All '+who.name.split(' ')[0]+"'s schools":isSuper?'All schools':'All my schools';
  return <div className="filterbar fb">
   {isSuper&&<label className="fb-field"><Users size={15}/><small>Consultant</small><select aria-label="Filter consultant" value={consultant} onChange={e=>setConsultant(e.target.value)}><option value="">All consultants</option>{consultants.map(c=><option key={c.userId} value={c.userId}>{c.name}</option>)}{unassigned>0&&<option value={UNASSIGNED}>Unassigned schools ({unassigned})</option>}</select></label>}
-  <label className="fb-field"><School size={15}/><small>School</small><select aria-label="Filter school" value={school} onChange={e=>setSchool(e.target.value)}><option value="">{allLabel} ({schools.length})</option>{schools.map(s=><option key={s}>{s}</option>)}</select></label>
+  <label className="fb-field"><School size={15}/><small>School</small><select aria-label="Filter school" value={school} onChange={e=>setSchool(e.target.value)}><option value="">{allLabel} ({schools.length})</option>{pinned.length?<><optgroup label="📌 Pinned">{pinned.map(s=><option key={'p:'+s} value={s}>{s}</option>)}</optgroup><optgroup label="All schools">{others.map(s=><option key={s}>{s}</option>)}</optgroup></>:schools.map(s=><option key={s}>{s}</option>)}</select></label>
   <PeriodPicker from={from} to={to} today={today} busy={busy} onChange={onPeriod}/>
   <div className="search"><Search size={16}/><input aria-label="Search records" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search this view…"/></div>
  </div>;

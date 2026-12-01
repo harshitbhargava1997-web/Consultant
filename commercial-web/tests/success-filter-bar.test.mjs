@@ -54,13 +54,13 @@ test('portal: This week by default, one bar, data scoped, period on visits, CRM 
  assert.match(portal,/useState\(\(\) => presetRange\('thisWeek', today\(\)\)\.from\)/);
  assert.match(portal,/\{isAdmin && <FilterBar /);assert.doesNotMatch(portal,/Dates changed\. Refresh data/);
  assert.match(portal,/const scopeSet = data\?\.actor\?\.isSuperAdmin && consultant \?/,'only Super Admin narrows by consultant');
- for(const c of ['SchoolCRMPage','CRMWorkspace initialRecord={crmRecord}','SchoolDirectory','SchoolPortfolio periodInBar','ReportWorkspace periodInBar','LessonReviewWorkspace periodInBar key={school}','ReviewScreens key={school + from + to}'])
+ for(const c of ['SchoolCRMPage','SchoolDirectory','SchoolPortfolio periodInBar','ReportWorkspace periodInBar','LessonReviewWorkspace periodInBar key={school}','ReviewScreens key={school + from + to}'])
   assert.match(portal,new RegExp('<'+c.replace(/[{}+]/g,m=>'\\'+m)+' [^>]*data=\\{shown\\}'),c);
  assert.match(portal,/<MyDay data=\{data\} schools=\{allSchools\} school=\{school\} who=\{consultant\} setWho=\{chooseConsultant\}/);
  assert.match(portal,/visits\.filter\(r => inPeriod\(r\.date, from, to\)\)\.filter\(search\)/);
  assert.match(portal,/if \(data\.actor\.leader && page !== 'Lesson documentation'\)\n?\s*return <main className="teacher-app-shell leader-shell"><LeaderApp data=\{data\}/,'principals keep their own dashboard');
  const crm=readFileSync(new URL('../app/school-success/ui/school-crm-page.jsx',import.meta.url),'utf8');
- assert.match(crm,/const inRange=i=>allHistory\|\|!from\|\|i\.pinned\|\|inPeriod\(i\.date,from,to\);/);
+ assert.match(crm,/const inRange=i=>allHistory\|\|filter==='archived'\|\|!from\|\|i\.pinned\|\|open\(i\)\|\|inPeriod\(i\.date,from,to\);/,'the archive is read in full; the rest follows the bar');
  const leader=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
  assert.doesNotMatch(leader,/FilterBar|periodInBar/);
 });
