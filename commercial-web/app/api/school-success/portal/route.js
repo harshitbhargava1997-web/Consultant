@@ -17,6 +17,8 @@ import { r2Request } from '@/lib/school-success/r2-evidence';
 import { service } from '@/lib/school-success/database';
 import { configStore } from '@/lib/school-success/teacher-pin';
 import { ensureShortLink, shortUrl } from '@/lib/school-success/short-link';
+// Saved lesson plans are kept for the period they are planned for, even when saved earlier (1 December 2026).
+import { inReportPeriod } from '@/lib/school-success/lesson-plan-items';
 async function hash(s) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(x => x.toString(16).padStart(2, '0')).join(''); }
 async function handlerGET(req) {
     try {
@@ -42,7 +44,7 @@ async function handlerGET(req) {
         const local=localRows.results.map(r=>({...JSON.parse(r.payload),id:r.id,kind:r.kind,version:r.version}));
         // Removed schools (30 November 2026) are left out of everything below; their records stay stored.
         const removed=removedSchools(archiveRows),kept=s=>!removed.has(s);
-        const allEntries=[...applyCrmArchive(mapped.entries,crmArchive).filter(r=>r.kind!=='submission'||r.date>=from&&r.date<=to),...local.filter(r=>!a.allowedSchools||a.allowedSchools.includes(r.school))].filter(r=>kept(r.school||r.name));
+        const allEntries=[...applyCrmArchive(mapped.entries,crmArchive).filter(r=>r.kind!=='submission'||r.date>=from&&r.date<=to||inReportPeriod(r,from,to)),...local.filter(r=>!a.allowedSchools||a.allowedSchools.includes(r.school))].filter(r=>kept(r.school||r.name));
         const parsed = reportSettingsSchema.safeParse(saved ? JSON.parse(saved.value) : null);
         const reportSettings = parsed.success ? parsed.data : defaultReportSettings;
         const calendars = Object.fromEntries((raw.calendars || []).map((r) => [r.school, Array.isArray(r.calendar_dates) ? r.calendar_dates : []]));

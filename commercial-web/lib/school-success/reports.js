@@ -1,7 +1,7 @@
 import {isClosureFile,isRemedialFile} from '../report-sequence.js';
 import { z } from 'zod';
 import {chronologicalRows} from '../report-sequence.js';
-import {evidenceFiles,evidenceKey} from './lesson-plan-items.js';
+import {evidenceFiles,evidenceKey,inReportPeriod,reportDay,isLessonPlanRecord,planTiming} from './lesson-plan-items.js';
 import {reviewSummary} from './review-summary.js';
 import {formatReportDuration as duration} from './report-units.js';
 export const moduleNames = ['Lesson Plan', 'Content / Book', 'Additional Materials', 'E-book'];
@@ -27,7 +27,7 @@ export function teacherRoster(entries, roster) { const map = new Map(); for (con
     } return [...map.values()].sort((a, b) => a.school.localeCompare(b.school) || a.name.localeCompare(b.name)); }
 export function buildProfiles(entries, roster, from, to, settings, calendars = {}) {
     // Consultant observations are opt-in and stay separate from teacher-submitted evidence.
-    const period = chronologicalRows(entries.filter(r => (r.kind === 'usage' || r.kind === 'submission' || settings.sections.observations && r.kind === 'observation') && r.date >= from && r.date <= to));
+    const period = chronologicalRows(entries.filter(r => (r.kind === 'usage' || r.kind === 'submission' || settings.sections.observations && r.kind === 'observation') && (r.kind === 'submission' ? inReportPeriod(r, from, to) : r.date >= from && r.date <= to)));
     return teacherRoster(entries.filter(r => r.kind !== 'observation' || settings.sections.observations), roster).map(t => {
         const rows = period.filter(r => r.school === t.school && r.teacher === t.name), usage = rows.filter(r => r.kind === 'usage'), submissions = rows.filter(r => r.kind === 'submission'), observations = rows.filter(r => r.kind === 'observation');
         const holidays = [...settings.holidays, ...(settings.useSchoolCalendars ? (calendars[t.school] || []) : [])], days = eligibleDays(from, to, holidays, settings.excludeSundays);
@@ -36,7 +36,7 @@ export function buildProfiles(entries, roster, from, to, settings, calendars = {
         // Saved lesson plans count from the lesson records (one per plan), not from files: see lesson-plan-items.js.
         for (const r of submissions)
             for (const f of evidenceFiles(r)) {
-                const evidenceFile = { ...f, date:r.date, grade:r.grade, section:r.section || '', subject:r.subject, topic:r.topic };
+                const plan = isLessonPlanRecord(r), evidenceFile = { ...f, date:reportDay(r), grade:r.grade, section:r.section || '', subject:r.subject, topic:r.topic, ...(plan ? { plannedDate:r.plannedDate || r.date, savedOn:r.date } : {}) };
                 if(isRemedialFile(f)){remedialMap.set(f.url||f.key,evidenceFile);continue;}
                 if(isClosureFile(f)){closureMap.set(f.url,evidenceFile);continue;}
                 const column = f.column || String(f.key).split(':')[0];
@@ -47,6 +47,8 @@ export function buildProfiles(entries, roster, from, to, settings, calendars = {
         const groups = [unique(['Lesson_Plan_Picture']), unique(['Video_Evidence_1', 'Video_Evidence_2', 'Video_Evidence_3']), unique(['Writing_Sample_Link']), [...remedialMap.values()], [...closureMap.values()], unique(['Portfolio_Evidence_Link'])];
         const legacyEvidence = [{ label: 'Phonics evidence (previous portal)', files: unique(['Phonics_Evidence_Link']) }, { label: 'Audio recordings (previous portal)', files: unique(['Voice_Note_Link']) }].filter(g => g.files.length);
         const evidence = groups.map((files, i) => ({ label: evidenceNames[i], actual: files.length, target: settings.qualitative ? settings.evidence[i] : 0, files:chronologicalRows(files), status: !days ? 'Scheduled break' : !settings.qualitative || !settings.evidence[i] ? 'Not applicable' : files.length >= settings.evidence[i] ? 'Met target' : 'Needs follow-up' }));
+        // Lesson plans (lesson documentation) by planned day, with when each was saved: ahead, same day or late.
+        const planTimes = evidence[0].files.reduce((t, f) => { const k = planTiming(f.savedOn, f.plannedDate); if (k) t[k]++; return t; }, { ahead: 0, same: 0, late: 0 });
         const applicable = evidence.filter(e => e.target > 0), evidenceStatus = !days || !applicable.length ? 'Not applicable' : applicable.every(e => e.actual >= e.target) ? 'Met selected targets' : 'Needs follow-up';
         const bookGroups = new Map();
         for (const r of usage.filter(r => r.module === 'Content / Book')) {
@@ -66,7 +68,7 @@ export function buildProfiles(entries, roster, from, to, settings, calendars = {
         }
         // Academic reviews of this teacher's lessons in these dates (single-period and weekly).
         const reviews = reviewSummary(submissions);
-        return { ...t, days, holidays, metrics, evidence, reviews, legacyEvidence, closures:chronologicalRows([...closureMap.values()]), remedials:chronologicalRows([...remedialMap.values()]), evidenceStatus, observations, preparations: [...preparationGroups.values()].sort((a, b) => b.minutes - a.minutes), usage, books: [...bookGroups.values()].sort((a, b) => b.minutes - a.minutes), events: unique(['Event_Pictures_Link']) };
+        return { ...t, days, holidays, metrics, evidence, lessonPlans: evidence[0].actual, planTimes, reviews, legacyEvidence, closures:chronologicalRows([...closureMap.values()]), remedials:chronologicalRows([...remedialMap.values()]), evidenceStatus, observations, preparations: [...preparationGroups.values()].sort((a, b) => b.minutes - a.minutes), usage, books: [...bookGroups.values()].sort((a, b) => b.minutes - a.minutes), events: unique(['Event_Pictures_Link']) };
     });
 }
 export function includedMetric(index, settings) { return index === 1 && settings.sections.book !== false || index === 0 && settings.sections.lessonPlan || index === 2 && settings.sections.additional || index === 3 && settings.sections.ebooks; }
