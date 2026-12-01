@@ -34,11 +34,19 @@ export function parseYouTubeId(input){
 }
 // One viewing update from the teacher's player. Watch time grows by the seconds actually played since the last
 // update (capped, so a wrong clock cannot inflate it); the percentage only goes up; finishing is recorded once.
-export function mergeProgress(prev,{school,teacher,videoId,event,percent=0,played=0},now=new Date().toISOString()){
+// position (seconds): where the teacher stopped, so the video resumes there (owner request, 1 December 2026);
+// furthest: the furthest point reached, up to which the teacher may move forward again.
+export function mergeProgress(prev,{school,teacher,videoId,event,percent=0,played=0,position,duration},now=new Date().toISOString()){
  const base=prev&&prev.videoId===videoId?prev:{v:1,school,teacher,videoId,firstOpenedAt:now,maxPercent:0,watchSeconds:0,completedAt:null};
  const pct=Math.max(0,Math.min(100,Number(percent)||0)),add=Math.max(0,Math.min(120,Number(played)||0));
  const maxPercent=Math.max(base.maxPercent||0,event==='ended'?100:pct);
  return {...base,school,teacher,lastSeenAt:now,maxPercent:Math.round(maxPercent),watchSeconds:Math.round((base.watchSeconds||0)+add),
-  completedAt:base.completedAt||(maxPercent>=COMPLETE_PERCENT?now:null)};
+  completedAt:base.completedAt||(maxPercent>=COMPLETE_PERCENT?now:null),...seekFields(base,position,duration)};
+}
+function seekFields(base,position,duration){
+ const d=Number(duration),pos=Number(position);
+ if(!Number.isFinite(pos)||pos<0||pos>86400)return {position:base.position||0,furthest:base.furthest||0,...(base.duration?{duration:base.duration}:{})};
+ const dur=Number.isFinite(d)&&d>0&&d<=86400?Math.round(d):base.duration||0,p=Math.round(dur?Math.min(pos,dur):pos);
+ return {position:p,furthest:Math.max(base.furthest||0,p),...(dur?{duration:dur}:{})};
 }
 export const watched=p=>Boolean(p?.completedAt);
