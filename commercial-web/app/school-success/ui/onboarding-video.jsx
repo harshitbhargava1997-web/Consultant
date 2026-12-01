@@ -3,7 +3,7 @@
 // time from the profile menu. Uses YouTube's player (privacy-enhanced domain) to record how much was watched.
 // If the video cannot load (weak internet), the teacher can still continue, so nobody is locked out.
 import {useEffect,useRef,useState} from 'react';
-import {PlayCircle,ArrowRight,CircleCheck,RefreshCw,X,Play,Pause,RotateCcw,GraduationCap} from 'lucide-react';
+import {PlayCircle,ArrowRight,CircleCheck,RefreshCw,X,Play,Pause,RotateCcw,RotateCw,GraduationCap} from 'lucide-react';
 import {successFetch} from '@/lib/school-success/client';
 
 let apiPromise=null;
@@ -27,8 +27,13 @@ export async function videoApi(body,headers=()=>({})){
 // itself, so until it starts the middle of the video is left open; the edges (title, logo, Share) are always blocked.
 const fmtTime=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 // kind: 'walkthrough' (default) or 'lessonPlan' (the lesson plan training video, 1 December 2026; never a gate).
-export default function OnboardingVideo({videoId,language='en',headers,firstTime=true,onDone,watermark='',kind='walkthrough'}){
+// resume {position, furthest, completed} (owner request, 1 December 2026): the video starts where the teacher stopped
+// (from the beginning once completed); the bar and ±10 s move backward freely and forward up to the furthest point
+// already watched, so "Completed" still means the teacher watched it. Once completed, the whole video is open.
+export default function OnboardingVideo({videoId,language='en',headers,firstTime=true,onDone,watermark='',kind='walkthrough',resume=null}){
  const training=kind==='lessonPlan';
+ const startAt=resume&&!resume.completed&&resume.position>3?Math.floor(resume.position):0;
+ const furthest=useRef(Math.max(resume?.furthest||0,startAt)),open=Boolean(resume?.completed);
  const t=(en,hi)=>language==='hi'?hi:en;
  const box=useRef(null),player=useRef(null),last=useRef(0),tick=useRef(null),clock=useRef(null);
  const [state,setState]=useState('loading'),[done,setDone]=useState(false),[percent,setPercent]=useState(0);
@@ -38,7 +43,7 @@ export default function OnboardingVideo({videoId,language='en',headers,firstTime
   const p=player.current;if(!p?.getDuration)return;
   const d=p.getDuration()||0,c=p.getCurrentTime()||0,pct=d?Math.round(c/d*100):0;
   const played=Math.max(0,Math.min(60,c-last.current));last.current=c;setPercent(pct);
-  void send(event,{percent:pct,played});
+  void send(event,{percent:pct,played,position:Math.round(c),duration:Math.round(d)});
  }
  useEffect(()=>{
   let alive=true;
@@ -46,20 +51,23 @@ export default function OnboardingVideo({videoId,language='en',headers,firstTime
   const slow=setTimeout(()=>{if(alive)setState(s=>s==='loading'?'failed':s);},20000);
   loadYouTubeApi().then(YT=>{if(!alive)return;
    player.current=new YT.Player(box.current,{videoId,host:'https://www.youtube-nocookie.com',
-    playerVars:{controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,modestbranding:1,hl:language},
-    events:{onReady:()=>{if(alive){clearTimeout(slow);setState('ready');setTime({c:0,d:player.current.getDuration?.()||0});}},
+    playerVars:{controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,modestbranding:1,hl:language,...(startAt?{start:startAt}:{})},
+    events:{onReady:()=>{if(alive){clearTimeout(slow);setState('ready');last.current=startAt;setTime({c:startAt,d:player.current.getDuration?.()||0});}},
      onError:()=>{if(alive){setState('failed');void send('error');}},
      onStateChange:e=>{
       if(e.data===1){setStarted(true);setPlaying(true);last.current=player.current.getCurrentTime()||0;clearInterval(tick.current);tick.current=setInterval(()=>report('progress'),15000);
-       clearInterval(clock.current);clock.current=setInterval(()=>{const p=player.current;if(p?.getCurrentTime){const c=p.getCurrentTime(),d=p.getDuration()||0;setTime({c,d});if(d)setPercent(pc=>Math.max(pc,Math.round(c/d*100)));}},500);}
+       clearInterval(clock.current);clock.current=setInterval(()=>{const p=player.current;if(p?.getCurrentTime){const c=p.getCurrentTime(),d=p.getDuration()||0;if(c>furthest.current&&c-furthest.current<3)furthest.current=c;setTime({c,d});if(d)setPercent(pc=>Math.max(pc,Math.round(c/d*100)));}},500);}
       if(e.data===2){setPlaying(false);clearInterval(tick.current);clearInterval(clock.current);report('progress');}
-      if(e.data===0){setPlaying(false);clearInterval(tick.current);clearInterval(clock.current);report('ended');setDone(true);setPercent(100);}
+      if(e.data===0){furthest.current=player.current.getDuration?.()||furthest.current;setPlaying(false);clearInterval(tick.current);clearInterval(clock.current);report('ended');setDone(true);setPercent(100);}
      }}});
   }).catch(()=>{if(alive)setState('failed');});
   return ()=>{alive=false;clearTimeout(slow);clearInterval(tick.current);clearInterval(clock.current);try{if(player.current?.getCurrentTime)report('progress');player.current?.destroy?.();}catch{}};
  },[videoId]);
  function toggle(){const p=player.current;if(!p?.playVideo)return;if(playing)p.pauseVideo();else p.playVideo();}
- function back10(){const p=player.current;if(!p?.seekTo)return;const c=Math.max(0,(p.getCurrentTime()||0)-10);last.current=c;p.seekTo(c,true);setTime(x=>({...x,c}));}
+ // Moves within the video: backward freely; forward only up to the furthest point watched (all of it once completed).
+ function seek(to){const p=player.current;if(!p?.seekTo)return;const d=p.getDuration()||0,limit=open||done?d:Math.max(furthest.current,p.getCurrentTime()||0);const c=Math.max(0,Math.min(to,limit));last.current=c;p.seekTo(c,true);setTime(x=>({...x,c}));}
+ const back10=()=>seek((player.current?.getCurrentTime?.()||0)-10),fwd10=()=>seek((player.current?.getCurrentTime?.()||0)+10);
+ const reach=open||done?time.d:Math.max(furthest.current,time.c);
  const canContinue=!firstTime||done||state==='failed';
  return <section className="ov-screen">
   <div className="ov-head"><span className="ov-icon"><PlayCircle size={22}/></span><div><h2>{training?t('Lesson plan training','पाठ योजना प्रशिक्षण'):t('How to use School Success','School Success कैसे इस्तेमाल करें')}</h2><p>{training?t('How to write a good lesson plan. Watch it to the end; your viewing is recorded.','अच्छी पाठ योजना कैसे लिखें। पूरा देखें; आपका देखना दर्ज होता है।'):firstTime?t('Please watch this short video before you start. It shows how to plan lessons, add your after-class reflection and evidence, and read feedback.','शुरू करने से पहले यह छोटा वीडियो देखें। इसमें लेसन प्लान, क्लास के बाद का चिंतन, एविडेंस और फीडबैक के बारे में बताया गया है।'):t('Watch again any time.','जब चाहें दोबारा देखें।')}</p></div>{!firstTime&&<button type="button" className="icon ov-x" aria-label={t('Close','बंद करें')} onClick={onDone}><X size={20}/></button>}</div>
@@ -69,11 +77,13 @@ export default function OnboardingVideo({videoId,language='en',headers,firstTime
     {watermark&&<div className="ov-mark" aria-hidden="true">{watermark}</div>}
     <div className="ov-shield top" aria-hidden="true"/>
     {started?<button type="button" className="ov-shield full" aria-label={playing?t('Pause','रोकें'):t('Play','चलाएँ')} onClick={toggle}>{!playing&&<span className="ov-big"><Play size={34}/></span>}</button>
-     :<div className="ov-start" aria-hidden="true"><span>{t('Tap the video to start','शुरू करने के लिए वीडियो पर टैप करें')}</span></div>}
+     :<div className="ov-start" aria-hidden="true"><span>{startAt?t('Tap the video to continue from '+fmtTime(startAt),fmtTime(startAt)+' से आगे देखने के लिए वीडियो पर टैप करें'):t('Tap the video to start','शुरू करने के लिए वीडियो पर टैप करें')}</span></div>}
     <div className="ov-bar">
      <button type="button" className="ov-btn" disabled={!started} aria-label={playing?t('Pause','रोकें'):t('Play','चलाएँ')} onClick={toggle}>{playing?<Pause size={20}/>:<Play size={20}/>}</button>
      <button type="button" className="ov-btn" disabled={!started} aria-label={t('Back 10 seconds','10 सेकंड पीछे')} onClick={back10}><RotateCcw size={18}/><small>10</small></button>
-     <span className="ov-track" aria-hidden="true"><span style={{width:(time.d?Math.min(100,time.c/time.d*100):0)+'%'}}/></span>
+     <button type="button" className="ov-btn" disabled={!started||time.c>=reach-0.5} aria-label={t('Forward 10 seconds','10 सेकंड आगे')} onClick={fwd10}><RotateCw size={18}/><small>10</small></button>
+     <input type="range" className="ov-seek" min={0} max={Math.max(1,Math.round(time.d))} step={1} value={Math.round(time.c)} disabled={!started} aria-label={t('Move in the video','वीडियो में आगे-पीछे जाएँ')} onChange={e=>seek(Number(e.target.value))}
+      style={{background:`linear-gradient(to right,#7fd1a8 0 ${time.d?time.c/time.d*100:0}%,rgba(255,255,255,.55) 0 ${time.d?Math.min(100,reach/time.d*100):0}%,rgba(255,255,255,.22) 0)`}}/>
      <span className="ov-time">{fmtTime(time.c)} / {fmtTime(time.d)}</span>
     </div>
    </>}

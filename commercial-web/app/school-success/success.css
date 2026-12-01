@@ -844,3 +844,13 @@
 .success-app .tv-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .success-app .tv-status{flex:none;font-style:normal;font-size:10.5px;font-weight:800;border-radius:10px;padding:2px 8px;text-transform:uppercase;letter-spacing:.3px}
 .success-app .tv-status.due{background:#fde3cf;color:#9a5b0d}.success-app .tv-status.ok{background:var(--mint);color:var(--green)}
+/* Video: move backward/forward (owner request, 1 December 2026) */
+.success-app .ov-seek{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:6px;border-radius:9px;outline-offset:6px;cursor:pointer;padding:0;border:0}
+.success-app .ov-seek::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0006}
+.success-app .ov-seek::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:0}
+.success-app .ov-seek:disabled{opacity:.5;cursor:default}
+.success-app .ov-bar{gap:6px}.success-app .ov-bar .ov-btn{width:36px;height:36px}
+/* Training button: the same height as the School Success logo */
+.success-app .tv-btn{height:28px;padding:0 9px;gap:5px;font-size:12.5px;border-radius:14px;margin-right:8px}
+.success-app .tv-btn svg{width:14px;height:14px}
+.success-app .tv-badge{height:16px;min-width:16px;font-size:10px;padding:0 5px;border-radius:8px}

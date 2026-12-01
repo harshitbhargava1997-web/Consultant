@@ -21,7 +21,7 @@ async function handlePOST(req){
   const video=(await store.get(VIDEO_KEY))?.value||null;
   if(body.action==='get'){
    const out={videoId:video?.videoId||''};
-   if(a.role==='school-teacher'&&a.name&&out.videoId){const p=(await store.get(progressKey(a.school,a.name)))?.value,cur=p?.videoId===out.videoId;out.watched=cur&&watched(p);out.percent=cur?p.maxPercent||0:0;out.completedAt=cur?p.completedAt||null:null;}
+   if(a.role==='school-teacher'&&a.name&&out.videoId){const p=(await store.get(progressKey(a.school,a.name)))?.value,cur=p?.videoId===out.videoId;out.watched=cur&&watched(p);out.percent=cur?p.maxPercent||0:0;out.completedAt=cur?p.completedAt||null:null;out.position=cur?p.position||0:0;out.furthest=cur?p.furthest||0:0;}
    if(a.isSuperAdmin)out.url=video?.url||'';
    return Response.json(out,{headers:noStore});
   }
@@ -32,7 +32,7 @@ async function handlePOST(req){
    const key=progressKey(a.school,a.name);
    for(let attempt=0;attempt<4;attempt++){
     const saved=await store.get(key);
-    const next=mergeProgress(saved?.value,{school:a.school,teacher:a.name,videoId:video.videoId,event:body.event,percent:body.percent,played:body.played});
+    const next=mergeProgress(saved?.value,{school:a.school,teacher:a.name,videoId:video.videoId,event:body.event,percent:body.percent,played:body.played,position:body.position,duration:body.duration});
     if(await store.put(key,next,saved?saved.revision:null))return Response.json({ok:true,watched:watched(next)},{headers:noStore});
    }
    throw Error('409:Please try again.');

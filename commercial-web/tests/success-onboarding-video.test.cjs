@@ -46,7 +46,7 @@ test('Super Admin sets the link; a teacher records only their own viewing; the r
  assert.equal((await h.call({action:'setVideo',url:'https://example.com/x'})).status,400);
  assert.equal((await h.call({action:'setVideo',url:'https://youtu.be/dQw4w9WgXcQ'})).body.videoId,'dQw4w9WgXcQ');
  h.state.actor=teacher;
- assert.deepEqual((await h.call({action:'get'})).body,{videoId:'dQw4w9WgXcQ',watched:false,percent:0,completedAt:null});
+ assert.deepEqual((await h.call({action:'get'})).body,{videoId:'dQw4w9WgXcQ',watched:false,percent:0,completedAt:null,position:0,furthest:0});
  await h.call({action:'progress',event:'open'});await h.call({action:'progress',event:'progress',percent:60,played:30});
  assert.equal((await h.call({action:'progress',event:'ended',played:20})).body.watched,true);
  assert.equal((await h.call({action:'get'})).body.watched,true);
@@ -76,11 +76,24 @@ test('lesson plan training video (1 December 2026): its own link and records; th
  assert.equal((await h.call({action:'get'})).body.videoId,'dQw4w9WgXcQ','walkthrough link unchanged');
  h.state.actor=teacher;
  await h.call({action:'progress',kind:'lessonPlan',event:'open'});await h.call({action:'progress',kind:'lessonPlan',event:'progress',percent:40,played:30});
- assert.deepEqual((await h.call({action:'get',kind:'lessonPlan'})).body,{videoId:'aaaaaaaaaaa',watched:false,percent:40,completedAt:null});
+ assert.deepEqual((await h.call({action:'get',kind:'lessonPlan'})).body,{videoId:'aaaaaaaaaaa',watched:false,percent:40,completedAt:null,position:0,furthest:0});
  assert.equal((await h.call({action:'get'})).body.watched,false,'watching the training video does not count for the walkthrough');
  assert.equal((await h.call({action:'progress',kind:'lessonPlan',event:'ended',played:20})).body.watched,true);
  h.state.actor=admin;
  assert.deepEqual((await h.call({action:'report',kind:'lessonPlan',school:S})).body.teachers.map(t=>[t.teacher,t.status]),[['Asha Verma','Watched'],['Ravi Kumar','Not opened']]);
  assert.deepEqual((await h.call({action:'report',school:S})).body.teachers.map(t=>t.status),['Not opened','Not opened'],'walkthrough report separate');
  assert.ok([...h.db.rows.keys()].some(k=>k.startsWith('videoProgress:lessonPlan:')));
+});
+
+test('resume and move forward (1 December 2026): the stop point and the furthest point are kept per teacher',async()=>{
+ let p=V.mergeProgress(null,{school:S,teacher:'A',videoId:'v1',event:'progress',percent:30,played:20,position:228.4,duration:760},'2026-12-01T09:00:00Z');
+ assert.deepEqual([p.position,p.furthest,p.duration],[228,228,760]);
+ p=V.mergeProgress(p,{school:S,teacher:'A',videoId:'v1',event:'progress',percent:10,played:0,position:80,duration:760},'2026-12-01T09:01:00Z');
+ assert.deepEqual([p.position,p.furthest,p.maxPercent],[80,228,30],'going back keeps the furthest point and the percentage');
+ assert.deepEqual([V.mergeProgress(p,{school:S,teacher:'A',videoId:'v1',event:'progress',position:'x'}).position,V.mergeProgress(p,{school:S,teacher:'A',videoId:'v1',event:'progress',position:9999,duration:760}).position],[80,760],'bad or too large positions are ignored or capped');
+ const h=harness(admin);await h.call({action:'setVideo',kind:'lessonPlan',url:'https://youtu.be/aaaaaaaaaaa'});h.state.actor=teacher;
+ await h.call({action:'progress',kind:'lessonPlan',event:'progress',percent:30,played:30,position:228,duration:760});
+ await h.call({action:'progress',kind:'lessonPlan',event:'progress',percent:12,played:0,position:90,duration:760});
+ const g=(await h.call({action:'get',kind:'lessonPlan'})).body;
+ assert.deepEqual([g.position,g.furthest,g.percent],[90,228,30],'the teacher resumes at 1:30 and can move forward to 3:48');
 });
