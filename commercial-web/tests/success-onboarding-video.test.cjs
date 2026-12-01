@@ -46,7 +46,7 @@ test('Super Admin sets the link; a teacher records only their own viewing; the r
  assert.equal((await h.call({action:'setVideo',url:'https://example.com/x'})).status,400);
  assert.equal((await h.call({action:'setVideo',url:'https://youtu.be/dQw4w9WgXcQ'})).body.videoId,'dQw4w9WgXcQ');
  h.state.actor=teacher;
- assert.deepEqual((await h.call({action:'get'})).body,{videoId:'dQw4w9WgXcQ',watched:false});
+ assert.deepEqual((await h.call({action:'get'})).body,{videoId:'dQw4w9WgXcQ',watched:false,percent:0,completedAt:null});
  await h.call({action:'progress',event:'open'});await h.call({action:'progress',event:'progress',percent:60,played:30});
  assert.equal((await h.call({action:'progress',event:'ended',played:20})).body.watched,true);
  assert.equal((await h.call({action:'get'})).body.watched,true);
@@ -66,4 +66,21 @@ test('with no video set, teachers go straight to the portal and nothing is recor
  assert.deepEqual((await h.call({action:'get'})).body,{videoId:''});
  assert.deepEqual((await h.call({action:'progress',event:'open'})).body,{ok:true,watched:false});
  assert.equal(h.db.rows.size,0);
+});
+
+test('lesson plan training video (1 December 2026): its own link and records; the walkthrough is untouched',async()=>{
+ const h=harness(admin);
+ await h.call({action:'setVideo',url:'https://youtu.be/dQw4w9WgXcQ'});
+ assert.equal((await h.call({action:'setVideo',kind:'lessonPlan',url:'https://youtu.be/aaaaaaaaaaa'})).body.videoId,'aaaaaaaaaaa');
+ assert.equal((await h.call({action:'get',kind:'nope'})).status,400);
+ assert.equal((await h.call({action:'get'})).body.videoId,'dQw4w9WgXcQ','walkthrough link unchanged');
+ h.state.actor=teacher;
+ await h.call({action:'progress',kind:'lessonPlan',event:'open'});await h.call({action:'progress',kind:'lessonPlan',event:'progress',percent:40,played:30});
+ assert.deepEqual((await h.call({action:'get',kind:'lessonPlan'})).body,{videoId:'aaaaaaaaaaa',watched:false,percent:40,completedAt:null});
+ assert.equal((await h.call({action:'get'})).body.watched,false,'watching the training video does not count for the walkthrough');
+ assert.equal((await h.call({action:'progress',kind:'lessonPlan',event:'ended',played:20})).body.watched,true);
+ h.state.actor=admin;
+ assert.deepEqual((await h.call({action:'report',kind:'lessonPlan',school:S})).body.teachers.map(t=>[t.teacher,t.status]),[['Asha Verma','Watched'],['Ravi Kumar','Not opened']]);
+ assert.deepEqual((await h.call({action:'report',school:S})).body.teachers.map(t=>t.status),['Not opened','Not opened'],'walkthrough report separate');
+ assert.ok([...h.db.rows.keys()].some(k=>k.startsWith('videoProgress:lessonPlan:')));
 });

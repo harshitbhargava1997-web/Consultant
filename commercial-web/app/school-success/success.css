@@ -824,3 +824,23 @@
 .success-app .s3-priv{font-size:11.5px;border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
 @media(max-width:600px){.success-app .s3-lets{grid-template-columns:repeat(7,minmax(0,1fr))}}
 .success-app .student360 .grid-main>*,.success-app .student360 .card{min-width:0}
+/* Training videos (owner decision, 1 December 2026): Training button in the teacher app's top bar and its list */
+.success-app .tv-btn{margin-left:auto;margin-right:10px;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:17px;border:1px solid #cfe0d4;background:#fff;color:var(--green);font-weight:800;font-size:13px;position:relative}
+.success-app .tv-btn.due{border-color:#e9b46a;background:#fff7ea;color:#9a5b0d}
+.success-app .tv-badge{min-width:18px;height:18px;border-radius:9px;background:#d9822b;color:#fff;font-size:10.5px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+.success-app .tv-sheet{position:fixed;inset:0;background:#0007;z-index:80;display:flex;align-items:flex-end;justify-content:center}
+.success-app .tv-sheet>div{background:#f7f9f6;width:100%;max-width:560px;max-height:82vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:16px 14px calc(20px + env(safe-area-inset-bottom,0px))}
+.success-app .tv-sh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}.success-app .tv-sh b{font-size:17px;display:block}.success-app .tv-sh small{font-size:12px;margin:2px 0 0}
+.success-app .tv-x{width:32px;height:32px;border-radius:50%;background:#e6ebe7;display:flex;align-items:center;justify-content:center;flex:none}
+.success-app .tv-card{display:grid;grid-template-columns:112px minmax(0,1fr);width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:10px;color:var(--ink)}
+.success-app .tv-thumb{position:relative;min-height:72px;background:linear-gradient(135deg,#1f4f3e,#0f1714);display:flex;align-items:center;justify-content:center}
+.success-app .tv-pl{width:34px;height:34px;border-radius:50%;background:#ffffffe6;color:var(--green);display:flex;align-items:center;justify-content:center}
+.success-app .tv-pg{position:absolute;left:0;bottom:0;height:4px;background:#e3a95a}.success-app .tv-pg.full{background:#5fb48f}
+.success-app .tv-body{padding:9px 11px;min-width:0}.success-app .tv-body b{display:block;font-size:14px;line-height:1.25}.success-app .tv-body small{display:block;font-size:12px;margin:2px 0 0}
+.success-app .tv-body em{display:inline-block;font-style:normal;font-size:11px;font-weight:800;border-radius:10px;padding:2px 8px;margin-top:6px}
+.success-app .tv-body em.ok{background:var(--mint);color:var(--green)}.success-app .tv-body em.go{background:#fbeed8;color:#b06a12}.success-app .tv-body em.new{background:#fde3cf;color:#9a5b0d}
+.success-app .ov-kinds{margin-bottom:12px}
+.success-app .tv-badge{width:auto}.success-app .tv-ok{color:var(--green)}
+.success-app .tv-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.success-app .tv-status{flex:none;font-style:normal;font-size:10.5px;font-weight:800;border-radius:10px;padding:2px 8px;text-transform:uppercase;letter-spacing:.3px}
+.success-app .tv-status.due{background:#fde3cf;color:#9a5b0d}.success-app .tv-status.ok{background:var(--mint);color:var(--green)}

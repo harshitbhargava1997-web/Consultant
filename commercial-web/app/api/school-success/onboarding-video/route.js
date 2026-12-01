@@ -1,10 +1,11 @@
 import {withRequest,actor,checkOrigin,failure,assertSchool,schoolTeachers} from '@/lib/school-success/server';
 import {service,checked} from '@/lib/school-success/database';
 import {configStore} from '@/lib/school-success/teacher-pin';
-import {VIDEO_KEY,progressKey,parseYouTubeId,mergeProgress,watched} from '@/lib/school-success/onboarding-video';
+import {parseYouTubeId,mergeProgress,watched,videoKind} from '@/lib/school-success/onboarding-video';
 export const runtime='nodejs';
 const noStore={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
-// Teachers' "How to use" video (owner request, 25 November 2026).
+// Teachers' videos: the walkthrough (owner request, 25 November 2026) and the lesson plan training video (owner
+// decision, 1 December 2026). Every action takes kind: 'walkthrough' (default) or 'lessonPlan'.
 //   get       {}               → the video (if set) and, for a signed-in teacher, whether they have watched it
 //   progress  {event, percent, played} → a signed-in teacher's own viewing update (open / progress / ended / error)
 //   setVideo  {url}            → Super Admin sets (or clears with '') the unlisted YouTube link
@@ -14,11 +15,13 @@ async function handlePOST(req){
   checkOrigin(req);
   const a=await actor(req);
   let body;try{body=await req.json();}catch{throw Error('Invalid request');}
+  const kind=videoKind(body.kind);if(!kind)throw Error('Choose the walkthrough or the lesson plan training video');
+  const VIDEO_KEY=kind.key,progressKey=kind.progress;
   const store=configStore(service());
   const video=(await store.get(VIDEO_KEY))?.value||null;
   if(body.action==='get'){
    const out={videoId:video?.videoId||''};
-   if(a.role==='school-teacher'&&a.name&&out.videoId){const p=(await store.get(progressKey(a.school,a.name)))?.value;out.watched=watched(p)&&p.videoId===out.videoId;}
+   if(a.role==='school-teacher'&&a.name&&out.videoId){const p=(await store.get(progressKey(a.school,a.name)))?.value,cur=p?.videoId===out.videoId;out.watched=cur&&watched(p);out.percent=cur?p.maxPercent||0:0;out.completedAt=cur?p.completedAt||null:null;}
    if(a.isSuperAdmin)out.url=video?.url||'';
    return Response.json(out,{headers:noStore});
   }

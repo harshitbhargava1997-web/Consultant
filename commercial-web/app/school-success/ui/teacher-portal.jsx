@@ -11,7 +11,7 @@ import {savedLessonUrl} from '@/lib/school-success/saved-lesson-url';
 import LessonPlanForm, {newBlock, dayLabel, hindiOptions} from './lesson-plan-form';
 import {SummaryStrip, RecentLessons, FeedbackCard, newFeedbackCount} from './teacher-summary';
 import {TeacherHome, TabBar, ProfileSheet, PlanReader, todaysLessons} from './teacher-app';
-import OnboardingVideo, {videoApi} from './onboarding-video';
+import OnboardingVideo, {videoApi, TrainingButton, TrainingSheet} from './onboarding-video';
 import SchoolSharingLinks from './school-sharing-links';
 import LessonEvidence from './lesson-evidence';
 import dynamic from 'next/dynamic';
@@ -82,7 +82,12 @@ export default function TeacherPortal({ data, school, refresh }) {
     // Library pilot (30 November 2026): the Library tab shows only when Super Admin has turned the pilot on for this teacher.
     const [libraryOpen, setLibraryOpen] = useState(false);
     useEffect(() => { setLibraryOpen(false); if (!schoolLink || !teacherValue) return; let live = true; successFetch('/api/school-success/library').then(r => r.ok ? r.json() : null).then(v => { if (live) setLibraryOpen(Boolean(v?.open)); }).catch(() => {}); return () => { live = false; }; }, [schoolLink, teacherValue]);
-    useEffect(() => { if (!schoolLink || !teacherValue) return; videoApi({ action: 'get' }, contextHeaders).then(r => setVideo({ id: r.videoId || '', watched: !r.videoId || !!r.watched, replay: false })).catch(() => {}); }, [schoolLink, teacherValue]);
+    // Training videos (1 December 2026): a Training button in the top bar lists the walkthrough and the lesson plan
+    // training video; neither is a gate after the first walkthrough.
+    const [training, setTraining] = useState({ videoId: '', open: false }), [trainingSheet, setTrainingSheet] = useState(false);
+    const loadTraining = () => videoApi({ action: 'get', kind: 'lessonPlan' }, contextHeaders).then(r => setTraining(x => ({ ...x, ...r }))).catch(() => {});
+    useEffect(() => { setTraining({ videoId: '', open: false }); if (schoolLink && teacherValue) void loadTraining(); }, [schoolLink, teacherValue]);
+    useEffect(() => { if (!schoolLink || !teacherValue) return; videoApi({ action: 'get' }, contextHeaders).then(r => setVideo({ id: r.videoId || '', watched: !r.videoId || !!r.watched, replay: false, percent: r.percent || 0, completedAt: r.completedAt || null })).catch(() => {}); }, [schoolLink, teacherValue]);
     async function signOut() { clearTeacherSession(); setMode(''); setResumeToken(''); setReceipt(null); setPinPanel(false); const url = new URL(location.href); url.searchParams.delete('teacher'); url.searchParams.delete('resume'); historyReplace(url); try { await refresh(); } catch (e) { setError(e.message); } }
     function historyReplace(url) { window.history.replaceState(null, '', url.href); }
     function go(next) { const url = new URL(location.href); url.searchParams.delete('resume'); historyReplace(url); if (next !== 'evidence') setResumeToken(''); setMode(next); setError(''); requestAnimationFrame(() => top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
@@ -150,10 +155,15 @@ export default function TeacherPortal({ data, school, refresh }) {
         const tab = next => { setSheet(false); if (next === 'read') return; go(next); };
         if (video.id && (!video.watched || video.replay)) return <div className="teacher-workspace tp ta-app" lang={language} ref={top}>
          <div className="ta-top"><div className="ta-brand"><i>S</i>School Success</div></div>
-         <OnboardingVideo key={video.id + (video.replay ? ':r' : '')} videoId={video.id} language={language} headers={contextHeaders} firstTime={!video.watched} watermark={teacherValue + ' · ' + selectedSchool} onDone={() => setVideo(v => ({ ...v, watched: true, replay: false }))}/>
+         <OnboardingVideo key={video.id + (video.replay ? ':r' : '')} videoId={video.id} language={language} headers={contextHeaders} firstTime={!video.watched} watermark={teacherValue + ' · ' + selectedSchool} onDone={() => { setVideo(v => ({ ...v, watched: true, replay: false })); videoApi({ action: 'get' }, contextHeaders).then(r => setVideo(v => ({ ...v, percent: r.percent || 0, completedAt: r.completedAt || null, watched: !r.videoId || !!r.watched }))).catch(() => {}); }}/>
+        </div>;
+        const trainingItems = [video.id && { kind: 'walkthrough', title: t('Portal walkthrough', 'पोर्टल परिचय'), sub: t('How to use School Success', 'School Success कैसे इस्तेमाल करें'), watched: video.watched, percent: video.percent, completedAt: video.completedAt }, training.videoId && { kind: 'lessonPlan', title: t('Lesson plan training', 'पाठ योजना प्रशिक्षण'), sub: t('How to write a good lesson plan', 'अच्छी पाठ योजना कैसे लिखें'), watched: training.watched, percent: training.percent, completedAt: training.completedAt }].filter(Boolean);
+        if (training.open && training.videoId) return <div className="teacher-workspace tp ta-app" lang={language} ref={top}>
+         <div className="ta-top"><div className="ta-brand"><i>S</i>School Success</div></div>
+         <OnboardingVideo key={'lp:' + training.videoId} kind="lessonPlan" videoId={training.videoId} language={language} headers={contextHeaders} firstTime={false} watermark={teacherValue + ' · ' + selectedSchool} onDone={() => { setTraining(x => ({ ...x, open: false })); void loadTraining(); }}/>
         </div>;
         return <div className="teacher-workspace tp ta-app" lang={language} ref={top}>
-         <div className="ta-top"><div className="ta-brand"><i>S</i>School Success</div><button type="button" className="ta-avatar" aria-label={t('Your profile','आपकी प्रोफ़ाइल')} onClick={() => setSheet(true)}>{initials}</button></div>
+         <div className="ta-top"><div className="ta-brand"><i>S</i>School Success</div>{trainingItems.length > 0 && <TrainingButton count={trainingItems.filter(v => !v.watched).length} language={language} onOpen={() => setTrainingSheet(true)}/>}<button type="button" className="ta-avatar" aria-label={t('Your profile','आपकी प्रोफ़ाइल')} onClick={() => setSheet(true)}>{initials}</button></div>
          {pinPanel && <ChangePin language={language} teacher={teacherValue} onCancel={() => setPinPanel(false)} onDone={() => { setPinPanel(false); setPinNotice(t('Your new PIN is saved. Other phones were signed out.','आपका नया PIN सहेजा गया। दूसरे फ़ोन से साइन आउट हो गया।')); }}/>}
          {pinNotice && <div className="alert success" role="status">{pinNotice}</div>}
          {!data.uploadsEnabled && <div className="alert" role="status">{t('Lesson plans and written reflections are active. Photo and video uploads are waiting for the school’s media storage.','पाठ योजना और लिखित चिंतन चालू हैं। फोटो और वीडियो अपलोड मीडिया भंडारण जुड़ने के बाद चालू होंगे।')}</div>}
@@ -165,6 +175,7 @@ export default function TeacherPortal({ data, school, refresh }) {
          {mode === 'preparation' && <LessonPlanForm key={draftKey} language={language} plan={plan} setPlan={setPlan} identity={identity} submit={submit} busy={busy} error={error} canSave={!!selectedSchool && !!teacherValue} draftStatus={draftStatus} today={day()} savedLessons={summary?.lessons || []} onReadSaved={schoolLink ? readPlan : null} dayApi={selectedSchool && teacherValue ? dayApi : undefined}/>}
          {mode !== 'preparation' && error && <div className="alert error" role="alert">{error}</div>}
          <TabBar mode={mode} onGo={tab} badge={mode === 'feedback' ? 0 : newFeedbackCount(summary, who)} language={language} disabled={!!busy} library={libraryOpen}/>
+         {trainingSheet && <TrainingSheet items={trainingItems} language={language} onClose={() => setTrainingSheet(false)} onPlay={kind => { setTrainingSheet(false); if (kind === 'walkthrough') setVideo(v => ({ ...v, replay: true })); else setTraining(x => ({ ...x, open: true })); }}/>}
          <ProfileSheet open={sheet} onClose={() => setSheet(false)} name={teacherValue} school={selectedSchool} language={language} onLanguage={chooseLanguage} onChangePin={() => { setSheet(false); setPinNotice(''); setPinPanel(true); requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'start' })); }} onLogout={() => { setSheet(false); void signOut(); }} onVideo={video.id ? () => { setSheet(false); setVideo(v => ({ ...v, replay: true })); } : undefined}/>
         </div>;
     }
