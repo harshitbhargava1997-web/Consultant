@@ -97,7 +97,7 @@ test('routes: who can save, and targets reach My day and the CRM', () => {
  const myDay=readFileSync(new URL('../app/api/school-success/my-day/route.js',import.meta.url),'utf8');
  assert.match(myDay,/readTargets\(a,week\.from,database\(\)\)/);
  const portal=readFileSync(new URL('../app/school-success/ui/portal.jsx',import.meta.url),'utf8');
- assert.match(portal,/<CRMWorkspace [^>]*targetOf=\{targetOf\}/);
- const crm=readFileSync(new URL('../app/school-success/ui/crm-workspace.jsx',import.meta.url),'utf8');
- assert.match(crm,/<td>\{r\.target > 0 \? r\.completed \+ ' \/ ' \+ r\.target : r\.completed\}<\/td>/,'no "/ 0" when there is no minimum');
+ assert.match(portal,/<SchoolCRMPage [^>]*targetOf=\{targetOf\}/);
+ const crm=readFileSync(new URL('../app/school-success/ui/school-crm-page.jsx',import.meta.url),'utf8');
+ assert.match(crm,/\{c\.target\?c\.connected\+' \/ '\+c\.target:c\.connected\}/,'no "/ 0" when there is no minimum');
 });

@@ -82,8 +82,9 @@ test('route and page: staff only, school checked, CRM page wired in', () => {
  assert.equal((route.match(/assertSchool\(a,school\)/g)||[]).length,2,'GET and POST check the school');
  assert.match(route,/checkOrigin\(req\)/);
  const portal=readFileSync(new URL('../app/school-success/ui/portal.jsx',import.meta.url),'utf8');
- assert.match(portal,/crmMode === 'school' && <SchoolCRMPage /);
- assert.match(portal,/crmMode === 'records' && <div className="grid-main"><CRMWorkspace/,'the earlier records view is kept');
+ // 1 December 2026: the earlier "All records, templates & archive" screen is folded into the school page.
+ assert.match(portal,/\{page === 'School CRM' && <SchoolCRMPage /);
+ assert.doesNotMatch(portal,/CRMWorkspace|crmMode/,'no separate records screen');
  const page=readFileSync(new URL('../app/school-success/ui/school-crm-page.jsx',import.meta.url),'utf8');
  assert.match(page,/rel="noopener noreferrer"/);assert.doesNotMatch(page,/dangerouslySetInnerHTML/);
 });

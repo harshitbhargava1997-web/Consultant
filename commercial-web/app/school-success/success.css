@@ -863,3 +863,26 @@
 .t360-overview td.t360-app,.t360-overview tr:not(.t360-groups) th.t360-app{background:#f8fafc}
 .t360-overview td.t360-portal,.t360-overview tr:not(.t360-groups) th.t360-portal{background:#f6fbf7}
 .t360-overview .t360-plans{font-size:18px}
+/* School CRM on one page (1 December 2026): pins, header counts, inline updates, archive, script card. */
+.success-app .school-crm .sc-list-head{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7a857e;margin:12px 4px 4px}
+.success-app .school-crm .sc-school{display:flex;align-items:center;gap:2px}
+.success-app .school-crm .sc-school>button:first-child{flex:1;min-width:0}
+.success-app .school-crm .sc-pin{border:0;background:none;padding:4px 6px;font-size:13px;opacity:.28;cursor:pointer;filter:grayscale(1)}
+.success-app .school-crm .sc-pin:hover{opacity:.7}.success-app .school-crm .sc-pin.on{opacity:1;filter:none}
+.success-app .school-crm .sc-pin-help{display:block;margin-top:10px;font-size:11px}
+.success-app .school-crm .sc-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+.success-app .school-crm .sc-kpis>div{background:#f6f8f5;border-radius:10px;padding:8px 10px;min-width:0}
+.success-app .school-crm .sc-kpis b{display:block;font-size:17px}.success-app .school-crm .sc-kpis small{display:block;color:#6b766f;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.success-app .school-crm .sc-kpis .late b{color:#b0412f}
+.success-app .school-crm .sc-edit{margin-top:8px;background:#fbfaf6;border:1px solid #efe7d6;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.success-app .school-crm .sc-edit-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.success-app .school-crm .sc-edit input,.success-app .school-crm .sc-edit textarea{width:100%}
+.success-app .school-crm .sc-tag.old{background:#efefed;color:#6b6b66}
+.success-app .school-crm .sc-item.archived b{color:#4f5852}.success-app .school-crm .sc-ro{display:block;font-style:italic;color:#8a8f88;font-size:11px}
+.success-app .school-crm .sc-script textarea{width:100%}.success-app .school-crm .sc-script select{width:100%}
+.success-app .school-crm .sc-callscript summary{cursor:pointer;font-weight:600;font-size:12px;margin:6px 0}
+.success-app .school-crm .sc-templates-modal{max-width:860px;width:calc(100vw - 32px);max-height:calc(100vh - 40px);overflow:auto}
+@media (max-width:640px){.success-app .school-crm .sc-kpis{grid-template-columns:1fr}}
+.success-app .school-crm .sc-list li button.sc-pin,.success-app .school-crm button.sc-pin.head{width:auto;flex:none;padding:4px 6px;background:none}
+.success-app .school-crm button.sc-pin.head{margin-left:8px;font-size:14px;vertical-align:3px}
+@media(max-width:850px){.success-app .school-crm .sc-list-head{display:none}.success-app .school-crm .sc-pin-help{display:none}}
