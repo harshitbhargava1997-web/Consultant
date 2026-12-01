@@ -26,12 +26,14 @@ export async function videoApi(body,headers=()=>({})){
 // ahead). The teacher's name is shown faintly on the video. Phones only allow the first play from a tap on the video
 // itself, so until it starts the middle of the video is left open; the edges (title, logo, Share) are always blocked.
 const fmtTime=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
-export default function OnboardingVideo({videoId,language='en',headers,firstTime=true,onDone,watermark=''}){
+// kind: 'walkthrough' (default) or 'lessonPlan' (the lesson plan training video, 1 December 2026; never a gate).
+export default function OnboardingVideo({videoId,language='en',headers,firstTime=true,onDone,watermark='',kind='walkthrough'}){
+ const training=kind==='lessonPlan';
  const t=(en,hi)=>language==='hi'?hi:en;
  const box=useRef(null),player=useRef(null),last=useRef(0),tick=useRef(null),clock=useRef(null);
  const [state,setState]=useState('loading'),[done,setDone]=useState(false),[percent,setPercent]=useState(0);
  const [playing,setPlaying]=useState(false),[started,setStarted]=useState(false),[time,setTime]=useState({c:0,d:0});
- const send=(event,extra={})=>videoApi({action:'progress',event,...extra},headers).then(r=>{if(r.watched)setDone(true);}).catch(()=>{});
+ const send=(event,extra={})=>videoApi({action:'progress',kind,event,...extra},headers).then(r=>{if(r.watched)setDone(true);}).catch(()=>{});
  function report(event){
   const p=player.current;if(!p?.getDuration)return;
   const d=p.getDuration()||0,c=p.getCurrentTime()||0,pct=d?Math.round(c/d*100):0;
@@ -60,7 +62,7 @@ export default function OnboardingVideo({videoId,language='en',headers,firstTime
  function back10(){const p=player.current;if(!p?.seekTo)return;const c=Math.max(0,(p.getCurrentTime()||0)-10);last.current=c;p.seekTo(c,true);setTime(x=>({...x,c}));}
  const canContinue=!firstTime||done||state==='failed';
  return <section className="ov-screen">
-  <div className="ov-head"><span className="ov-icon"><PlayCircle size={22}/></span><div><h2>{t('How to use School Success','School Success कैसे इस्तेमाल करें')}</h2><p>{firstTime?t('Please watch this short video before you start. It shows how to plan lessons, add your after-class reflection and evidence, and read feedback.','शुरू करने से पहले यह छोटा वीडियो देखें। इसमें लेसन प्लान, क्लास के बाद का चिंतन, एविडेंस और फीडबैक के बारे में बताया गया है।'):t('Watch again any time.','जब चाहें दोबारा देखें।')}</p></div>{!firstTime&&<button type="button" className="icon ov-x" aria-label={t('Close','बंद करें')} onClick={onDone}><X size={20}/></button>}</div>
+  <div className="ov-head"><span className="ov-icon"><PlayCircle size={22}/></span><div><h2>{training?t('Lesson plan training','पाठ योजना प्रशिक्षण'):t('How to use School Success','School Success कैसे इस्तेमाल करें')}</h2><p>{training?t('How to write a good lesson plan. Watch it to the end; your viewing is recorded.','अच्छी पाठ योजना कैसे लिखें। पूरा देखें; आपका देखना दर्ज होता है।'):firstTime?t('Please watch this short video before you start. It shows how to plan lessons, add your after-class reflection and evidence, and read feedback.','शुरू करने से पहले यह छोटा वीडियो देखें। इसमें लेसन प्लान, क्लास के बाद का चिंतन, एविडेंस और फीडबैक के बारे में बताया गया है।'):t('Watch again any time.','जब चाहें दोबारा देखें।')}</p></div>{!firstTime&&<button type="button" className="icon ov-x" aria-label={t('Close','बंद करें')} onClick={onDone}><X size={20}/></button>}</div>
   <div className="ov-frame" onContextMenu={e=>e.preventDefault()}>
    <div ref={box} className="ov-player"/>
    {state==='ready'&&<>
@@ -77,25 +79,29 @@ export default function OnboardingVideo({videoId,language='en',headers,firstTime
    </>}
    {state!=='ready'&&<div className="ov-wait">{state==='failed'?<><p>{t('The video could not load. Check your internet and try again, or continue for now.','वीडियो नहीं खुल सका। इंटरनेट जाँचकर फिर कोशिश करें, या अभी आगे बढ़ें।')}</p><button type="button" className="button" onClick={()=>location.reload()}><RefreshCw size={15}/>{t('Try again','फिर कोशिश करें')}</button></>:<p>{t('Loading the video…','वीडियो खुल रहा है…')}</p>}</div>}
   </div>
-  {firstTime&&<div className="ov-progress" aria-label={t('Watched','देखा गया')}><span style={{width:(done?100:percent)+'%'}}/></div>}
+  {(firstTime||training)&&<div className="ov-progress" aria-label={t('Watched','देखा गया')}><span style={{width:(done?100:percent)+'%'}}/></div>}
   <button type="button" className="button primary ov-go" disabled={!canContinue} onClick={onDone}>{done&&firstTime?<CircleCheck size={18}/>:<ArrowRight size={18}/>}{firstTime?(done?t('Continue to my portal','मेरे पोर्टल पर जाएँ'):state==='failed'?t('Continue without the video','वीडियो के बिना आगे बढ़ें'):t('Watch to the end to continue','आगे बढ़ने के लिए पूरा वीडियो देखें')):t('Back to my portal','मेरे पोर्टल पर लौटें')}</button>
  </section>;
 }
 
-// Super Admin: set the unlisted YouTube link and see which teachers watched it.
+// Super Admin: the two teacher videos (1 December 2026), each with its own link and viewing report.
 export function VideoAdmin({schools}){
+ const [kind,setKind]=useState('walkthrough');
+ return <><div className="um-tabs ov-kinds" role="tablist" aria-label="Teacher videos">{[['walkthrough','Walkthrough video'],['lessonPlan','Lesson plan training']].map(([k,l])=><button key={k} type="button" role="tab" aria-selected={kind===k} className={'um-tab'+(kind===k?' on':'')} onClick={()=>setKind(k)}>{l}</button>)}</div><VideoAdminOne key={kind} kind={kind} schools={schools}/></>;
+}
+function VideoAdminOne({schools,kind}){
  const [url,setUrl]=useState(''),[current,setCurrent]=useState(null),[school,setSchool]=useState(schools.length===1?schools[0]:''),[report,setReport]=useState(null),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('');
- useEffect(()=>{videoApi({action:'get'}).then(r=>{setCurrent(r);setUrl(r.url||'');}).catch(e=>setError(e.message));},[]);
+ useEffect(()=>{videoApi({action:'get',kind}).then(r=>{setCurrent(r);setUrl(r.url||'');}).catch(e=>setError(e.message));},[]);
  useEffect(()=>{if(school)void load(school);},[school]);
- async function load(s=school){if(!s)return;setBusy('load');setError('');try{setReport(await videoApi({action:'report',school:s}));}catch(e){setError(e.message);}finally{setBusy('');}}
- async function save(e){e.preventDefault();setBusy('save');setError('');setNotice('');try{const r=await videoApi({action:'setVideo',url});setCurrent(c=>({...c,videoId:r.videoId,url}));setNotice(r.videoId?'Saved. Teachers will see this video after they sign in with their PIN.':'Video removed. Teachers go straight to their portal.');if(school)await load();}catch(err){setError(err.message);}finally{setBusy('');}}
+ async function load(s=school){if(!s)return;setBusy('load');setError('');try{setReport(await videoApi({action:'report',kind,school:s}));}catch(e){setError(e.message);}finally{setBusy('');}}
+ async function save(e){e.preventDefault();setBusy('save');setError('');setNotice('');try{const r=await videoApi({action:'setVideo',kind,url});setCurrent(c=>({...c,videoId:r.videoId,url}));setNotice(kind==='lessonPlan'?(r.videoId?'Saved. Teachers see a small "Lesson plan training" strip at the top of Home and Plan.':'Video removed. The strip no longer shows.'):(r.videoId?'Saved. Teachers will see this video after they sign in with their PIN.':'Video removed. Teachers go straight to their portal.'));if(school)await load();}catch(err){setError(err.message);}finally{setBusy('');}}
  const fmt=v=>v?new Date(v).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}):'—';
  const mins=s=>s?Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s':'—';
  const rows=report?.teachers||[],counts={w:rows.filter(r=>r.status==='Watched').length,s:rows.filter(r=>r.status==='Started').length};
  return <section className="card ov-admin">
-  <div className="card-head"><div><h2><PlayCircle size={18}/> Teacher video</h2><p>Teachers see this video after signing in with their PIN, until they have watched it. Use an <b>Unlisted</b> YouTube link (Private videos do not play for teachers).</p></div></div>
+  <div className="card-head"><div><h2><PlayCircle size={18}/> {kind==='lessonPlan'?'Lesson plan training':'Walkthrough video'}</h2><p>{kind==='lessonPlan'?'Shown as a small strip at the top of Home and Plan until watched; it does not stop teachers using the portal.':'Teachers see this video after signing in with their PIN, until they have watched it.'} Use an <b>Unlisted</b> YouTube link (Private videos do not play for teachers).</p></div></div>
   <form className="ov-url" onSubmit={save}><label className="field"><span>YouTube link</span><input value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://youtu.be/…"/></label><button className="button primary" disabled={!!busy}>{busy==='save'?'Saving…':'Save video'}</button></form>
-  {current?.videoId?<p className="hint">Current video ID: <code>{current.videoId}</code></p>:<p className="hint">No video set. Teachers go straight to their portal.</p>}
+  {current?.videoId?<p className="hint">Current video ID: <code>{current.videoId}</code></p>:<p className="hint">{kind==='lessonPlan'?'No video set. Teachers do not see the strip.':'No video set. Teachers go straight to their portal.'}</p>}
   {error&&<p className="alert error" role="alert">{error}</p>}{notice&&<p className="alert success" role="status">{notice}</p>}
   <label className="field"><span>School</span><select value={school} onChange={e=>setSchool(e.target.value)}><option value="">Select school</option>{schools.map(s=><option key={s}>{s}</option>)}</select></label>
   {busy==='load'&&<p role="status">Loading…</p>}
@@ -103,4 +109,16 @@ export function VideoAdmin({schools}){
    <div className="table-wrap"><table className="ov-table"><thead><tr><th>Teacher</th><th>Status</th><th>Watched</th><th>Watch time</th><th>First opened</th><th>Finished</th></tr></thead>
     <tbody>{rows.map(r=><tr key={r.teacher}><td>{r.teacher}</td><td><span className={'pill '+(r.status==='Watched'?'green':r.status==='Started'?'amber':'')}>{r.status}</span></td><td>{r.maxPercent?r.maxPercent+'%':'—'}</td><td>{mins(r.watchSeconds)}</td><td>{fmt(r.firstOpenedAt)}</td><td>{fmt(r.completedAt)}</td></tr>)}</tbody></table></div></>}
  </section>;
+}
+
+// Lesson plan training strip (owner decision, 1 December 2026): one small line at the top of Home and Plan.
+// Not watched: "▶ Lesson plan training · Not watched yet" with a thin progress line and Watch / Continue.
+// Watched: a slimmer "✓ Lesson plan training · Watched 1 Dec · Watch again".
+export function TrainingStrip({info,language='en',onOpen}){
+ const t=(en,hi)=>language==='hi'?hi:en;
+ if(!info?.videoId)return null;
+ const pct=Math.max(0,Math.min(100,info.percent||0));
+ if(info.watched){const d=info.completedAt?new Date(info.completedAt).toLocaleDateString(language==='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'}):'';
+  return <button type="button" className="tv-strip done" onClick={onOpen}><CircleCheck size={16}/><span><b>{t('Lesson plan training','पाठ योजना प्रशिक्षण')}</b> · {t('Watched','देखा गया')}{d?' '+d:''}</span><em>{t('Watch again','फिर देखें')}</em></button>;}
+ return <button type="button" className="tv-strip" onClick={onOpen}><span className="tv-play"><Play size={14}/></span><span className="tv-text"><b>{t('Lesson plan training','पाठ योजना प्रशिक्षण')}</b><small>{pct?t(pct+'% watched · continue',pct+'% देखा · जारी रखें'):t('How to write a good lesson plan','अच्छी पाठ योजना कैसे लिखें')}</small></span><em>{pct?t('Continue','जारी रखें'):t('Watch','देखें')}</em><i className="tv-line" style={{width:pct+'%'}}/></button>;
 }

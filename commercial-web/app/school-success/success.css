@@ -824,3 +824,12 @@
 .success-app .s3-priv{font-size:11.5px;border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
 @media(max-width:600px){.success-app .s3-lets{grid-template-columns:repeat(7,minmax(0,1fr))}}
 .success-app .student360 .grid-main>*,.success-app .student360 .card{min-width:0}
+/* Lesson plan training strip (owner decision, 1 December 2026): one small line at the top of Home and Plan */
+.success-app .tv-strip{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #cfe0d4;border-radius:12px;padding:8px 10px;margin:0 0 10px;color:var(--ink)}
+.success-app .tv-play{width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.success-app .tv-text{flex:1;min-width:0}.success-app .tv-text b{display:block;font-size:13px;line-height:1.2}.success-app .tv-text small{display:block;font-size:11.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.success-app .tv-strip em{font-style:normal;font-weight:800;font-size:12px;color:#fff;background:var(--green);border-radius:16px;padding:5px 11px;flex:none}
+.success-app .tv-line{position:absolute;left:0;bottom:0;height:3px;background:var(--green)}
+.success-app .tv-strip.done{padding:6px 10px;border-color:var(--line);font-size:12px;color:#6f7d76}.success-app .tv-strip.done svg{color:var(--green);flex:none}.success-app .tv-strip.done span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.success-app .tv-strip.done b{color:var(--ink);font-weight:700}
+.success-app .tv-strip.done em{background:none;color:var(--green);padding:0}
+.success-app .ov-kinds{margin-bottom:12px}

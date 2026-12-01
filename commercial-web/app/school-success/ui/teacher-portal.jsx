@@ -11,7 +11,7 @@ import {savedLessonUrl} from '@/lib/school-success/saved-lesson-url';
 import LessonPlanForm, {newBlock, dayLabel, hindiOptions} from './lesson-plan-form';
 import {SummaryStrip, RecentLessons, FeedbackCard, newFeedbackCount} from './teacher-summary';
 import {TeacherHome, TabBar, ProfileSheet, PlanReader, todaysLessons} from './teacher-app';
-import OnboardingVideo, {videoApi} from './onboarding-video';
+import OnboardingVideo, {videoApi, TrainingStrip} from './onboarding-video';
 import SchoolSharingLinks from './school-sharing-links';
 import LessonEvidence from './lesson-evidence';
 import dynamic from 'next/dynamic';
@@ -82,6 +82,10 @@ export default function TeacherPortal({ data, school, refresh }) {
     // Library pilot (30 November 2026): the Library tab shows only when Super Admin has turned the pilot on for this teacher.
     const [libraryOpen, setLibraryOpen] = useState(false);
     useEffect(() => { setLibraryOpen(false); if (!schoolLink || !teacherValue) return; let live = true; successFetch('/api/school-success/library').then(r => r.ok ? r.json() : null).then(v => { if (live) setLibraryOpen(Boolean(v?.open)); }).catch(() => {}); return () => { live = false; }; }, [schoolLink, teacherValue]);
+    // Lesson plan training video (1 December 2026): a small strip at the top of Home and Plan, never a gate.
+    const [training, setTraining] = useState({ videoId: '', open: false });
+    const loadTraining = () => videoApi({ action: 'get', kind: 'lessonPlan' }, contextHeaders).then(r => setTraining(x => ({ ...x, ...r }))).catch(() => {});
+    useEffect(() => { setTraining({ videoId: '', open: false }); if (schoolLink && teacherValue) void loadTraining(); }, [schoolLink, teacherValue]);
     useEffect(() => { if (!schoolLink || !teacherValue) return; videoApi({ action: 'get' }, contextHeaders).then(r => setVideo({ id: r.videoId || '', watched: !r.videoId || !!r.watched, replay: false })).catch(() => {}); }, [schoolLink, teacherValue]);
     async function signOut() { clearTeacherSession(); setMode(''); setResumeToken(''); setReceipt(null); setPinPanel(false); const url = new URL(location.href); url.searchParams.delete('teacher'); url.searchParams.delete('resume'); historyReplace(url); try { await refresh(); } catch (e) { setError(e.message); } }
     function historyReplace(url) { window.history.replaceState(null, '', url.href); }
@@ -152,11 +156,16 @@ export default function TeacherPortal({ data, school, refresh }) {
          <div className="ta-top"><div className="ta-brand"><i>S</i>School Success</div></div>
          <OnboardingVideo key={video.id + (video.replay ? ':r' : '')} videoId={video.id} language={language} headers={contextHeaders} firstTime={!video.watched} watermark={teacherValue + ' · ' + selectedSchool} onDone={() => setVideo(v => ({ ...v, watched: true, replay: false }))}/>
         </div>;
+        if (training.open && training.videoId) return <div className="teacher-workspace tp ta-app" lang={language} ref={top}>
+         <div className="ta-top"><div className="ta-brand"><i>S</i>School Success</div></div>
+         <OnboardingVideo key={'lp:' + training.videoId} kind="lessonPlan" videoId={training.videoId} language={language} headers={contextHeaders} firstTime={false} watermark={teacherValue + ' · ' + selectedSchool} onDone={() => { setTraining(x => ({ ...x, open: false })); void loadTraining(); }}/>
+        </div>;
         return <div className="teacher-workspace tp ta-app" lang={language} ref={top}>
          <div className="ta-top"><div className="ta-brand"><i>S</i>School Success</div><button type="button" className="ta-avatar" aria-label={t('Your profile','आपकी प्रोफ़ाइल')} onClick={() => setSheet(true)}>{initials}</button></div>
          {pinPanel && <ChangePin language={language} teacher={teacherValue} onCancel={() => setPinPanel(false)} onDone={() => { setPinPanel(false); setPinNotice(t('Your new PIN is saved. Other phones were signed out.','आपका नया PIN सहेजा गया। दूसरे फ़ोन से साइन आउट हो गया।')); }}/>}
          {pinNotice && <div className="alert success" role="status">{pinNotice}</div>}
          {!data.uploadsEnabled && <div className="alert" role="status">{t('Lesson plans and written reflections are active. Photo and video uploads are waiting for the school’s media storage.','पाठ योजना और लिखित चिंतन चालू हैं। फोटो और वीडियो अपलोड मीडिया भंडारण जुड़ने के बाद चालू होंगे।')}</div>}
+         {(mode === '' || mode === 'preparation') && <TrainingStrip info={training} language={language} onOpen={() => setTraining(x => ({ ...x, open: true }))}/>}
          {mode === '' && <TeacherHome summary={summary} language={language} teacher={teacherValue} school={selectedSchool} newFeedback={newFeedbackCount(summary, who)} onRead={readPlan} onEvidence={openLesson} onPlan={() => go('preparation')} dayApi={selectedSchool && teacherValue ? dayApi : undefined} loading={summaryLoading} error={summaryError} onRetry={loadSummary} notice={receiptCard}/>}
          {mode === 'read' && readTarget && <PlanReader key={readTarget.token + ':' + readTarget.period} marks={(summary?.feedback || []).flatMap(f => f.highlights || [])} token={readTarget.token} periodIndex={readTarget.period} match={readTarget.match} request={request} language={language} today={summary?.today || day()} onBack={() => go('')} onEvidence={openLesson}/>}
          {mode === 'evidence' && <div id="lesson-evidence"><LessonEvidence language={language} key={selectedSchool + '|' + teacherValue + '|' + resumeToken} token={resumeToken} headers={contextHeaders} uploadsEnabled={data.uploadsEnabled} school={selectedSchool} teacher={teacherValue} compactSearch lessonChoices={summary?.lessons} onPickLesson={token => openLesson(token)} initialPeriod={evPeriod} onReadPlan={readPlan} onHome={() => go('')} nextLesson={next && { badge: dayLabel(next.plannedOn, language).split(',')[0], title: label(next.periods[0] || {}) + (next.periods.length > 1 ? ' +' + (next.periods.length - 1) : ''), subtitle: (next.periods[0]?.topic || '') + ' · ' + t('Read plan','योजना पढ़ें'), onOpen: () => readPlan(next.resumeToken, 0, next.periods[0]) }} onSaved={async () => { void loadSummary(); }}/></div>}

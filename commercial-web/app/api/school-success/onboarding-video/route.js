@@ -21,7 +21,7 @@ async function handlePOST(req){
   const video=(await store.get(VIDEO_KEY))?.value||null;
   if(body.action==='get'){
    const out={videoId:video?.videoId||''};
-   if(a.role==='school-teacher'&&a.name&&out.videoId){const p=(await store.get(progressKey(a.school,a.name)))?.value;out.watched=watched(p)&&p.videoId===out.videoId;}
+   if(a.role==='school-teacher'&&a.name&&out.videoId){const p=(await store.get(progressKey(a.school,a.name)))?.value,cur=p?.videoId===out.videoId;out.watched=cur&&watched(p);out.percent=cur?p.maxPercent||0:0;out.completedAt=cur?p.completedAt||null:null;}
    if(a.isSuperAdmin)out.url=video?.url||'';
    return Response.json(out,{headers:noStore});
   }
