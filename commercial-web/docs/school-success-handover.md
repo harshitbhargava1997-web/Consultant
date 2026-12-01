@@ -1,6 +1,8 @@
 # School Success: handover for a new Claude session (1 December 2026)
 
-Read `commercial-web/CLAUDE.md` first (two programmes, safety rules). This file is the working context that previously lived only in chat.
+Read `commercial-web/CLAUDE.md` first (two programmes, safety rules). This file is the working context that previously lived only in chat. The full decision history, date by date, is in `school-success-decision-log.md`.
+
+**End of every session (either Claude account):** add the day's decisions to the decision log, update this file's "Released" and "Suggested next step", commit and push. Work in one account at a time and always start from the latest `commercial-staging`.
 
 ## How we work
 - App: Next.js in `commercial-web/`. Branch `commercial-staging` (never `main`). Vercel project `vision-school-commercial-staging` (team `team_fHHqNVdYsWxTue6yribMawd3`, project `prj_xBPUsY6pGbZYyu7gWao8Q3np2WSm`), live at schoolsuccess.in. Do not touch the separate "consultant" Vercel project.
