@@ -1,5 +1,5 @@
 // Weekly review (owner decision, 26 November 2026): storage, the week view, and how it reaches lessons and reports.
-import test from 'node:test';
+import test,{mock} from 'node:test';
 import assert from 'node:assert/strict';
 import {appendWeeklyReview,readRubricRows,weeklyKey} from '../lib/school-success/lesson-review-store.js';
 import {weekGroups} from '../lib/school-success/weekly-review.js';
@@ -15,6 +15,10 @@ function table(){const rows=new Map();
   const ids=(u.searchParams.get('id')||'').replace(/^in\.\(|\)$/g,'').split(',');return ids.map(id=>rows.get(id)).filter(Boolean).map(r=>({id:r.id,owner:r.owner,payload:r.payload}));};
  const all=async(_t,_o,q)=>{const like=[...String(q.or).matchAll(/id\.like\.([^*,]+)\*/g)].map(m=>m[1]);return [...rows.values()].filter(r=>r.kind===q.kind.slice(3)&&like.some(p=>r.id.startsWith(p)));};
  return {rows,request,all};}
+// The store stamps a review with the current time, and reports only show feedback dated inside their period. The
+// fixtures are the week of 23–29 November 2026 read in a November report, so the clock is fixed to 30 November
+// 2026 (only Date is mocked; timers run normally). Without this the tests fail from 1 December onwards.
+mock.timers.enable({apis:['Date'],now:Date.parse('2026-11-30T05:30:00.000Z')});
 const S='Sunrise Public School',T='Asha Verma',RID='11111111-1111-4111-8111-111111111111';
 const review={planning:{level:'A',note:'Outcomes match the activities all week.'},execution:{level:'B',note:'More pair work in practice.'},focus:'Use exit tickets every day.'};
 const save=(db,extra={})=>appendWeeklyReview({school:S,teacher:T,grade:'Grade 2',section:'A',subject:'English',weekStart:'2026-11-23',weekEnd:'2026-11-29',recordIds:['101','102','103'],reviewer:'consultant@example.test',reviewerName:'Harshit',reviewerRole:'Consultant',requestId:RID,review,...extra},db.request);
