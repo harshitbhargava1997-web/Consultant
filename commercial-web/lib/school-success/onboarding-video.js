@@ -8,6 +8,16 @@ import {createHash} from 'node:crypto';
 export const VIDEO_KEY='onboardingVideo';
 export const progressKey=(school,teacher)=>'videoProgress:'+createHash('sha256').update(school+'\0'+teacher).digest('hex');
 export const COMPLETE_PERCENT=95;
+// Two teacher videos (owner decision, 1 December 2026): the walkthrough (shown after PIN sign-in until watched, keys
+// unchanged) and the lesson plan training video (a card at the top of Home and Plan, not a gate). Each has its own
+// link and its own viewing records:
+//   trainingVideo:lessonPlan                         → {videoId, url, setAt, setBy}
+//   videoProgress:lessonPlan:<sha256(school \0 teacher)> → the same record as above
+export const VIDEO_KINDS={
+ walkthrough:{key:VIDEO_KEY,progress:progressKey,title:'Walkthrough video'},
+ lessonPlan:{key:'trainingVideo:lessonPlan',progress:(school,teacher)=>'videoProgress:lessonPlan:'+createHash('sha256').update(school+'\0'+teacher).digest('hex'),title:'Lesson plan training'}
+};
+export const videoKind=k=>Object.hasOwn(VIDEO_KINDS,k??'walkthrough')?VIDEO_KINDS[k??'walkthrough']:null;
 // The 11-character video ID from any usual YouTube link (watch, youtu.be, shorts, embed) or the bare ID.
 export function parseYouTubeId(input){
  const s=String(input||'').trim();
