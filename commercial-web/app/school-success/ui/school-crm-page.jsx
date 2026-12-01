@@ -226,7 +226,8 @@ export default function SchoolCRMPage({data,from='',to='',schools,school,setScho
   return()=>{live=false;};
  },[current]);
  useEffect(()=>{if(!focusRecord?.id)return;setFilter('all');setAllHistory(true);setEditing(focusRecord.kind+':'+focusRecord.id);setTimeout(()=>document.getElementById('sc-item-'+focusRecord.kind+'-'+focusRecord.id)?.scrollIntoView({behavior:'smooth',block:'center'}),300);},[focusRecord]);
- useEffect(()=>{setEditing('');},[current]);
+ // A new school closes any open editor, except the item just opened from the Overview.
+ useEffect(()=>{setEditing(e=>focusRecord&&focusRecord.school===current&&e===focusRecord.kind+':'+focusRecord.id?e:'');},[current]);
  if(!current)return <section className="card"><h2>No schools yet</h2><p>Add your schools in User management, or import your school data.</p></section>;
 
  const h=health.get(current),contacts=rows.filter(r=>r.kind==='contact'&&r.school===current);
