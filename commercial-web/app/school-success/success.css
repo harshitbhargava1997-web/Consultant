@@ -854,3 +854,12 @@
 .success-app .tv-btn{height:28px;padding:0 9px;gap:5px;font-size:12.5px;border-radius:14px;margin-right:8px}
 .success-app .tv-btn svg{width:14px;height:14px}
 .success-app .tv-badge{height:16px;min-width:16px;font-size:10px;padding:0 5px;border-radius:8px}
+
+/* Teacher 360° overview: app time and lesson documentation, grouped (1 December 2026). */
+.t360-overview th small{display:block;font-weight:500;color:#7a857e;font-size:11px;text-transform:none;letter-spacing:0}
+.t360-overview .t360-groups th{border-bottom:0;padding:6px 12px;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.t360-overview .t360-groups th.t360-app{background:#eef3f8;color:#3b5f82;border-radius:8px 8px 0 0}
+.t360-overview .t360-groups th.t360-portal{background:#e8f3ec;color:#2b6d55;border-radius:8px 8px 0 0}
+.t360-overview td.t360-app,.t360-overview tr:not(.t360-groups) th.t360-app{background:#f8fafc}
+.t360-overview td.t360-portal,.t360-overview tr:not(.t360-groups) th.t360-portal{background:#f6fbf7}
+.t360-overview .t360-plans{font-size:18px}

@@ -34,3 +34,13 @@ export function evidenceFiles(row){
 }
 // The key that identifies one evidence item when counting unique items.
 export const evidenceKey=f=>f.lessonPlan?f.key:f.url;
+
+// Reporting period of a report row (owner decision, 1 December 2026). A saved lesson plan belongs to the day it is
+// planned for, as in Lesson reviews (Day-wise, Weekly, Week overview) and the lesson PDF, not to the day it was
+// saved: a plan saved on Saturday for Monday counts in Monday's week. Every other row (classroom evidence, uploads,
+// reflections, usage) stays on its own date.
+export const planDay=row=>row?.plannedDate||row?.date||'';
+export const reportDay=row=>isLessonPlanRecord(row)?planDay(row):row?.date||'';
+export const inReportPeriod=(row,from,to)=>{const d=reportDay(row);return Boolean(d)&&d>=from&&d<=to;};
+// When a plan was saved, compared with its planned day: 'ahead', 'same' or 'late'; '' when unknown.
+export function planTiming(savedOn,plannedOn){if(!savedOn||!plannedOn)return '';return savedOn<plannedOn?'ahead':savedOn===plannedOn?'same':'late';}

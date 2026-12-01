@@ -1,7 +1,7 @@
 import {buildProfiles,defaultReportSettings,reportSettingsSchema,includedMetric,eligibleDays,teacherKey} from './reports.js';
 import {reportDirectorySource,isArchived} from './directory.js';
 import {chronologicalRows,isClosureFile,isRemedialFile} from '../report-sequence.js';
-import {evidenceFiles,evidenceKey,isLessonPlanRecord} from './lesson-plan-items.js';
+import {evidenceFiles,evidenceKey,isLessonPlanRecord,inReportPeriod} from './lesson-plan-items.js';
 import {formatReportDuration} from './report-units.js';
 
 export const portfolioModules=settings=>[0,1,3,2].filter(i=>includedMetric(i,settings)&&(i!==1||settings.sections.book!==false));
@@ -74,7 +74,8 @@ function aggregate(name,profiles,submissions,from,to,settings,calendars){
 export function buildSchoolPortfolio(data,from,to,{includeArchived=false,settings:override}={}){
  const settings=override||portfolioSettings(data),archives=data.directory?.archives||[],source=reportDirectorySource(data,archives,includeArchived);
  const profiles=buildProfiles(source.entries,source.roster,from,to,settings,data.calendars||{});
- const submissions=chronologicalRows(source.entries.filter(r=>r.kind==='submission'&&r.date>=from&&r.date<=to));
+ // Saved lesson plans by planned day, other rows by their own date (see lesson-plan-items.js).
+ const submissions=chronologicalRows(source.entries.filter(r=>r.kind==='submission'&&inReportPeriod(r,from,to)));
  const names=[...new Set([...profiles.map(p=>p.school),...source.entries.filter(r=>r.kind==='school').map(r=>r.school||r.name)])]
   .filter(name=>name&&(includeArchived||!isArchived(archives,name))).sort((a,b)=>a.localeCompare(b));
  const schools=names.map(name=>aggregate(name,profiles.filter(p=>p.school===name),submissions.filter(r=>r.school===name),from,to,settings,data.calendars||{}));
