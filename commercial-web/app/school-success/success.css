@@ -886,3 +886,20 @@
 .success-app .school-crm .sc-list li button.sc-pin,.success-app .school-crm button.sc-pin.head{width:auto;flex:none;padding:4px 6px;background:none}
 .success-app .school-crm button.sc-pin.head{margin-left:8px;font-size:14px;vertical-align:3px}
 @media(max-width:850px){.success-app .school-crm .sc-list-head{display:none}.success-app .school-crm .sc-pin-help{display:none}}
+
+/* School health with dates (1 December 2026). */
+.success-app .my-day .md-range{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 12px}
+.success-app .my-day .md-range button{border:1px solid #d9ded7;background:#fff;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer}
+.success-app .my-day .md-range button.on{background:#2b6d55;color:#fff;border-color:#2b6d55}
+.success-app .my-day .md-pick{display:inline-flex;gap:6px;align-items:center}.success-app .my-day .md-pick input{padding:5px 8px;font-size:12px;width:auto}
+.success-app .my-day .md-hsum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.success-app .my-day .md-hsum>div{background:#f6f8f5;border-radius:10px;padding:9px 11px;min-width:0}
+.success-app .my-day .md-hsum b{display:block;font-size:18px}.success-app .my-day .md-hsum small{display:block;color:var(--muted);font-size:11px}
+.success-app .my-day .md-hsum .late b{color:#b0412f}
+.success-app .my-day .md-htable .md-hgroups th{border-bottom:0;padding:4px 10px;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.success-app .my-day .md-htable th.md-hp{background:#fdf3e6;color:#8a5a12}.success-app .my-day .md-htable .md-hgroups th.md-hp{border-radius:8px 8px 0 0}
+.success-app .my-day .md-htable .md-hgroups th.md-hn{background:#f1f3ef;color:#55615a;border-radius:8px 8px 0 0}
+.success-app .my-day .md-htable td.md-hp{background:#fffaf3}
+.success-app .my-day .md-htable td small,.success-app .my-day .md-reason{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.success-app .my-day button.md-reason.link{border:0;background:none;padding:0;color:#a33a2b;font-weight:600;cursor:pointer;text-align:left}
+@media(max-width:900px){.success-app .my-day .md-hsum{grid-template-columns:repeat(2,minmax(0,1fr))}}
