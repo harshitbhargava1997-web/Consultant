@@ -1,6 +1,6 @@
 # School Success: handover for a new Claude session (1 December 2026)
 
-Read `commercial-web/CLAUDE.md` first (two programmes, safety rules). This file is the working context that previously lived only in chat. The full decision history, date by date, is in `school-success-decision-log.md`.
+Read `commercial-web/CLAUDE.md` first (two programmes, safety rules). This file is the working context that previously lived only in chat. Start from `docs/README.md` (reading order). Architecture: `school-success-architecture.md`. Features and where their code is: `school-success-features.md`. The full decision history, date by date, is in `school-success-decision-log.md`.
 
 **End of every session (either Claude account):** add the day's decisions to the decision log, update this file's "Released" and "Suggested next step", commit and push. Work in one account at a time and always start from the latest `commercial-staging`.
 
