@@ -3,7 +3,8 @@
 // school, a Consultant filter, one card per consultant and a page per consultant.
 import {useMemo,useState} from 'react';
 import {successFetch} from '@/lib/school-success/client';
-import {actionItems,schoolHealth,healthLabel,dayCounts,toConnect,callsText,callsThisWeek,consultantIndex,filterSchools,phoneLinks,schoolContact,addDays,UNASSIGNED} from '@/lib/school-success/my-day';
+import {actionItems,schoolHealth,healthLabel,dayCounts,toConnect,callsText,callsThisWeek,consultantIndex,filterSchools,phoneLinks,schoolContact,addDays,UNASSIGNED,periodActivity} from '@/lib/school-success/my-day';
+import {presetRange,rangeText} from '@/lib/school-success/periods';
 import {schoolWeek} from '@/lib/school-success/crm';
 import {targetFunction,planSummary,minimumFor,plannedFor} from '@/lib/school-success/connect-targets';
 import {TargetsDialog,PlanDialog} from './connect-targets';
@@ -43,6 +44,10 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
  const items=actionItems(rows,scope,today),counts=dayCounts(rows,scope,today,targetOf),connect=toConnect(rows,scope,today,targetOf);
  const health=schoolHealth({rows,schools:scope,today,roster,planners,consultantsOf:isSuper?index.consultantsOf:()=>[],targetOf});
  const planned=s=>targets&&plannedFor(s,plans)>minimumFor(s,settings,today);
+ // School health dates (1 December 2026): opens on Today; health itself stays "as of today".
+ const [hRange,setHRange]=useState('today'),[hPick,setHPick]=useState({from:today,to:today});
+ const hDates=hRange==='today'?{from:today,to:today}:hRange==='pick'?hPick:presetRange(hRange,today);
+ const activity=periodActivity(rows,scope,hDates.from,hDates.to),act=new Map(activity.schools.map(x=>[x.school,x]));
  async function savedTargets(message){setDialog('');setNotice(message);setError('');await reloadInfo();}
 
  async function save(row,patch,message){
@@ -94,18 +99,35 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
   </div>;
  }
  function Health({showConsultant}){
+  const t=activity.totals,o=t.outcomes,dateLabel=hRange==='today'?'Today':rangeText(hDates.from,hDates.to);
+  const outcomeLine=[o.Connected&&o.Connected+' connected',o['No answer']&&o['No answer']+' no answer',o['Callback requested']&&o['Callback requested']+' call back',o.Rescheduled&&o.Rescheduled+' rescheduled'].filter(Boolean).join(' · ')||'None yet';
+  const firstOverdue=s=>items.overdue.find(i=>i.school===s);
   return <section className="card md-health"><div className="card-head"><div><h2>School health</h2><p>Tap a school to open its CRM page. Teachers active = planned at least one lesson this week ({short(week.from)} – {short(week.to)}).</p></div></div>
-   <div className="table-scroll"><table><thead><tr><th>School</th>{showConsultant&&<th>Consultant</th>}<th>Health</th><th>Last connected</th><th>Calls this week</th><th>Teachers active</th><th>Open items</th></tr></thead>
-   <tbody>{health.map(h=><tr key={h.school} className="md-row" onClick={()=>onOpenSchool(h.school)}>
+   <div className="md-range" role="radiogroup" aria-label="Dates">{[['today','Today'],['thisWeek','This week'],['lastWeek','Last week'],['thisMonth','This month'],['pick','Pick dates']].map(([k,l])=><button type="button" key={k} role="radio" aria-checked={hRange===k} className={hRange===k?'on':''} onClick={()=>setHRange(k)}>{l}</button>)}
+    {hRange==='pick'&&<span className="md-pick"><input type="date" aria-label="From" value={hPick.from} max={hPick.to} onChange={e=>e.target.value&&setHPick(p=>({...p,from:e.target.value}))}/>–<input type="date" aria-label="To" value={hPick.to} min={hPick.from} onChange={e=>e.target.value&&setHPick(p=>({...p,to:e.target.value}))}/></span>}</div>
+   <div className="md-hsum">
+    <div><small>Calls made · {dateLabel}</small><b>{t.callsMade}</b><small>{outcomeLine}</small></div>
+    <div><small>Follow-ups due · {dateLabel}</small><b>{t.due}</b><small>{t.dueDone} done · {t.due-t.dueDone} still to do</small></div>
+    <div className={counts.overdue?'late':''}><small>Overdue now</small><b>{counts.overdue}</b><small>{counts.overdue?'from before today, not done':'Nothing overdue'}</small></div>
+    <div><small>Tickets · {dateLabel}</small><b>{t.ticketsNew} new · {t.ticketsResolved} resolved</b><small>{counts.openTickets} still open</small></div>
+    <div><small>Schools connected · {dateLabel}</small><b>{t.schoolsConnected} of {t.schools}</b><small>at least one connected call</small></div>
+   </div>
+   <div className="table-scroll"><table className="md-htable"><thead><tr className="md-hgroups"><th colSpan={showConsultant?4:3}></th><th colSpan={4} className="md-hp">{dateLabel}</th><th colSpan={3} className="md-hn">Right now</th></tr>
+    <tr><th>School</th>{showConsultant&&<th>Consultant</th>}<th>Health (now)</th><th>Last connected</th><th className="md-hp">Calls made</th><th className="md-hp">Connected</th><th className="md-hp">Follow-ups due</th><th className="md-hp">Tickets</th><th>Calls this week</th><th>Teachers active</th><th>Open items</th></tr></thead>
+   <tbody>{health.map(h=>{const a=act.get(h.school)||{callsMade:0,connected:0,due:0,dueDone:0,dueItems:[],ticketsNew:0,ticketsResolved:0,outcomes:{}},late=firstOverdue(h.school),next=a.dueItems[0];return <tr key={h.school} className="md-row" onClick={()=>onOpenSchool(h.school)}>
     <td><button type="button" className="md-link" onClick={e=>{e.stopPropagation();onOpenSchool(h.school);}}><i className={'md-dot '+h.health}/>{h.school}</button></td>
     {showConsultant&&<td>{h.consultants.length?h.consultants.join(', '):<span className="md-muted">Unassigned</span>}</td>}
-    <td><span className={'md-pill '+h.health}>{healthLabel(h.health)}</span></td>
+    <td><span className={'md-pill '+h.health}>{healthLabel(h.health)}</span>{h.reason&&(late?<button type="button" className="md-reason link" title="Open the overdue item" onClick={e=>{e.stopPropagation();onOpenRecord(late.row);}}>{h.reason} →</button>:<small className="md-reason">{h.reason}</small>)}</td>
     <td>{ago(h.lastConnected,today)}</td>
+    <td className="md-hp">{a.callsMade||'0'}</td>
+    <td className="md-hp">{a.connected}{a.callsMade>a.connected&&<small>{[a.outcomes['No answer']&&a.outcomes['No answer']+' no answer',a.outcomes['Callback requested']&&a.outcomes['Callback requested']+' call back',a.outcomes.Rescheduled&&a.outcomes.Rescheduled+' rescheduled'].filter(Boolean).join(' · ')}</small>}</td>
+    <td className="md-hp">{a.due?<>{next?<button type="button" className="md-reason link" title="Open the next one" onClick={e=>{e.stopPropagation();onOpenRecord(next.row);}}>{a.due} →</button>:a.due}<small>{a.dueDone} done</small></>:'—'}</td>
+    <td className="md-hp">{a.ticketsNew||a.ticketsResolved?[a.ticketsNew&&a.ticketsNew+' new',a.ticketsResolved&&a.ticketsResolved+' resolved'].filter(Boolean).join(' · '):'—'}</td>
     <td>{callsText(h.connected,h.target,' of ')}{planned(h.school)&&<small>planned more</small>}</td>
     <td>{h.active===null?(loadError?'—':'…'):h.teachers?h.active+' of '+h.teachers:'No teachers'}</td>
     <td>{h.open}</td>
-   </tr>)}{!health.length&&<tr><td colSpan={showConsultant?7:6} className="md-muted">No schools here.</td></tr>}</tbody></table></div>
-   <p className="md-help">Red: an overdue item, or no connected call in the last 7 days. Amber: below this week's call target. Green: on track.{loadError?' Teachers active could not be loaded: '+loadError:''}</p>
+   </tr>;})}{!health.length&&<tr><td colSpan={showConsultant?11:10} className="md-muted">No schools here.</td></tr>}</tbody></table></div>
+   <p className="md-help">Health is always as of today. Red: something overdue, or no connected call in the last 7 days. Amber: below this week's call target. Green: on track. The shaded columns follow the dates you choose; only calls marked Connected count towards the target.{loadError?' Teachers active could not be loaded: '+loadError:''}</p>
   </section>;
  }
 

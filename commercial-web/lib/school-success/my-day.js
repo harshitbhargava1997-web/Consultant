@@ -49,8 +49,12 @@ export function schoolHealth({rows,schools,today,roster=[],planners=null,consult
   const open=rows.filter(r=>!r.archived&&r.school===school&&(r.kind==='ticket'?r.status!=='Resolved':isCall(r)&&!connectDone(r))).length;
   const teachers=[...new Set(roster.filter(t=>t.school===school).map(t=>t.name))];
   const active=plannedBy?teachers.filter(t=>plannedBy.get(school)?.has(t)).length:null;
-  const health=late>0||w.target>0&&(!last||last<addDays(today,-7))?'red':w.remaining>0?'amber':'green';
-  return {school,consultants:consultantsOf(school),lastConnected:last,connected:w.completed,target:w.target,remaining:w.remaining,overdue:late,open,teachers:teachers.length,active,health};
+  const stale=w.target>0&&(!last||last<addDays(today,-7));
+  const health=late>0||stale?'red':w.remaining>0?'amber':'green';
+  // Why the school has its colour, shown under the label (1 December 2026).
+  const days=last?Math.round((Date.parse(today)-Date.parse(last))/864e5):null;
+  const reason=late>0?late+' overdue':stale?(last?'No connected call in '+days+' days':'Never connected'):w.remaining>0?w.remaining+(w.remaining===1?' call':' calls')+' short this week':w.target>0?'Target met':'';
+  return {school,consultants:consultantsOf(school),lastConnected:last,connected:w.completed,target:w.target,remaining:w.remaining,overdue:late,open,teachers:teachers.length,active,health,reason};
  }).sort((a,b)=>({red:0,amber:1,green:2}[a.health]-{red:0,amber:1,green:2}[b.health])||a.school.localeCompare(b.school));
 }
 export const healthLabel=h=>({red:'Needs attention',amber:'Below target',green:'On track'}[h]);
@@ -110,4 +114,33 @@ export function phoneLinks(phone){
 export function schoolContact(rows,school,entity){
  const contacts=rows.filter(r=>r.kind==='contact'&&r.school===school&&r.phone);
  return contacts.find(c=>c.entity===entity)||['Principal','Owner','Coordinator'].map(e=>contacts.find(c=>c.entity===e)).find(Boolean)||null;
+}
+
+// School health for chosen dates (owner decision, 1 December 2026): what happened from `from` to `to`, per school.
+// Health itself stays "as of today" (schoolHealth above); these numbers follow the dates.
+//  - calls made: calls logged with an outcome (not "Not attempted") on those dates; connected: outcome Connected.
+//  - follow-ups due: tickets with a next-action date, agreed next actions, and calls still to make, due on those dates;
+//    done: ticket resolved, next action marked done (a call still to make is never done: once made it is a new call).
+//  - tickets: opened on those dates; resolved on those dates (India time).
+const istDay=v=>v?new Date(/Z$|[+-]\d\d:\d\d$/.test(v)?v:v+'Z').toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}):'';
+export function periodActivity(rows,schools,from,to){
+ const inScope=new Set(schools),within=d=>Boolean(d)&&d>=from&&d<=to,live=rows.filter(r=>!r.archived&&inScope.has(r.school));
+ const by=new Map(schools.map(s=>[s,{school:s,callsMade:0,connected:0,outcomes:{},due:0,dueDone:0,dueItems:[],ticketsNew:0,ticketsResolved:0}]));
+ for(const r of live){
+  const x=by.get(r.school);
+  if(isCall(r)){
+   if(within(r.date)&&r.outcome&&r.outcome!=='Not attempted'){x.callsMade++;x.outcomes[r.outcome]=(x.outcomes[r.outcome]||0)+1;if(r.outcome==='Connected')x.connected++;}
+   if(r.nextAction&&within(r.followup)){x.due++;if(r.actionDone)x.dueDone++;else x.dueItems.push({row:r,due:r.followup});}
+   else if(!r.nextAction&&!connectDone(r)&&within(r.followup||r.date)){x.due++;x.dueItems.push({row:r,due:r.followup||r.date});}
+  }
+  if(r.kind==='ticket'){
+   if(within(r.date))x.ticketsNew++;
+   if(r.status==='Resolved'&&within(istDay(r.resolvedAt)))x.ticketsResolved++;
+   if(within(r.followup)&&(r.status!=='Resolved'||within(istDay(r.resolvedAt)))){x.due++;if(r.status==='Resolved')x.dueDone++;else x.dueItems.push({row:r,due:r.followup});}
+  }
+ }
+ const list=[...by.values()].map(x=>({...x,dueItems:x.dueItems.sort((a,b)=>a.due.localeCompare(b.due))}));
+ const sum=k=>list.reduce((n,x)=>n+x[k],0),outcomes={};
+ for(const x of list)for(const [k,v] of Object.entries(x.outcomes))outcomes[k]=(outcomes[k]||0)+v;
+ return {schools:list,totals:{callsMade:sum('callsMade'),connected:sum('connected'),outcomes,due:sum('due'),dueDone:sum('dueDone'),ticketsNew:sum('ticketsNew'),ticketsResolved:sum('ticketsResolved'),schoolsConnected:list.filter(x=>x.connected>0).length,schools:list.length}};
 }
