@@ -34,6 +34,10 @@ export default function OnboardingVideo({videoId,language='en',headers,firstTime
  const training=kind==='lessonPlan';
  const startAt=resume&&!resume.completed&&resume.position>3?Math.floor(resume.position):0;
  const furthest=useRef(Math.max(resume?.furthest||0,startAt)),open=Boolean(resume?.completed);
+ // Viewers from before 1 December 2026 have a percentage but no saved stop point: once the length is known, they go
+ // straight back to that percentage (and may move forward up to it).
+ const legacyPct=resume&&!resume.completed&&!startAt&&!(resume.furthest>0)&&resume.percent>0?Math.min(99,resume.percent):0;
+ const legacyAt=useRef(0),[resumeAt,setResumeAt]=useState(startAt);
  const t=(en,hi)=>language==='hi'?hi:en;
  const box=useRef(null),player=useRef(null),last=useRef(0),tick=useRef(null),clock=useRef(null);
  const [state,setState]=useState('loading'),[done,setDone]=useState(false),[percent,setPercent]=useState(0);
@@ -52,10 +56,10 @@ export default function OnboardingVideo({videoId,language='en',headers,firstTime
   loadYouTubeApi().then(YT=>{if(!alive)return;
    player.current=new YT.Player(box.current,{videoId,host:'https://www.youtube-nocookie.com',
     playerVars:{controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,playsinline:1,modestbranding:1,hl:language,...(startAt?{start:startAt}:{})},
-    events:{onReady:()=>{if(alive){clearTimeout(slow);setState('ready');last.current=startAt;setTime({c:startAt,d:player.current.getDuration?.()||0});}},
+    events:{onReady:()=>{if(alive){clearTimeout(slow);setState('ready');last.current=startAt;const d0=player.current.getDuration?.()||0;if(legacyPct&&d0){const at=Math.floor(d0*legacyPct/100);if(at>3){legacyAt.current=at;furthest.current=Math.max(furthest.current,at);setResumeAt(at);}}setTime({c:startAt,d:d0});}},
      onError:()=>{if(alive){setState('failed');void send('error');}},
      onStateChange:e=>{
-      if(e.data===1){setStarted(true);setPlaying(true);last.current=player.current.getCurrentTime()||0;clearInterval(tick.current);tick.current=setInterval(()=>report('progress'),15000);
+      if(e.data===1){let jumped=0;if(legacyAt.current){jumped=legacyAt.current;legacyAt.current=0;player.current.seekTo(jumped,true);setTime(x=>({...x,c:jumped}));}setStarted(true);setPlaying(true);last.current=jumped||player.current.getCurrentTime()||0;clearInterval(tick.current);tick.current=setInterval(()=>report('progress'),15000);
        clearInterval(clock.current);clock.current=setInterval(()=>{const p=player.current;if(p?.getCurrentTime){const c=p.getCurrentTime(),d=p.getDuration()||0;if(c>furthest.current&&c-furthest.current<3)furthest.current=c;setTime({c,d});if(d)setPercent(pc=>Math.max(pc,Math.round(c/d*100)));}},500);}
       if(e.data===2){setPlaying(false);clearInterval(tick.current);clearInterval(clock.current);report('progress');}
       if(e.data===0){furthest.current=player.current.getDuration?.()||furthest.current;setPlaying(false);clearInterval(tick.current);clearInterval(clock.current);report('ended');setDone(true);setPercent(100);}
@@ -77,7 +81,7 @@ export default function OnboardingVideo({videoId,language='en',headers,firstTime
     {watermark&&<div className="ov-mark" aria-hidden="true">{watermark}</div>}
     <div className="ov-shield top" aria-hidden="true"/>
     {started?<button type="button" className="ov-shield full" aria-label={playing?t('Pause','रोकें'):t('Play','चलाएँ')} onClick={toggle}>{!playing&&<span className="ov-big"><Play size={34}/></span>}</button>
-     :<div className="ov-start" aria-hidden="true"><span>{startAt?t('Tap the video to continue from '+fmtTime(startAt),fmtTime(startAt)+' से आगे देखने के लिए वीडियो पर टैप करें'):t('Tap the video to start','शुरू करने के लिए वीडियो पर टैप करें')}</span></div>}
+     :<div className="ov-start" aria-hidden="true"><span>{resumeAt?t('Tap the video to continue from '+fmtTime(resumeAt),fmtTime(resumeAt)+' से आगे देखने के लिए वीडियो पर टैप करें'):t('Tap the video to start','शुरू करने के लिए वीडियो पर टैप करें')}</span></div>}
     <div className="ov-bar">
      <button type="button" className="ov-btn" disabled={!started} aria-label={playing?t('Pause','रोकें'):t('Play','चलाएँ')} onClick={toggle}>{playing?<Pause size={20}/>:<Play size={20}/>}</button>
      <button type="button" className="ov-btn" disabled={!started} aria-label={t('Back 10 seconds','10 सेकंड पीछे')} onClick={back10}><RotateCcw size={18}/><small>10</small></button>
