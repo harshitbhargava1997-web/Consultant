@@ -1,4 +1,4 @@
-# School Success: handover for a new Claude session (1 December 2026)
+# School Success: handover for a new Claude session (2 December 2026)
 
 Read `commercial-web/CLAUDE.md` first (two programmes, safety rules). This file is the working context that previously lived only in chat. Start from `docs/README.md` (reading order). Architecture: `school-success-architecture.md`. Features and where their code is: `school-success-features.md`. The full decision history, date by date, is in `school-success-decision-log.md`.
 
@@ -28,7 +28,8 @@ Recorded sentence by sentence so voice and screen stay in sync: one Sarvam TTS c
 - Two ways in, both to the **draft**: Excel bulk upload (sheets Structure / Blocks / Questions + media zip, checked before saving) and a Super Admin editor. Draft → published versions that never change, with a "what changed" list; per-school book access.
 - Storage: current pilot uses settings rows; scaling needs proper tables (`library_books`, `library_nodes`, `library_blocks`, `library_questions`, `library_tags`, `library_versions`, `library_media`) and R2 media under `library/`. **This is a migration: write a proposal with rollback and get owner approval before any change.**
 - Prototypes: `docs/prototypes/library-lessons.html` (current teacher direction: first prototype's flow + Activities as ready lesson plans with Teach this lesson / Use in my plan), `docs/prototypes/library-v2.html` (admin and data model), `docs/prototypes/library-v1-switches.html` (on/off switches). Owner's earlier teacher prototype: https://claude.ai/artifact/RGDBXA3LsyRhcdbHkd6bFk. Use other publishers' books only as UX reference, never their content.
+- Proposal (2 December): `docs/school-success-library-v2.md`; it supersedes Codex PR 75 (closed, not merged). Lessons get their own table (`library_lessons`); a Library plan is saved as an ordinary plan and its link is an append-only `library-plan-link` row in `success_entries`; block placement (page/strip) is separate from audience (class/teacher), so story and rhyme stay available on the projector.
 - Open questions to confirm with the owner: optional Topic level enough?; first activity types; quizzes teacher-led only?; load NCF/NCERT code list?; approve migration proposal; Hindi versions of text; "Continue" follows today's lesson plan, then where the class stopped.
 
 ## Suggested next step
-Architecture note + migration proposal for the pre-primary Library (structure, blocks, on/off, teacher strip, Excel upload, editor), for owner approval. No code until approved.
+The Library v2 architecture note and migration proposal are written: `docs/school-success-library-v2.md` with `migrations/proposals/library-v2.sql` and `library-v2-rollback.sql` (docs-only PR, not merged; SQL tested only on an empty local PostgreSQL, never on Supabase). Next: the owner answers §12 of the proposal. If approved, build **PR 1** first: lesson cards, Teach this lesson, Use in my plan and Plan whole group on today's pilot books, with no schema change. The schema, the pilot data copy and the first school switch are separate approvals.
