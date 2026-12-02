@@ -1,0 +1,98 @@
+# School Success: decision log
+
+Owner decisions in date order, from the Claude Code sessions of 17 November – 1 December 2026. Use this together with `school-success-handover.md` (how we work, what is live, next steps). PR numbers refer to `harshitbhargava1997-web/Consultant`. "Owner" = the product owner; their contact details are private and are not recorded here.
+
+Standing rules the owner set at the start (still in force): branch from `commercial-staging`; no merges, deployments, database migrations, destructive operations or credential changes without explicit approval; never expose secrets or student/teacher details; never claim a test, review or check that did not happen. Merge and deploy only on "release PR N". From mid-November the owner often approved releases without the separate Codex review ("merge and deploy without the codex review").
+
+## 17 November: lesson reporting (PRs 5–9)
+- Teacher 360° lesson reporting phases A–D approved: lesson records data layer, lesson documentation PDFs, on-screen lesson records, verification.
+- Reporting period ambiguity resolved with tests for evidence submitted outside the chosen dates; PDFs checked with long names.
+- Teacher 360° export failure ("Lesson documentation could not be stored") investigated and fixed (PR 9).
+
+## 18 November: uploads, shared reports, capacity (PRs 10–12)
+- Teacher lesson-preparation upload failure on iPhone fixed first (PR 10).
+- Parent Teacher 360° usage PDF must not include free-text classroom observations (PR 11).
+- One complete consolidated lesson report with two access choices: **"Anyone with the link" (default)** or "Require school sign-in". The choice changes only who can open it (PR 12).
+- Capacity discussion (10,000 teachers): stay on Supabase + Vercel, Mumbai region; the current cohort (about 250 teachers, 32 schools) fits the current setup. A custom media domain mattered more than paid backups at this stage.
+- Brand discussion: literacy programme and School Success kept as separate businesses.
+
+## 21–22 November: one-page planning, PIN, domain (PRs 16–21)
+- Planning: **weekly subject plan OR daily plan (next day, several periods)**, the teacher's choice. One single form per period, not step-by-step screens. No sentence-starter buttons; placeholder text inside the boxes instead. Quick buttons and thinking levels dropped. Fields are not labelled "optional".
+- Feedback from consultants is visible to the teacher through the school link.
+- **Teacher PIN** sign-in: language → teacher name → PIN. Default PIN 123456 set by admin; the teacher then makes her own (PR 18).
+- Domain: **schoolsuccess.in** bought from GoDaddy, DNS on Cloudflare, pointed at the Vercel project. Portal name "Vision School Success"; a second domain may come later.
+- Upload errors keep the teacher's typed details and files on the page so a retry is possible.
+- Usage & reports were merged into **Teacher 360°**; the separate Evidence feed was removed (PR 21).
+
+## 22–24 November: school leaders, teacher app UI (PRs 22–34)
+- **School leaders** (principal, coordinator, then owner/school management) added only by Super Admin; starting password then changed by the user; minimum 6 characters; duplicate phone/email is refused with a clear message (all stakeholders).
+- Teacher 360° KPI settings: tick/untick for lesson plan and lesson preparation sections; book usage consolidation is not mandatory.
+- Evidence categories kept: lesson plan, classroom activities, student written work, remedial support, after-class reflections, student portfolio/assessment. Previous-portal categories (audio notes, phonics evidence, artefacts) removed.
+- Teacher home redesign approved (today's lesson plans, read the plan in class, add evidence, month counts, recent plans with date filter, feedback). "Copy previous plan" not needed.
+- **"Noted" button** on feedback so reviewers know the teacher read it.
+- Principal dashboard: review-focused only (date, teacher filters), not other admin detail.
+- Reviews show **who gave the review**. Super Admin manages schools and teachers in User management.
+- School Success stays inside the Vision repository but is an independent programme (see CLAUDE.md).
+
+## 25 November: walkthrough video, short links, plan PDFs (PRs 35–39)
+- Teacher walkthrough video: portal screens in English, **voice in Hindi**. Voice service: **Sarvam AI** (no Google Cloud card); voice **Neha** chosen after listening to samples. After-class reflection is described as required, not optional.
+- Video hosted on YouTube **unlisted**, played inside the portal with our own controls (no YouTube links or sharing). Teachers watch it after first PIN sign-in; Super Admin sees who watched.
+- **Short school links** with an auto-generated code per school (PR 37).
+- Introduction message for school leaders drafted (owner calls first, then shares).
+- **No PDF is generated for each saved lesson plan** any more; plans are stored as text and reports read them from the lesson records (Teacher 360° / School 360° unchanged in content).
+- Planning shows saved periods with green ticks; a new period starts at the next number. Editing a saved period: not needed.
+- Home "Recent lessons" filters: **Tomorrow, This week, This month, date** (Today is already on home) (PR 39).
+
+## 26 November: pre-primary subjects, reviews (PRs 40–44)
+- Review and PDFs use the new plan format (learning outcome, materials, teacher activity, student activity…).
+- **Pre-primary subjects**: Phonics / Literacy, Numeracy, EVS, Gross and fine motor activities, Stories and rhymes, Art and craft, Hindi, Playtime (+ extracurricular). "All subjects together" removed (PR 40).
+- **Lesson reviews**: single-day review or weekly review (one teacher, one class, one subject for the week). Reviews flow into Teacher 360° and School 360° reports and PDFs (PRs 41–42).
+- Written reflections show as text, not as a broken attachment.
+- Principal dashboard upgrade with feedback (PRs 43–44).
+
+## 27 November: editing reviews, highlights, AI (discussion) (PRs 45–46)
+- Super Admin, principal, coordinator and school owner can **edit feedback and ratings** for planning and execution (PR 45), shown in both 360° reports.
+- **Yellow highlights** only inside the lesson documentation text, added by any reviewer; the PDF marks highlighted text. The shareable no-sign-in copy has a highlights on/off choice (PR 46).
+- AI lesson-plan drafts from chapter photos, AI review drafting: **discussed, cost estimated, not being built now**.
+- Holistic progress card / competency-based assessment: discussion only. Use the official NCF foundational-stage curricular goals and competency list; the owner can provide NEP/NCF documents and NCERT books (nursery–grade 8) for mapping.
+
+## 28 November: planned-day PDFs, period types, day status (PRs 47–53)
+- Lesson PDF for reviewers can be built **by planned day** (not submission day), with an index showing review type; a weekly review appears once (PR 47). The planning summary overview belongs in Lesson reviews → week overview, not in Teacher 360°.
+- Week overview shows "Period 1, Period 2…" for each day (no merging of weekly views).
+- **Period types**: Regular, Remedial (counts under Remedial support), Substitute (one line, not counted, never awaiting review), chosen when selecting the period (PR 48).
+- **Day status** from the planner/home: Present, Absent, Half day, exams (unit test, periodic test, term, half-yearly, annual), vacations (summer/winter), plus custom additional holidays (PR 49). Marking works for the whole week and reflects in the weekly plan.
+- Weekly plan: the teacher picks the period number per day; no "usual period" to remember. Periods 1–7 plus **8 = "Extra period"** that never clashes and can repeat.
+- Lesson reviews week overview: filter by individual teacher.
+- PRs 50–53 released one by one.
+
+## 30 November: consultants, CRM, filters, Library pilot (PRs 54–66)
+- **Consultant logins** (email + password) for their allocated schools; consultants can add schools, which wait for Super Admin approval; Super Admin sees them (PR 54).
+- Overview "My day" and School CRM redesign: weekly connect targets set by Super Admin (consultants can plan more), overdue items, calls, schools to connect; the original CRM school page design kept, with teacher tickets (PRs 55–58).
+- Archived schools: select to restore or delete (PR 59).
+- **One filter bar** (consultant for Super Admin, school, period) across modules; at most 100 days per range; **defaults to This week** (PR 60). A "this month for 360° pages" change (PR 61) was dropped/reverted.
+- AI for reviews (Gemini key etc.): **dropped for now**, maybe later terms.
+- **Library pilot**, built from scratch inside School Success (not reusing Vision literacy code), School Success green style:
+  - LKG has a Reading Book and a Writing Book; groups → letters → pages (Learn, Find and Read; Big and Small letter).
+  - Small icons on the page (sound, video, doodle). **Teacher strip** (story, rhyme, summary video, puppets & flashcards, activity & game, check & answers) is teacher-only: hidden on the projector and in the student edition. Two printed editions: student and teacher.
+  - Jolly-Phonics-style flow: story with puppets → action → song → activity → worksheet → writing → check, as a step-by-step **Teach this lesson** mode.
+  - **Letter check after each class + group check**, re-check of flagged children only, scores per letter and group, **Student 360°** (admin, opens on This month).
+  - Pilot switch per school and per teacher by Super Admin; student user management (roll number, first name, class only).
+  - Released as PRs 63–66. Upload is by spreadsheet for now.
+
+## 1 December: training videos, 360° counts, CRM, health, Library architecture (PRs 67–73)
+- **Training button** in the teacher top bar (same size as the logo) showing "Training · N pending"; sheet lists Portal walkthrough and Lesson plan training with Pending / Completed (PR 67).
+- Videos **resume where left**; going back is free, **going forward only up to what was already watched** (PR 69); earlier viewers resume at their old percentage (PR 70).
+- Weekly review test made date-independent (PR 68).
+- Updated walkthrough video: opening "Hello teachers! School Success टीचर पोर्टल में आपका स्वागत है…", weekly **or** daily plan as the teacher's choice, Recent lessons tap → plan and camera → evidence. Must not cut mid-way and voice must match the screen: rebuilt sentence by sentence (made, not yet uploaded). Replacing the YouTube link makes every teacher watch again (progress is per video).
+- Higgsfield connector is catalog/read-only here; AI video is for promos/intros, never for screen walkthroughs.
+- **Teacher 360° / School 360° count lesson plans by planned day**, like Lesson reviews. "Lesson preparation" = app time from the usage import; "Lesson plans" = lesson documentation from the portal; the overview groups the two and adds a Lesson plans column (PR 71).
+- **School CRM on one page**: the separate "All records, templates & archive" screen removed; tickets and calls updated in place; archived records read-only on the school page; call script & WhatsApp templates as a card; export per school; **pinned schools saved with each person's account** (follow across devices) and first in the School filter (PR 72).
+- **School health** with dates (Today default, This week, Last week, This month, pick dates); health stays "as of today"; the reason is shown under each label (overdue / no connected call in N days / calls short / target met) (PR 73).
+- **Library architecture** (discussion, prototypes in `docs/prototypes/`):
+  - Teacher: Grade → shelves (Digital Books, Additional Material, E-Books) → book → chapters → chapter tabs (Contents, Videos, Activities, Quiz/Check) → section page.
+  - Same structure for admin, with **Excel bulk upload and individual editing**, both into the draft.
+  - Not every page has video, rhyme, story, action or summary video: each resource can be **switched off**, and teachers never see empty buttons.
+  - Use **topics/chapters, not just letters**, so higher classes and NCERT-mapped books fit later: Book → Chapter → optional Topic → Sections → content blocks, with NCF/NCERT tags.
+  - **Pre-primary: resources in the teacher strip. Primary: resources inside the book page.**
+  - **Focus first on pre-primary development.** No code yet; next is an architecture note and a migration proposal for approval.
+- Account switch: work continues from another Claude account; the repo (CLAUDE.md, handover, this log, prototypes) is the shared memory. At the end of each session, update the handover and this log and push.

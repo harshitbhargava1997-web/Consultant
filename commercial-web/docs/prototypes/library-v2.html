@@ -1,0 +1,183 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Library v2 Prototype</title>
+<style>
+:root{--g:#2b6d55;--g2:#e8f3ec;--ink:#1f2a26;--mut:#6b766f;--line:#e3e7e1;--bg:#f2f5f1;--or:#e8742a;--bl:#3d5a80}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+button{font:inherit;cursor:pointer;color:inherit}
+.top{display:flex;gap:10px;align-items:center;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.top b{margin-right:auto}.seg{display:flex;background:#eef1ec;border-radius:99px;padding:3px}.seg button{border:0;background:none;padding:6px 16px;border-radius:99px;font-weight:600}.seg button.on{background:var(--g);color:#fff}
+.note{font-size:12px;color:var(--mut);padding:6px 20px}
+/* app frame */
+.frame{max-width:1180px;margin:8px auto 30px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:720px;display:flex;flex-direction:column}
+.ah{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}.ah h1{font-size:20px;margin:0;flex:1}.bk{border:0;background:#eef1ec;border-radius:9px;width:34px;height:34px;font-size:16px}
+.abody{flex:1;padding:16px 18px;overflow:auto}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tab{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;font-weight:600}.tab.on{background:var(--g);color:#fff;border-color:var(--g)}
+.grade{border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-weight:700;background:#fff}
+.cont{display:flex;gap:14px;align-items:center;background:var(--g);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:16px}.cont small{opacity:.85;display:block}.cont b{font-size:17px}.cont button{margin-left:auto;border:0;background:#fff;color:var(--g);border-radius:10px;padding:9px 14px;font-weight:700}
+.covers{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.cover{border:0;background:none;text-align:left;padding:0}
+.cv{aspect-ratio:3/4;border-radius:12px;display:flex;flex-direction:column;justify-content:space-between;padding:12px;color:#fff;box-shadow:0 6px 16px #0002}
+.cv b{font-size:22px;line-height:1.1}.cv span{font-size:11px;font-weight:700;opacity:.9}.cv i{font-style:normal;font-size:44px;text-align:center}
+.c1{background:linear-gradient(160deg,#2b6d55,#4c9a77)}.c2{background:linear-gradient(160deg,#c4483a,#e07a5f)}.c3{background:linear-gradient(160deg,#3d5a80,#6a8cb8)}.c4{background:linear-gradient(160deg,#b06a12,#dca04a)}.c5{background:linear-gradient(160deg,#6a4fc4,#9a82e0)}
+.cover p{margin:8px 2px 0;font-weight:700}.cover small{color:var(--mut);display:block;margin-left:2px}
+.split{display:grid;grid-template-columns:300px 1fr;gap:16px}
+.ch{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px}.ch.on{border-color:var(--g);background:#f6fbf8;color:var(--g);font-weight:700}.ch em{font-style:normal;font-weight:700;color:var(--mut);width:22px}.ch small{display:block;color:var(--mut);font-weight:400}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:#fafbf9;border-radius:12px;padding:12px 14px;margin-bottom:8px}.item:hover{background:#f3f7f4}.item .ic{width:34px;height:34px;border-radius:9px;background:var(--g2);display:grid;place-items:center}.item div{flex:1}.item small{display:block;color:var(--mut)}
+.done{color:var(--g);font-weight:700;font-size:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.cc{background:var(--or);color:#fff;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:700}.cc.b{background:var(--bl)}
+/* section page */
+.banner{border-radius:14px;padding:22px 24px;background:linear-gradient(120deg,#fde9cf,#fff6e6);margin-bottom:12px}.banner small{letter-spacing:.1em;color:#8a5a12;font-weight:700}.banner h2{margin:2px 0 0;font-size:32px;color:#1d4f7a}
+.blk{margin:16px 0}.bh{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;color:var(--g);margin-bottom:6px}.bh.o{color:var(--or)}
+.read{font-size:18px;line-height:1.7;background:#fffdf8;border:1px solid #f0e6d2;border-radius:12px;padding:14px 18px}
+.vid{aspect-ratio:16/7;border-radius:14px;border:5px solid var(--or);background:linear-gradient(160deg,#d6ecf3,#a9d4e2);display:grid;place-items:center;position:relative}.vid span{width:74px;height:74px;border-radius:50%;background:var(--or);color:#fff;font-size:30px;display:grid;place-items:center}
+.act{border:2px solid #f5a25d;border-radius:14px;padding:16px 18px;background:#fff}.act h3{margin:0 0 4px;color:var(--or);font-size:22px}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;max-width:520px}.m{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-weight:700;background:#fafbf9}.m.sel{border-color:var(--g);background:var(--g2)}.m.ok{background:#e6f3ea;border-color:#9cd3b0;color:#2f7550}
+.go{border:0;background:#4b55e5;color:#fff;border-radius:10px;padding:10px 18px;font-weight:700;margin-top:10px}
+.strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px dashed #d8d2c4;margin-top:18px;padding-top:12px}.strip>span{width:100%;font-size:11px;font-weight:800;color:#8a7f66}.strip button{border:0;border-radius:99px;padding:7px 13px;font-weight:700;font-size:12px;background:var(--g);color:#fff}.strip button.s{background:#b06a12}
+.cta{display:flex;gap:8px;margin-top:14px}.cta button{border:0;border-radius:10px;padding:11px 16px;font-weight:700}.p1{background:var(--g);color:#fff}.p2{background:#eef1ec}
+.modal{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:30}.modal.show{display:flex}.mb{background:#fff;border-radius:16px;padding:18px 20px;width:min(560px,92vw);max-height:84vh;overflow:auto}.mb h3{margin:0 0 10px}.x{float:right;border:0;background:#eef1ec;border-radius:8px;width:30px;height:30px}
+.proj{background:#0c1210;color:#fff}.proj .mb{background:#0c1210;color:#fff;width:min(900px,94vw)}
+.q{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}.q small{color:var(--mut)}
+.mk{display:inline-block;border-radius:8px;padding:4px 10px;font-weight:700;font-size:12px;margin-right:6px}.m0{background:#e6f3ea;color:#2f7550}.m1{background:#fbeed8;color:#9a6512}.m2{background:#fbe3df;color:#a33a2b}
+/* admin */
+.nav{display:flex;gap:6px;padding:10px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}.nav button{border:0;background:none;padding:7px 12px;border-radius:9px;font-weight:600}.nav button.on{background:var(--g2);color:var(--g)}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:#fff}.card h2{margin:0 0 4px;font-size:17px}.card p{margin:2px 0 10px;color:var(--mut)}
+.btn{border:1px solid #d9ded7;background:#fff;border-radius:8px;padding:6px 12px;font-weight:600;font-size:12px}.btn.p{background:var(--g);color:#fff;border-color:var(--g)}
+.tag{display:inline-block;font-size:11px;border-radius:99px;padding:1px 8px;background:#eef3f8;color:#3d5a80;margin:3px 4px 0 0}.tag.ok{background:var(--g2);color:var(--g)}.tag.or{background:#fdf1dc;color:#9a6512}
+table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{padding:8px;border-bottom:1px solid #eef1ec;text-align:left}th{color:var(--mut);font-size:11px}
+.tree button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:7px}.tree .l1{font-weight:700;margin-top:6px}.tree .l2{padding-left:18px}.tree .l3{padding-left:34px;color:var(--mut)}.tree .on{background:var(--g2);color:var(--g);font-weight:700}.tree em{float:right;font-style:normal;font-size:11px;color:var(--mut)}
+.blkrow{display:grid;grid-template-columns:24px 34px 1fr 150px 170px 46px;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;background:#fff}.blkrow.off{background:#f7f8f6;color:#8a928c}.blkrow .h{color:#b9c0bb;cursor:grab}.blkrow small{display:block;color:var(--mut)}
+.who{border:1px solid var(--line);border-radius:99px;font-size:11px;padding:3px 8px;text-align:center}.who.t{background:#fdf1dc;color:#9a6512;border-color:#f2e2c6}
+.sw{width:36px;height:20px;border-radius:99px;background:var(--g);position:relative;border:0;padding:0}.sw:after{content:'';position:absolute;top:3px;left:19px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}.sw.off{background:#cfd5d0}.sw.off:after{left:3px}
+.tpl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tp{border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}.tp.on{border-color:var(--g);background:#f6fbf8}.tp small{display:block;color:var(--mut)}
+.c1x{background:#e6f3ea;color:#2f7550;font-weight:700;text-align:center}.c0x{background:#fbe6e2;color:#a33a2b;text-align:center}.cxx{background:#f3f4f2;color:#9aa19c;text-align:center}
+.drop{flex:1;border:2px dashed #c9d6cd;border-radius:12px;padding:14px;background:#f8fbf8}
+@media(max-width:800px){.split{grid-template-columns:1fr}.covers{grid-template-columns:repeat(2,1fr)}.blkrow{grid-template-columns:24px 1fr 46px}.blkrow .who,.blkrow .tg,.blkrow .ic2{display:none}}
+</style></head><body>
+<div class="top"><b>School Success · Library v2 prototype</b><div class="seg"><button id="bT" class="on" onclick="mode('t')">Teacher portal</button><button id="bA" onclick="mode('a')">Admin portal</button></div></div>
+<div class="note">Made-up content to show the structure. Nothing is saved. Book names, stories and pictures are placeholders, not real NCERT or publisher content.</div>
+<div class="frame" id="frame"></div>
+<div class="modal" id="modal"><div class="mb" id="mb"></div></div>
+<script>
+/* ---------- data: one model for every book ---------- */
+const BOOKS=[
+ {id:'eng1',title:'English Reader',grade:'Grade 1',subject:'English',part:'Part A',shelf:'Digital Books',c:'c3',icon:'📘',tpl:'Chapter-based',levels:['Lesson'],v:2,
+  chapters:[
+   {n:1,title:"Ravi's Kite",tags:['CG9: C9.3','CG10: C10.1','NCERT Gr1 Ch 2'],sections:[
+    {t:'Warm Up',blocks:[['text','Talk about it',"Have you ever flown a kite? What colour was it?"],['note','Teacher note',"Ask 3 children to share. Accept answers in any language.",'t']]},
+    {t:'Read and Enjoy',blocks:[['focus','Learning Focus','Read a short story aloud with expression · find words that describe a kite'],['read','Story',"Ravi has a red kite. The wind is strong. Up, up goes the kite! Ravi runs and laughs. Then the string gets stuck in a tree…"],['video','Story video','Ravi\'s Kite · 2:10'],['audio','Listen','Read-along audio · 1:40']]},
+    {t:'Reading Comprehension',blocks:[['quiz','Answer orally','3 questions · teacher-marked']]},
+    {t:'Learn New Words',blocks:[['words','New words','kite · wind · string · strong · laugh'],['flash','Flashcards','5 cards']]},
+    {t:"Let's Practise",blocks:[['activity','Activity','Match each word with its picture.'],['worksheet','Worksheet','Kite colouring + writing (PDF)']]}]},
+   {n:2,title:'A Rainy Day',tags:['CG9: C9.5'],sections:[{t:'Warm Up',blocks:[]},{t:'Read and Enjoy',blocks:[]},{t:"Let's Practise",blocks:[]}]},
+   {n:3,title:'My Garden',tags:[],sections:[{t:'Warm Up',blocks:[]}]},
+   {n:4,title:'The Big Bus',tags:[],sections:[{t:'Warm Up',blocks:[]}]}]},
+ {id:'phon',title:'Reading Book',grade:'LKG',subject:'English',part:'Phonics',shelf:'Digital Books',c:'c1',icon:'Aa',tpl:'Phonics',levels:['Group','Topic'],v:2,
+  chapters:[
+   {n:1,title:'Group 1',topics:['A','S','T'],tags:['CG2: C2.1']},
+   {n:2,title:'Group 2',topics:['E','M','N'],tags:['CG2: C2.1','CG2: C2.3'],sections:[
+    {t:'Learn E',blocks:[['letter','Letter','E e · elbows in, elbows out · bed · hen · net · leg'],['story','Story','Look! A bed. Look! A hen.','t'],['rhyme','Rhyme','Elbows in, elbows out, say /e/ and shout!','t'],['video','Action video','Elbows in, elbows out · 0:40'],['flash','Flashcards','4 cards'],['activity','Activity','Say /e/ round the class','t'],['quiz','Letter check','Sound · teacher-marked','t']]},
+    {t:'Find E',blocks:[['activity','Tap to find','Tap every E and e'],['quiz','Letter check','Read and Write','t']]},
+    {t:'Write E',blocks:[['worksheet','Tracing page','Big E · small e'],['video','How to write E','0:30']]}]},
+   {n:3,title:'Group 3',topics:['I','K','P'],tags:[]}]},
+ {id:'evs1',title:'Environmental Studies',grade:'Grade 1',subject:'EVS',part:'Part A',shelf:'Digital Books',c:'c4',icon:'🌱',tpl:'Chapter-based',levels:['Chapter'],v:1,chapters:[{n:1,title:'My Family',sections:[]},{n:2,title:'Plants Around Us',sections:[]}]},
+ {id:'tg',title:"Teacher's Guide · English",grade:'Grade 1',subject:'English',part:'',shelf:'Additional Material',c:'c5',icon:'📒',tpl:'Custom',levels:['Unit'],v:1,chapters:[]},
+ {id:'eb1',title:'The Little Red Hen',grade:'Grade 1',subject:'Story reader',part:'',shelf:'E-Books',c:'c2',icon:'🐔',tpl:'Custom',levels:[],v:1,chapters:[]}];
+const ICON={text:'💬',note:'📝',focus:'🎯',read:'📖',video:'🎬',audio:'🔊',quiz:'✅',words:'🔤',flash:'🃏',activity:'🧩',worksheet:'📄',letter:'🔠',story:'📖',rhyme:'🎵'};
+const TYPE={text:'Text',note:'Teacher note',focus:'Learning focus',read:'Reading text',video:'Video',audio:'Audio',quiz:'Check / quiz',words:'Word list',flash:'Flashcards',activity:'Activity',worksheet:'Worksheet (PDF)',letter:'Letter page',story:'Story',rhyme:'Rhyme'};
+let M='t',S={screen:'shelf',shelf:'Digital Books',grade:'Grade 1',book:null,ch:0,tab:'Contents',sec:0},A={screen:'books',book:'eng1',ch:0,sec:1};
+const off=new Set(['phon|1|2|5']); // switched-off blocks (book|chapter|section|block)
+const bookById=id=>BOOKS.find(b=>b.id===id);
+function mode(m){M=m;bT.classList.toggle('on',m==='t');bA.classList.toggle('on',m==='a');render();}
+function render(){frame.innerHTML=M==='t'?teacher():admin();}
+function modal(html,proj){mb.innerHTML=`<button class="x" onclick="closeM()">✕</button>`+html;modal_.classList.add('show');modal_.classList.toggle('proj',!!proj);}
+const modal_=document.getElementById('modal');function closeM(){modal_.classList.remove('show');}
+modal_.onclick=e=>{if(e.target===modal_)closeM();};
+const visible=(b,ci,si)=>(b.chapters[ci].sections||[])[si]?.blocks.map((x,i)=>({x,i})).filter(({i})=>!off.has([b.id,ci,si,i].join('|')))||[];
+
+/* ---------- teacher ---------- */
+function teacher(){
+ if(S.screen==='shelf'){const list=BOOKS.filter(b=>b.shelf===S.shelf&&(S.grade==='All'||b.grade===S.grade));
+  return `<div class="ah"><h1>Library</h1><select class="grade" onchange="S.grade=this.value;render()">${['LKG','Grade 1','All'].map(g=>`<option ${g===S.grade?'selected':''}>${g}</option>`).join('')}</select></div><div class="abody">
+  <div class="cont"><div><small>Continue · Grade 1 A · English Reader</small><b>Lesson 1 · Ravi's Kite › Reading Comprehension</b></div><button onclick="openBook('eng1',0);S.sec=2;S.screen='section';render()">▶ Continue</button></div>
+  <div class="tabs">${['Digital Books','Additional Material','E-Books'].map(s=>`<button class="tab ${s===S.shelf?'on':''}" onclick="S.shelf='${s}';render()">${s}</button>`).join('')}</div>
+  <div class="covers">${list.map(b=>`<button class="cover" onclick="openBook('${b.id}',${b.id==='phon'?1:0})"><div class="cv ${b.c}"><span>${b.grade} · ${b.subject}</span><i>${b.icon}</i><b>${b.title}</b></div><p>${b.title}${b.part?' · '+b.part:''}</p><small>v${b.v} · ${b.chapters.length} ${(b.levels[0]||'item').toLowerCase()}s</small></button>`).join('')||'<p style="color:#6b766f">Nothing on this shelf for this grade yet.</p>'}</div></div>`;}
+ const b=bookById(S.book),c=b.chapters[S.ch];
+ if(S.screen==='book'){
+  const secs=c.sections||[];
+  const all=secs.flatMap((s,si)=>visible(b,S.ch,si).map(({x,i})=>({x,si,i,s})));
+  const by=t=>all.filter(o=>t.includes(o.x[0]));
+  const row=o=>`<button class="item" onclick="S.sec=${o.si};S.screen='section';render()"><span class="ic">${ICON[o.x[0]]}</span><div><b>${o.x[1]}</b><small>${o.s.t} · ${o.x[2]}</small></div>›</button>`;
+  let body='';
+  if(S.tab==='Contents')body=(c.topics&&!c.sections?c.topics.map(t=>`<button class="item"><span class="ic">${t}</span><div><b>${t} ${t.toLowerCase()}</b><small>Learn · Find · Write</small></div>›</button>`).join(''):'')+secs.map((s,si)=>`<button class="item" onclick="S.sec=${si};S.screen='section';render()"><div><b>${b.id==='phon'?'':'Go to: '}${s.t}</b><small>${visible(b,S.ch,si).length} items</small></div>${si<2&&b.id==='eng1'?'<span class="done">✓ taught</span>':''}›</button>`).join('');
+  if(S.tab==='Videos')body=by(['video','audio']).map(row).join('')||'<p>No videos in this '+b.levels[0].toLowerCase()+' yet.</p>';
+  if(S.tab==='Activities')body=by(['activity','worksheet','flash']).map(row).join('');
+  if(S.tab==='Quiz / Check')body=by(['quiz']).map(row).join('')+`<p style="color:#6b766f;font-size:12px">Collected automatically from the sections. Nothing is entered twice.</p>`;
+  const tabsOk=['Contents','Videos','Activities','Quiz / Check'];
+  return `<div class="ah"><button class="bk" onclick="S.screen='shelf';render()">←</button><h1>${b.title}${b.part?' · '+b.part:''}</h1><small>${b.grade} · v${b.v}</small></div><div class="abody"><div class="split">
+   <div>${b.chapters.map((x,i)=>`<button class="ch ${i===S.ch?'on':''}" onclick="S.ch=${i};S.tab='Contents';render()"><em>${x.n}</em><div>${x.title}${x.topics?`<small>${x.topics.join(' · ')}</small>`:''}</div></button>`).join('')}</div>
+   <div><div class="row" style="justify-content:space-between"><h2 style="margin:0">${b.id==='phon'?'':x0(c.n)}${c.title}${b.id==='phon'&&c.sections?' · E':''}</h2><button class="btn" onclick="planIt()">📅 Use in my plan</button></div>
+   <div class="chips" style="margin:8px 0 12px">${(c.tags||[]).map(t=>`<span class="cc ${t.startsWith('NCERT')?'b':''}">${t}</span>`).join('')}</div>
+   <div class="tabs">${tabsOk.map(t=>`<button class="tab ${t===S.tab?'on':''}" onclick="S.tab='${t}';render()">${t}</button>`).join('')}</div>${body||'<p style="color:#6b766f">Content for this '+(b.levels[0]||'').toLowerCase()+' is coming soon (switched off for teachers).</p>'}</div></div></div>`;}
+ if(S.screen==='section'){const s=c.sections[S.sec],bl=visible(b,S.ch,S.sec),cls=bl.filter(o=>o.x[3]!=='t'),tch=bl.filter(o=>o.x[3]==='t');
+  return `<div class="ah"><button class="bk" onclick="S.screen='book';render()">←</button><h1>${c.title} › ${s.t}</h1><button class="btn" onclick="proj()">📺 Show on screen</button></div><div class="abody" style="max-width:860px;margin:0 auto;width:100%">
+  <div class="banner"><small>${(b.levels[0]||'').toUpperCase()} ${c.n}${b.id==='phon'?' · TOPIC E':''}</small><h2>${s.t}</h2></div>
+  <div class="chips">${(c.tags||[]).map(t=>`<span class="cc ${t.startsWith('NCERT')?'b':''}">${t}</span>`).join('')}</div>
+  <div class="row" style="margin-top:10px">${c.sections.map((x,i)=>`<button class="tab ${i===S.sec?'on':''}" onclick="S.sec=${i};render()">${x.t}</button>`).join('')}</div>
+  ${cls.map(({x})=>block(x)).join('')||'<p style="color:#6b766f">No class content in this section.</p>'}
+  ${tch.length?`<div class="strip"><span>Teacher strip · only you see this · hidden on the projector</span>${tch.map(({x})=>`<button class="${['story','rhyme'].includes(x[0])?'s':''}" onclick='showB(${JSON.stringify(x)})'>${ICON[x[0]]} ${x[1]}</button>`).join('')}</div>`:''}
+  <div class="cta"><button class="p1" onclick="teach()">▶ Teach this lesson</button><button class="p2" onclick="planIt()">📅 Use in my plan</button><button class="p2" onclick="S.sec=Math.min(S.sec+1,c.sections.length-1);render()">Next section →</button></div></div>`;}
+}
+const x0=n=>`<span style="color:#6b766f;margin-right:8px">${n}</span>`;
+function openBook(id,ch){S.book=id;S.ch=ch;S.tab='Contents';S.sec=0;S.screen='book';render();}
+function block(x){const [k,t,d]=x;
+ if(k==='focus')return `<div class="blk"><div class="bh">🎯 ${t}</div><div>${d}</div></div>`;
+ if(k==='read'||k==='text')return `<div class="blk"><div class="bh">${ICON[k]} ${t}</div><div class="read">${d}</div></div>`;
+ if(k==='video')return `<div class="blk"><div class="bh o">🎬 ${t}</div><div class="vid" onclick="modal('<h3>${t}</h3><div class=vid><span>▶</span></div><p>${d}</p>')"><span>▶</span></div></div>`;
+ if(k==='activity')return `<div class="blk"><div class="bh o">🧩 Let's Practise</div><div class="act"><h3>Activity</h3><div>${d}</div><div class="match">${['kite','🪁','wind','🌬','tree','🌳'].map((w,i)=>`<button class="m" onclick="mt(this)">${w}</button>`).join('')}</div><button class="go" onclick="this.previousElementSibling.querySelectorAll('.m').forEach(m=>m.classList.add('ok'));this.textContent='✓ All matched'">Check answers</button></div></div>`;
+ if(k==='quiz')return `<div class="blk"><div class="bh">✅ ${t}</div><div class="act" style="border-color:#9cd3b0"><div>${d}</div><button class="go" style="background:var(--g)" onclick="quiz()">Start ${t.toLowerCase()}</button></div></div>`;
+ if(k==='letter'){const p=d.split(' · ');return `<div class="blk" style="text-align:center"><div style="font-size:90px;font-weight:800;color:#c4483a;line-height:1">${p[0]}</div><div style="background:#fff1d6;border-radius:10px;padding:8px;font-weight:700;margin:8px auto;max-width:360px">${p[1]}</div><div class="match" style="grid-template-columns:repeat(4,1fr);max-width:none">${p.slice(2).map(w=>`<div class="m">${w}</div>`).join('')}</div></div>`;}
+ return `<div class="blk"><button class="item" onclick='showB(${JSON.stringify(x)})'><span class="ic">${ICON[k]}</span><div><b>${t}</b><small>${d}</small></div>›</button></div>`;}
+function mt(el){el.classList.toggle('sel');}
+function showB(x){modal(`<h3>${ICON[x[0]]} ${x[1]}</h3><div class="read">${x[2]}</div>${['story','rhyme'].includes(x[0])?'<button class="go">🔊 Read aloud</button>':''}`);}
+function quiz(){modal(`<h3>✅ Reading Comprehension · Grade 1 A</h3><p style="color:#6b766f">Everyone starts Secure. Tap only the children who are not.</p>${['What colour is Ravi\'s kite?','Where does the string get stuck?','How does Ravi feel?'].map((q,i)=>`<div class="q"><b>${i+1}. ${q}</b><br><small>Skill: Comprehension · CG9: C9.3</small></div>`).join('')}<div class="q"><b>Aarav</b> <span class="mk m0">✓ Secure</span> <b style="margin-left:12px">Diya</b> <span class="mk m1">~ Developing</span> <b style="margin-left:12px">Kabir</b> <span class="mk m2">✗ Needs help</span></div><button class="go" style="background:var(--g)" onclick="closeM()">Save results</button>`);}
+function teach(){modal(`<h3>▶ Teach this lesson</h3>${['Warm Up · 5 min','Read and Enjoy · 10 min','Learn New Words · 8 min','Let\'s Practise · 10 min','Check · 5 min'].map((s,i)=>`<div class="q"><b>Step ${i+1}</b> · ${s}</div>`).join('')}<p style="color:#6b766f">Each step has a timer and a "Show on screen" button.</p>`);}
+function proj(){const b=bookById(S.book),c=b.chapters[S.ch],s=c.sections[S.sec],cls=visible(b,S.ch,S.sec).filter(o=>o.x[3]!=='t');modal(`<h3 style="color:#fff">Projector · ${s.t}</h3><p style="opacity:.7">Teacher notes, story prompts and checks are not shown.</p>${cls.slice(0,3).map(({x})=>block(x)).join('')}`,true);}
+function planIt(){const b=bookById(S.book),c=b.chapters[S.ch];modal(`<h3>📅 Use in my plan</h3><div class="q"><small>Lesson</small><br><b>${b.title} · ${b.levels[0]||''} ${c.n} · ${c.title}</b></div><div class="q"><small>Curriculum</small><br>${(c.tags||[]).join(' · ')||'—'} · v${b.v}</div><div class="q"><small>Objective (from Learning Focus)</small><br>Read a short story aloud with expression</div><button class="go" style="background:var(--g)" onclick="closeM()">Add to Tue 8 Dec plan</button>`);}
+
+/* ---------- admin ---------- */
+function admin(){const navs=[['books','📚 Books'],['editor','✎ Editor'],['questions','✅ Questions'],['grid','▦ Completeness'],['upload','⬆ Bulk upload'],['tags','🏷 Curriculum tags'],['publish','🚀 Publish & schools']];
+ return `<div class="ah"><h1>Super Admin · Library</h1></div><div class="nav">${navs.map(([k,l])=>`<button class="${A.screen===k?'on':''}" onclick="A.screen='${k}';render()">${l}</button>`).join('')}</div><div class="abody">${({books:aBooks,new:aNew,editor:aEditor,questions:aQ,grid:aGrid,upload:aUp,tags:aTags,publish:aPub})[A.screen]()}</div>`;}
+function aBooks(){return `<div class="card"><div class="row"><div style="flex:1"><h2>Books</h2><p>Every book uses a template that names its levels and sections. Teachers see only published books, in the schools you choose.</p></div><button class="btn p" onclick="A.screen='new';render()">+ New book</button></div>
+ <table><tr><th>Book</th><th>Grade · shelf</th><th>Template · levels</th><th>Status</th><th>Complete</th><th>Schools</th><th></th></tr>${BOOKS.map((b,i)=>`<tr><td><b>${b.title}</b> ${b.part}</td><td>${b.grade} · ${b.shelf}</td><td>${b.tpl}<br><small style="color:#6b766f">${b.levels.join(' › ')||'single file'} › Section</small></td><td><span class="tag ok">v${b.v} live</span>${i<2?'<span class="tag or">Draft: 3 changes</span>':''}</td><td>${[84,92,20,100,100][i]}%</td><td>${[6,4,2,6,6][i]} schools</td><td><button class="btn" onclick="A.book='${b.id}';A.ch=${b.id==='phon'?1:0};A.sec=0;A.screen='editor';render()">Edit</button></td></tr>`).join('')}</table></div>`;}
+function aNew(){return `<div class="card"><h2>New book</h2><div class="row"><label style="flex:1">Title<br><input class="grade" style="width:100%" value="Mathematics"></label><label>Grade<br><select class="grade"><option>Grade 2</option></select></label><label>Shelf<br><select class="grade"><option>Digital Books</option><option>Additional Material</option><option>E-Books</option></select></label><label>Part<br><input class="grade" value="Part A" style="width:90px"></label></div>
+ <p style="margin-top:14px"><b style="color:#1f2a26">Template</b>: sets the level names, the sections every chapter starts with, and the check skills. You can rename anything later.</p>
+ <div class="tpl">${[['🔤 Phonics','Group › Topic (letter)','Learn · Find · Read · Write','Sound, Read, Write'],['📘 Chapter-based (NCERT)','Lesson › (optional Topic)','Warm Up · Read and Enjoy · Comprehension · New Words · Let\'s Practise','Comprehension, Vocabulary, Writing'],['⚙ Custom','Your own levels','Your own sections','Your own skills']].map(([t,a,b,c],i)=>`<div class="tp ${i===1?'on':''}" onclick="document.querySelectorAll('.tp').forEach(x=>x.classList.remove('on'));this.classList.add('on')"><b>${t}</b><small>Levels: ${a}</small><small>Sections: ${b}</small><small>Check skills: ${c}</small></div>`).join('')}</div>
+ <div class="row" style="margin-top:14px"><button class="btn" onclick="A.screen='books';render()">Cancel</button><button class="btn p" onclick="A.screen='editor';render()">Create book</button></div></div>`;}
+function aEditor(){const b=bookById(A.book),c=b.chapters[A.ch],secs=c.sections||[],s=secs[A.sec];
+ return `<div class="card"><div class="row"><div style="flex:1"><h2>${b.title} ${b.part} · Draft</h2><p>Left: the book's tree. Right: the blocks of one section, in page order. Switch blocks on or off, choose who sees them, tag them.</p></div><select class="grade" onchange="A.book=this.value;A.ch=this.value==='phon'?1:0;A.sec=0;render()">${BOOKS.filter(x=>x.chapters.length).map(x=>`<option value="${x.id}" ${x.id===A.book?'selected':''}>${x.title}</option>`).join('')}</select><button class="btn" onclick="mode('t');openBook('${b.id}',${A.ch});S.sec=${A.sec};S.screen='section';render()">👁 Preview as teacher</button></div>
+ <div class="split" style="grid-template-columns:250px 1fr"><div class="tree">${b.chapters.map((x,i)=>`<button class="l1 ${i===A.ch&&!secs.length?'on':''}" onclick="A.ch=${i};A.sec=0;render()">📂 ${b.levels[0]} ${x.n} · ${x.title}</button>${(x.topics||[]).map(t=>`<button class="l2 ${i===A.ch&&t==='E'?'on':''}" onclick="A.ch=${i};render()">🏷 ${t}</button>`).join('')}${i===A.ch?(x.sections||[]).map((y,j)=>`<button class="${x.topics?'l3':'l2'} ${j===A.sec?'on':''}" onclick="A.sec=${j};render()">🧩 ${y.t}<em>${y.blocks.length}</em></button>`).join(''):''}`).join('')}<button class="l2" style="color:var(--g)">+ Add section</button><button class="l1" style="color:var(--g)">+ Add ${b.levels[0].toLowerCase()}</button></div>
+ <div>${s?`<div class="row" style="margin-bottom:8px"><b style="font-size:16px;flex:1">${c.title} › ${s.t}</b><span class="tag">${(c.tags||[]).join(' · ')||'no tags yet'}</span></div>
+ ${s.blocks.map((x,i)=>{const k=[b.id,A.ch,A.sec,i].join('|'),on=!off.has(k);return `<div class="blkrow ${on?'':'off'}"><span class="h">⋮⋮</span><span class="ic2">${ICON[x[0]]}</span><div><b>${x[1]}</b><small>${TYPE[x[0]]} · ${x[2].slice(0,60)}</small></div><span class="who ${x[3]==='t'?'t':''}">${x[3]==='t'?'Teacher only':'Class + teacher'}</span><span class="tg"><span class="tag">${x[0]==='quiz'?'Skill: Comprehension':(c.tags||[])[0]||'+ tag'}</span></span><button class="sw ${on?'':'off'}" onclick="toggle('${k}')"></button></div>`;}).join('')||'<p style="color:#6b766f">No blocks yet.</p>'}
+ <div class="row" style="margin-top:8px">${['Text','Reading','Image','Audio','Video','Activity','Worksheet','Flashcards','Story','Rhyme','Check / quiz','Teacher note'].map(t=>`<button class="btn" onclick="addB('${t}')">+ ${t}</button>`).join('')}</div>
+ <div class="row" style="margin-top:12px"><button class="btn p">Save to draft</button><small style="color:#6b766f">Drag ⋮⋮ to reorder. Off = kept but hidden. Chapter tabs (Videos, Activities, Quiz) fill themselves from these blocks.</small></div>`:'<p>Choose a section on the left.</p>'}</div></div></div>`;}
+function toggle(k){off.has(k)?off.delete(k):off.add(k);render();}
+function addB(t){modal(`<h3>+ ${t}</h3><p style="color:#6b766f">Each block type has its own small form.</p>${t==='Activity'?'<div class="q"><b>Activity type</b><br><span class="tag ok">Match</span><span class="tag">Choose the answer</span><span class="tag">Fill in</span><span class="tag">Tap to find</span></div><div class="q"><b>Pairs</b><br>kite ↔ 🪁 · wind ↔ 🌬 · tree ↔ 🌳 <button class="btn">+ pair</button></div>':t==='Video'?'<div class="q"><b>YouTube link or upload</b><br>https://youtu.be/…</div>':'<div class="q"><b>Content</b><br>…</div>'}<div class="q"><b>Who sees it</b><br><span class="tag ok">Class + teacher</span><span class="tag">Teacher only</span></div><div class="q"><b>Tags</b><br><span class="tag">CG9: C9.3</span><span class="tag">+ add from list</span></div><button class="go" style="background:var(--g)" onclick="closeM()">Add block</button>`);}
+function aQ(){return `<div class="card"><h2>Question bank · English Reader · Lesson 1</h2><p>Questions live in sections. A section quiz uses its own; a chapter or group check gathers from all its sections.</p>
+ <table><tr><th>Section</th><th>Question</th><th>Type</th><th>Skill</th><th>Competency</th><th>Marked by</th></tr>
+ <tr><td>Reading Comprehension</td><td>What colour is Ravi's kite?</td><td>Oral</td><td>Comprehension</td><td>CG9: C9.3</td><td>Teacher</td></tr>
+ <tr><td>Reading Comprehension</td><td>Where does the string get stuck?</td><td>Choose the answer</td><td>Comprehension</td><td>CG9: C9.3</td><td>Teacher</td></tr>
+ <tr><td>Learn New Words</td><td>Match kite, wind, string with pictures</td><td>Match</td><td>Vocabulary</td><td>CG10: C10.1</td><td>Teacher</td></tr></table>
+ <div class="row" style="margin-top:10px"><button class="btn p">+ Question</button><small style="color:#6b766f">Pilot: the teacher marks only children who are not secure, as in today's letter checks.</small></div></div>`;}
+function aGrid(){const cols=['Warm Up','Read & Enjoy','Video','Audio','Comprehension','New Words','Activity','Worksheet','Quiz'],rows=[["1 · Ravi's Kite",[1,1,1,1,1,1,1,1,1]],['2 · A Rainy Day',[1,1,0,2,1,0,1,0,1]],['3 · My Garden',[1,0,0,2,0,0,0,0,0]],['4 · The Big Bus',[0,0,0,0,0,0,0,0,0]]];
+ return `<div class="card"><h2>Completeness · English Reader Part A</h2><p>The content team's to-do list. ✓ done · ✗ missing · off = switched off on purpose.</p><table><tr><th>Lesson</th>${cols.map(c=>`<th>${c}</th>`).join('')}<th>Done</th></tr>${rows.map(([n,v])=>`<tr><td><b>${n}</b></td>${v.map(x=>`<td class="${['c0x','c1x','cxx'][x]}">${['✗','✓','off'][x]}</td>`).join('')}<td>${Math.round(v.filter(x=>x===1).length/Math.max(1,v.filter(x=>x!==2).length)*100)}%</td></tr>`).join('')}</table></div>`;}
+function aUp(){return `<div class="card"><h2>Bulk upload</h2><p>One Excel file (3 sheets) + an optional media zip. Everything is checked; nothing is saved until you confirm. Uploads go to the draft.</p>
+ <div class="row" style="align-items:stretch"><div class="drop"><b>📄 Excel</b><br><small><b>Structure</b>: lesson, topic, section, order<br><b>Blocks</b>: section, order, type, text / file / link, who sees, on, tags<br><b>Questions</b>: section, question, type, answer, skill, competency</small><div style="color:#2f7550;margin-top:6px">english-reader-gr1.xlsx · 12 lessons · 186 blocks · 54 questions</div></div><div class="drop"><b>🗂 Media zip</b><br><small>Files named in the Blocks sheet, e.g. L1/kite-story.mp3</small><div style="color:#2f7550;margin-top:6px">gr1-media.zip · 97 files matched</div></div></div>
+ <table style="margin-top:12px"><tr><th>Check</th><th>Result</th></tr><tr><td>Lessons and sections</td><td class="c1x" style="text-align:left">12 lessons · 58 sections ready</td></tr><tr><td>Blocks</td><td class="c1x" style="text-align:left">179 ready</td></tr><tr><td>Questions</td><td class="c1x" style="text-align:left">54 ready</td></tr><tr><td>Problems</td><td class="c0x" style="text-align:left">7: 3 video links not https · 2 files missing from the zip · 2 competency codes not in the list (CG9: C9.12)</td></tr></table>
+ <div class="row" style="margin-top:10px"><button class="btn">Download template</button><button class="btn">Download problem list</button><button class="btn p" style="margin-left:auto">Save 179 blocks + 54 questions to draft</button></div></div>`;}
+function aTags(){return `<div class="card"><h2>Curriculum tags</h2><p>One official list, picked from (never typed), so reports can count coverage.</p><table><tr><th>Set</th><th>Example codes</th><th>Used on</th></tr><tr><td>NCF Curricular Goals / Competencies</td><td>CG9: C9.3 · CG10: C10.1 · CG2: C2.1</td><td>Lessons, sections, questions</td></tr><tr><td>NCERT mapping</td><td>NCERT Gr1 English · Ch 2 · p.14</td><td>Lessons</td></tr><tr><td>Learning outcomes</td><td>Reads short stories aloud with expression</td><td>Learning Focus blocks, lesson plans</td></tr><tr><td>Skills (for checks)</td><td>Sound · Read · Write · Comprehension · Vocabulary</td><td>Questions</td></tr><tr><td>SDG</td><td>SDG 15</td><td>Lessons</td></tr></table>
+ <div class="card" style="margin-top:12px;background:#f6fbf8"><b>What tags unlock</b><p>Lesson plans fill the objective and competencies · "Grade 1 A covered 14 of 22 competencies this term" · Teacher 360 and Student 360 by competency.</p></div></div>`;}
+function aPub(){return `<div class="card"><h2>Publish · English Reader Part A v3</h2><p>A published version never changes. Lesson plans keep the version they used.</p><div class="card" style="background:#fffaf3"><b>What changed since v2</b><ul><li>Lesson 1 › Read and Enjoy: read-along audio added</li><li>Lesson 2 › Let's Practise: match activity added</li><li>Lesson 3: Warm Up switched on</li></ul></div>
+ <b>Which schools get this book</b><table><tr><th>School</th><th>Book on</th><th>Teachers</th></tr><tr><td>Sunrise Public School</td><td><button class="sw"></button></td><td>All Grade 1 teachers</td></tr><tr><td>Green Valley School</td><td><button class="sw"></button></td><td>Asha, Ravi (pilot)</td></tr><tr><td>Bright Future Academy</td><td><button class="sw off"></button></td><td>—</td></tr></table>
+ <div class="row" style="margin-top:12px"><button class="btn" onclick="mode('t')">👁 Preview as teacher</button><button class="btn p">Publish v3</button></div></div>`;}
+render();
+</script></body></html>

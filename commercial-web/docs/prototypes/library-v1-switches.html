@@ -1,0 +1,132 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Library Prototype</title>
+<style>
+:root{--g:#2b6d55;--g2:#e8f3ec;--ink:#1f2a26;--mut:#6b766f;--line:#e3e7e1;--bg:#f4f6f2;--or:#f08a24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+button{font:inherit;cursor:pointer}
+.top{display:flex;gap:8px;align-items:center;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top b{margin-right:auto}.seg{display:flex;background:#eef1ec;border-radius:99px;padding:3px}.seg button{border:0;background:none;padding:6px 16px;border-radius:99px;font-weight:600}.seg button.on{background:var(--g);color:#fff}
+.note{font-size:12px;color:var(--mut);padding:8px 20px}
+/* teacher */
+#teacher{display:flex;gap:28px;justify-content:center;padding:16px 20px 40px;flex-wrap:wrap}
+.phone{width:375px;height:760px;border:10px solid #1d2a26;border-radius:36px;background:#fafbf9;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.pbar{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fff;border-bottom:1px solid var(--line)}.pbar b{flex:1}.pbar .bk{border:0;background:#eef1ec;border-radius:9px;width:32px;height:32px}
+.pbody{flex:1;overflow:auto;padding:14px}
+.tabs{display:flex;border-top:1px solid var(--line);background:#fff}.tabs span{flex:1;text-align:center;font-size:11px;padding:8px 0;color:var(--mut)}.tabs span.on{color:var(--g);font-weight:700}
+.cont{background:var(--g);color:#fff;border-radius:16px;padding:16px;margin-bottom:12px}.cont small{opacity:.8;display:block}.cont h2{margin:4px 0 2px;font-size:22px}.cont button{margin-top:10px;width:100%;border:0;border-radius:10px;padding:11px;font-weight:700;background:#fff;color:var(--g)}
+.h{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:14px 2px 6px}
+.li{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:7px;width:100%;text-align:left}
+.li .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;background:var(--g2);color:var(--g)}.li div{flex:1}.li small{display:block;color:var(--mut)}
+.done{color:var(--g);font-size:12px;font-weight:700}
+.page{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+.big{font-size:64px;font-weight:800;color:var(--g);line-height:1}.pics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.pic{aspect-ratio:1;border-radius:10px;background:#fdf3e6;display:grid;place-items:center;font-size:24px}.pic small{display:block;font-size:10px;color:#8a5a12}
+.sec{display:flex;gap:6px;overflow:auto;margin:10px 0}.sec button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-weight:600;white-space:nowrap;font-size:12px}.sec button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.tile{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 4px;text-align:center;font-size:11px;font-weight:600}.tile i{display:block;font-style:normal;font-size:22px}
+.cta{display:flex;gap:8px;margin-top:12px}.cta button{flex:1;border:0;border-radius:10px;padding:11px;font-weight:700}.p1{background:var(--g);color:#fff}.p2{background:#eef1ec;color:var(--ink)}
+.sheet{position:absolute;inset:auto 0 0 0;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px #0003;padding:16px;max-height:70%;overflow:auto;display:none}.sheet.show{display:block}
+.sheet h3{margin:0 0 8px}.x{float:right;border:0;background:#eef1ec;border-radius:8px;width:28px;height:28px}
+.say{border:0;background:var(--g);color:#fff;border-radius:10px;padding:10px;width:100%;font-weight:700;margin-top:10px}
+.side{width:420px}.side h3{margin:6px 0}.side p{color:var(--mut);margin:4px 0 10px}.side li{margin-bottom:6px}
+.proj{width:520px;height:300px;background:#fff;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+/* admin */
+#admin{display:none;padding:16px 20px 40px}
+.awrap{display:grid;grid-template-columns:200px 1fr;gap:16px;max-width:1360px;margin:0 auto}
+.nav{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;align-self:start}.nav button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:9px;font-weight:600}.nav button.on{background:var(--g2);color:var(--g)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font-size:18px}.card p{margin:2px 0 10px;color:var(--mut)}
+.btn{border:1px solid #d9ded7;background:#fff;border-radius:8px;padding:6px 12px;font-weight:600;font-size:12px}.btn.p{background:var(--g);color:#fff;border-color:var(--g)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.books{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.bk2{border:1px solid var(--line);border-radius:12px;padding:12px}.bk2 b{display:block}.tag{display:inline-block;font-size:10px;border-radius:99px;padding:1px 8px;background:#eef3f8;color:#3d5a80;margin:4px 4px 0 0}.tag.ok{background:var(--g2);color:var(--g)}.tag.or{background:#fdf1dc;color:#9a6512}
+.tpl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tp{border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}.tp.on{border-color:var(--g);background:#f6fbf8}.tp small{display:block;color:var(--mut)}
+.ed{display:grid;grid-template-columns:230px 1fr;gap:14px}
+.tree button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:7px}.tree .c{font-weight:700;margin-top:6px}.tree .t{padding-left:20px}.tree .on{background:var(--g2);font-weight:700}.tree .pc{float:right;font-size:11px;color:var(--mut)}
+.f span{display:block;font-size:11px;color:var(--mut);margin:8px 0 3px}.f input{width:100%;padding:7px 9px;border:1px solid #d9ded7;border-radius:8px;font:inherit}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.r{border:1px solid #e6ebe5;border-radius:10px;padding:9px 11px}.r.off{background:#f7f8f6;color:#8a928c}.r small{display:block}
+.sw{float:right;width:34px;height:20px;border-radius:99px;background:var(--g);position:relative;border:0;padding:0}.sw:after{content:'';position:absolute;top:3px;left:17px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}.sw.off{background:#cfd5d0}.sw.off:after{left:3px}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:7px 8px;border-bottom:1px solid #eef1ec;text-align:center}th{color:var(--mut);font-size:11px}td:first-child,th:first-child{text-align:left}
+.c1{background:#e6f3ea;color:#2f7550;font-weight:700}.c0{background:#fbe6e2;color:#a33a2b}.cx{background:#f3f4f2;color:#9aa19c}
+.legend span{margin-right:12px;font-size:12px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.drop{flex:1;border:2px dashed #c9d6cd;border-radius:12px;padding:14px;background:#f8fbf8}
+.chg{background:#fffaf3;border:1px solid #f2e2c6;border-radius:10px;padding:10px 12px}
+</style></head><body>
+<div class="top"><b>School Success · Library prototype</b><div class="seg"><button id="tT" class="on" onclick="view('teacher')">Teacher portal</button><button id="tA" onclick="view('admin')">Admin portal</button></div></div>
+<div class="note">Prototype with made-up content. Click around: nothing is saved.</div>
+
+<div id="teacher">
+ <div class="phone"><div class="pbar"><button class="bk" id="back" onclick="go('home')" style="visibility:hidden">←</button><b id="ptitle">Library</b><small>LKG A</small></div>
+  <div class="pbody" id="pbody"></div>
+  <div class="tabs"><span>Home</span><span>Plan</span><span class="on">Library</span><span>Evidence</span><span>Feedback</span></div>
+  <div class="sheet" id="sheet"></div></div>
+ <div class="side"><h3>What the teacher sees</h3>
+  <ol><li><b>Continue</b> opens straight on the next lesson for her class (from where the class stopped, or today's lesson plan).</li>
+  <li><b>Lesson card</b>: one screen per section: the page, then large resource tiles in a fixed order, then Teach and Check.</li>
+  <li>Only resources that are switched on appear. Try <b>Find E</b>: it has no story or rhyme, so there are no tiles for them.</li>
+  <li><b>Browse the book</b> is one tap away: Chapter › Topic › Section.</li>
+  <li><b>Show on screen</b> gives the projector view: big, child-safe, no teacher notes.</li></ol>
+  <h3 style="margin-top:16px">Projector view</h3><div class="proj"><div class="big">E e</div><div style="font-size:30px">🛏 🐔 🥅 🦵</div><small style="color:#6b766f">bed · hen · net · leg</small></div></div>
+</div>
+
+<div id="admin"><div class="awrap">
+ <div class="nav"><button class="on" data-a="books" onclick="adm('books')">📚 Books</button><button data-a="editor" onclick="adm('editor')">✎ Topic editor</button><button data-a="grid" onclick="adm('grid')">▦ Completeness</button><button data-a="upload" onclick="adm('upload')">⬆ Bulk upload</button><button data-a="publish" onclick="adm('publish')">🚀 Publish</button></div>
+ <div id="abody"></div></div></div>
+
+<script>
+const T={E:{word:'bed hen net leg',pics:['🛏 bed','🐔 hen','🥅 net','🦵 leg'],sec:{
+ 'Learn':['📖 Story','🎵 Rhyme','🎬 Summary video','🧸 Puppet','🃏 Flashcards','🎲 Activity','✅ Check'],
+ 'Find':['🃏 Flashcards','🎲 Game','✅ Check'],
+ 'Read':['📄 Read the words','🔊 Audio','✅ Check'],
+ 'Write':['✍ Trace E e','▶ Writing video','📄 Worksheet']}}};
+let sec='Learn';
+function view(v){teacher.style.display=v==='teacher'?'flex':'none';admin.style.display=v==='admin'?'block':'none';tT.classList.toggle('on',v==='teacher');tA.classList.toggle('on',v==='admin');}
+function go(s,arg){const b=pbody;back.style.visibility=s==='home'?'hidden':'visible';sheet.classList.remove('show');
+ if(s==='home'){ptitle.textContent='Library';b.innerHTML=`<div class="cont"><small>Continue · LKG A · LKG Reading Book</small><h2>Group 2 · E</h2><small>Next: Find E (Learn E done 28 Nov)</small><button onclick="sec='Find';go('lesson')">▶ Continue: Find E</button></div>
+ <div class="h">This week</div>
+ <button class="li" onclick="sec='Learn';go('lesson')"><span class="ic">E</span><div><b>Learn E</b><small>Group 2 · done 28 Nov</small></div><span class="done">✓</span></button>
+ <button class="li" onclick="sec='Find';go('lesson')"><span class="ic">E</span><div><b>Find E</b><small>Group 2 · next</small></div></button>
+ <button class="li" onclick="sec='Learn';go('lesson')"><span class="ic">M</span><div><b>Learn M</b><small>Group 2</small></div></button>
+ <div class="h">Books</div><button class="li" onclick="go('book')"><span class="ic">Aa</span><div><b>LKG Reading Book</b><small>5 groups · 26 topics · v2</small></div>›</button>
+ <button class="li" onclick="go('book')"><span class="ic">✎</span><div><b>LKG Writing Book</b><small>5 groups · 26 topics · v1</small></div>›</button>`;}
+ if(s==='book'){ptitle.textContent='LKG Reading Book';b.innerHTML=['1 · A S T','2 · E M N','3 · I K P'].map((g,i)=>{const [n,ts]=g.split(' · ');return `<div class="h">Group ${n}</div>`+ts.split(' ').map(t=>`<button class="li" onclick="sec='Learn';go('lesson')"><span class="ic">${t}</span><div><b>${t} ${t.toLowerCase()}</b><small>Learn · Find · Read · Write</small></div>${i===0?'<span class="done">✓</span>':''}</button>`).join('');}).join('');}
+ if(s==='lesson'){ptitle.textContent='Group 2 · E';const t=T.E;b.innerHTML=`<div class="sec">${Object.keys(t.sec).map(k=>`<button class="${k===sec?'on':''}" onclick="sec='${k}';go('lesson')">${k} E</button>`).join('')}</div>
+ <div class="page"><div class="big">E e</div><small style="color:#6b766f">${sec==='Write'?'Trace big E and small e':'Say /e/ · elbows in, elbows out'}</small><div class="pics">${t.pics.map(p=>`<div class="pic">${p.split(' ')[0]}<small>${p.split(' ')[1]}</small></div>`).join('')}</div></div>
+ <div class="h">Resources for ${sec} E</div><div class="tiles">${t.sec[sec].map(r=>`<button class="tile" onclick="res('${r}')"><i>${r.split(' ')[0]}</i>${r.split(' ').slice(1).join(' ')}</button>`).join('')}</div>
+ <div class="cta"><button class="p1" onclick="res('▶ Teach this lesson')">▶ Teach this lesson</button><button class="p2" onclick="res('📺 Show on screen')">📺 Show on screen</button></div>`;}
+}
+function res(r){const body={'📖':'<p>Look! A bed.<br>Look! A hen.<br>The hen is on the bed.</p><button class="say">🔊 Read the story aloud</button>','🎵':'<p>Elbows in, elbows out,<br>Say /e/ and shout!</p><button class="say">🔊 Play the rhyme</button>','🎬':'<div class="proj" style="width:100%;height:160px">▶ Summary video (YouTube)</div>','🧸':'<p><b>Ellie the elephant</b> tells the E story. Children copy the action; Ellie "forgets" the sound and children remind her.</p>','🃏':'<div class="pics">'+T.E.pics.map(p=>`<div class="pic">${p.split(' ')[0]}<small>${p.split(' ')[1]}</small></div>`).join('')+'</div><button class="say">Open flashcards full screen</button>','🎲':'<p>Find-it race: show a picture, children point to the word with E.</p>','✅':'<p>Mark only the children who are not secure: ✓ Secure · ~ Developing · ✗ Needs help.</p><button class="say">📝 Start letter check</button>','▶':'<p>Step 1 Revision · Step 2 Story · Step 3 Song & action · … each with a timer.</p><button class="say">Start step 1</button>','📺':'<p>The page opens full screen for the class, with no teacher notes or children\'s names.</p>'}[r.split(' ')[0]]||'<p>Opens this resource.</p>';
+ sheet.innerHTML=`<button class="x" onclick="sheet.classList.remove('show')">✕</button><h3>${r} · E</h3>${body}`;sheet.classList.add('show');}
+go('home');
+
+/* admin */
+const res0={'Learn':{'🖼 Pictures':[1,'4 of 4 uploaded'],'📖 Story':[1,'text + picture'],'🎵 Rhyme':[1,'text + audio'],'▶ Action video':[0,'not made yet'],'🎬 Summary video':[1,'YouTube link'],'🧸 Puppet':[1,'Ellie the elephant'],'🃏 Flashcards':[1,'from picture words'],'🎲 Activity':[1,'Say /e/ round the class'],'✅ Check':[1,'Skill: Sound']},
+ 'Find':{'🃏 Flashcards':[1,'from picture words'],'🎲 Game':[1,'Find-it race'],'📖 Story':[0,'not needed'],'✅ Check':[1,'Skills: Read, Write']},
+ 'Read':{'📄 Word list':[1,'bed, hen, net, leg'],'🔊 Audio':[1,'read-along mp3'],'✅ Check':[1,'Skill: Read']},
+ 'Write':{'✍ Tracing page':[1,'big E · small e'],'▶ Writing video':[0,'not made yet'],'📄 Worksheet':[1,'PDF']}};
+let asec='Learn';
+function adm(a){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.a===a));const B=abody;
+ if(a==='books')B.innerHTML=`<div class="card"><div class="row"><div style="flex:1"><h2>Library books</h2><p>Each book uses a template: it sets level names, sections, resource types and check skills.</p></div><button class="btn p" onclick="adm('new')">+ New book</button></div>
+ <div class="books"><div class="bk2"><b>LKG Reading Book</b><small>Phonics template · Group › Topic · Learn, Find, Read, Write</small><br><span class="tag ok">Published v2</span><span class="tag or">Draft: 3 changes</span><span class="tag">26 topics · 84% complete</span><div class="row" style="margin-top:8px"><button class="btn" onclick="adm('editor')">Edit</button><button class="btn" onclick="adm('grid')">Completeness</button></div></div>
+ <div class="bk2"><b>LKG Writing Book</b><small>Phonics template · Group › Topic · Big letter, Small letter</small><br><span class="tag ok">Published v1</span><span class="tag">26 topics · 61% complete</span></div>
+ <div class="bk2"><b>Grade 5 English</b><small>Chapter template · Chapter › Topic · Introduce, Practise, Apply, Assess</small><br><span class="tag or">Draft only</span><span class="tag">12 topics · 20% complete</span></div></div></div>`;
+ if(a==='new')B.innerHTML=`<div class="card"><h2>New book</h2><p>Choose a template. You can rename levels and sections later.</p><div class="row"><label class="f" style="flex:1"><span>Title</span><input value="UKG Reading Book"></label><label class="f" style="width:160px"><span>Class</span><input value="UKG"></label><label class="f" style="width:200px"><span>Subject</span><input value="English"></label></div>
+ <p style="margin-top:12px"><b style="color:#1f2a26">Template</b></p><div class="tpl"><div class="tp on" onclick="pick(this)"><b>🔤 Phonics</b><small>LKG–UKG · Group › Letter/sound</small><small>Sections: Learn · Find · Read · Write</small><small>Checks: Sound, Read, Write</small></div>
+ <div class="tp" onclick="pick(this)"><b>📘 Chapter-based</b><small>Grade 1–5 · Chapter › Topic</small><small>Sections: Introduce · Practise · Apply · Assess</small><small>Checks: set per section</small></div>
+ <div class="tp" onclick="pick(this)"><b>⚙ Custom</b><small>Name your own levels, sections and checks</small></div></div>
+ <div class="row" style="margin-top:12px"><button class="btn" onclick="adm('books')">Cancel</button><button class="btn p" onclick="adm('editor')">Create book</button></div></div>`;
+ if(a==='editor'){const R=res0[asec];B.innerHTML=`<div class="card"><div class="row"><div style="flex:1"><h2>LKG Reading Book · Draft</h2><p>Pick a topic on the left, then fill each section. Teachers only see resources that are switched on and filled.</p></div><button class="btn" onclick="view('teacher');sec='${asec}';go('lesson')">👁 Preview as teacher</button></div>
+ <div class="ed"><div class="tree"><button class="c">📂 Group 1</button><button class="t">A <span class="pc">100%</span></button><button class="t">S <span class="pc">100%</span></button><button class="t">T <span class="pc">90%</span></button><button class="c">📂 Group 2</button><button class="t on">E <span class="pc">85%</span></button><button class="t">M <span class="pc">40%</span></button><button class="t">N <span class="pc">0%</span></button><button class="t" style="color:#2b6d55">+ Add topic</button><button class="c" style="color:#2b6d55">+ Add chapter</button></div>
+ <div><div class="row"><label class="f" style="width:110px"><span>Chapter</span><input value="Group 2"></label><label class="f" style="width:110px"><span>Topic</span><input value="E"></label><label class="f" style="flex:1"><span>Action</span><input value="Elbows in, elbows out"></label><label class="f" style="flex:1"><span>Key words</span><input value="bed | hen | net | leg"></label></div>
+ <div class="sec" style="margin-top:12px">${Object.keys(res0).map(k=>`<button class="${k===asec?'on':''}" onclick="asec='${k}';adm('editor')">${k} E</button>`).join('')}<button>+ section</button></div>
+ <div class="res">${Object.entries(R).map(([k,[on,d]])=>`<div class="r ${on?'':'off'}"><button class="sw ${on?'':'off'}" onclick="res0['${asec}']['${k}'][0]=${on?0:1};adm('editor')"></button><b>${k}</b><small>${on?(d==='not made yet'?'<span style="color:#a33a2b">On but empty: add the link to show it</span>':d):'Off: hidden for teachers'}</small></div>`).join('')}<div class="r" style="border-style:dashed;color:#2b6d55"><b>+ Add resource</b><small>worksheet, audio, PDF, video…</small></div></div>
+ <div class="row" style="margin-top:12px"><button class="btn p">Save to draft</button><small style="color:#6b766f">Switching off keeps the content. Try the switches.</small></div></div></div></div>`;}
+ if(a==='grid'){const topics=[['G1','A',[1,1,1,1,1,1,1,1,1]],['G1','S',[1,1,1,1,1,1,1,1,1]],['G1','T',[1,1,1,1,2,1,1,1,1]],['G2','E',[1,1,1,2,1,1,1,1,1]],['G2','M',[0,0,0,2,0,1,1,1,1]],['G2','N',[0,0,0,0,0,0,0,0,0]]];
+ const cols=['Pictures','Story','Rhyme','Action video','Summary video','Puppet','Activity / Game','Check','Worksheet'];
+ B.innerHTML=`<div class="card"><h2>Completeness · LKG Reading Book</h2><p>What the content team still needs to make. Click a cell to open that topic.</p><div class="legend"><span><i class="c1"></i>Done</span><span><i class="c0"></i>Missing</span><span><i class="cx"></i>Switched off</span></div>
+ <table style="margin-top:8px"><tr><th>Topic</th>${cols.map(c=>`<th>${c}</th>`).join('')}<th>Done</th></tr>${topics.map(([g,t,v])=>`<tr><td><b>${g} · ${t}</b></td>${v.map(x=>`<td class="${['c0','c1','cx'][x]}" onclick="adm('editor')">${['✗','✓','off'][x]}</td>`).join('')}<td>${Math.round(v.filter(x=>x===1).length/v.filter(x=>x!==2).length*100)}%</td></tr>`).join('')}</table></div>`;}
+ if(a==='upload')B.innerHTML=`<div class="card"><h2>Bulk upload</h2><p>One Excel file with two sheets (Topics, Resources) and an optional media zip. Everything is checked before it is saved to the draft.</p>
+ <div class="row" style="align-items:stretch"><div class="drop"><b>📄 Excel file</b><br><small>Sheet 1 Topics: chapter, topic, key words, action<br>Sheet 2 Resources: topic, section, type, text / link / file, on</small><div style="color:#2f7550;margin-top:6px">reading-lkg.xlsx · 26 topics · 312 resources</div></div><div class="drop"><b>🗂 Media zip</b><br><small>Files named in the sheet, e.g. e/bed.jpg, e/rhyme.mp3</small><div style="color:#2f7550;margin-top:6px">lkg-media.zip · 148 files matched</div></div></div>
+ <table style="margin-top:12px"><tr><th>Check</th><th>Result</th></tr><tr><td>Topics</td><td class="c1">26 ready</td></tr><tr><td>Resources</td><td class="c1">305 ready</td></tr><tr><td>Problems</td><td class="c0">7: 4 video links not https · 3 pictures not found in the zip</td></tr></table>
+ <div class="row" style="margin-top:10px"><button class="btn">Download problem list</button><button class="btn" onclick="adm('grid')">See completeness</button><button class="btn p" style="margin-left:auto">Save 305 resources to draft</button></div></div>`;
+ if(a==='publish')B.innerHTML=`<div class="card"><h2>Publish LKG Reading Book v3</h2><p>Published versions never change. Teachers see a short "What changed" note.</p><div class="chg"><b>What changed since v2</b><ul><li>E · Learn: rhyme audio added</li><li>M · Find: game added</li><li>T · Learn: summary video switched off</li></ul></div>
+ <div class="row" style="margin-top:12px"><button class="btn" onclick="view('teacher');go('home')">👁 Preview as teacher</button><button class="btn p">Publish v3</button></div></div>`;}
+function pick(el){document.querySelectorAll('.tp').forEach(x=>x.classList.remove('on'));el.classList.add('on');}
+adm('books');
+</script></body></html>
