@@ -1,6 +1,6 @@
 # School Success: decision log
 
-Owner decisions in date order, from the Claude Code sessions of 17 November – 1 December 2026. Use this together with `school-success-handover.md` (how we work, what is live, next steps). PR numbers refer to `harshitbhargava1997-web/Consultant`. "Owner" = the product owner; their contact details are private and are not recorded here.
+Owner decisions and pending proposals in date order, 17 November – 2 December 2026. Use this together with `school-success-handover.md` (how we work, what is live, next steps). PR numbers refer to `harshitbhargava1997-web/Consultant`. "Owner" = the product owner; their contact details are private and are not recorded here.
 
 Standing rules the owner set at the start (still in force): branch from `commercial-staging`; no merges, deployments, database migrations, destructive operations or credential changes without explicit approval; never expose secrets or student/teacher details; never claim a test, review or check that did not happen. Merge and deploy only on "release PR N". From mid-November the owner often approved releases without the separate Codex review ("merge and deploy without the codex review").
 
@@ -96,3 +96,9 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - **Pre-primary: resources in the teacher strip. Primary: resources inside the book page.**
   - **Focus first on pre-primary development.** No code yet; next is an architecture note and a migration proposal for approval.
 - Account switch: work continues from another Claude account; the repo (CLAUDE.md, handover, this log, prototypes) is the shared memory. At the end of each session, update the handover and this log and push.
+
+## 2 December · Library v2 step 1
+
+- The owner asked for an LKG/UKG-first design and the database and rollback proposals in a documentation-only PR. The template applies the teacher-strip rule to pre-primary story, rhyme, puppet, activity and check blocks. These blocks appear inside the page for primary books, subject to audience permissions.
+- The proposal keeps the current LKG reader and School Success access while moving content, with the same roster, check keys and Student 360° inputs. It identifies the current projector Story/Rhyme controls as a visible change for the later v2 UI decision. A separate append-only check journal is proposed for durable history.
+- The model, Excel and editor workflow, book access, incremental PRs and open decisions are recorded for review. Implementation, SQL execution, pilot backfill, cutover and release remain pending approval. [Library v2 proposal](school-success-library-v2.md)

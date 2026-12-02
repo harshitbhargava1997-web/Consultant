@@ -38,5 +38,5 @@ Short paths: `ui/…` = `app/school-success/ui/…`, `api/…` = `app/api/school
 | Principal home and reviews | This week, day and weekly reviews, feedback, download lesson PDF; their school only | `ui/leader-app.jsx`, `lib/leader-home.js`, `ui/leader-lesson-pdf.jsx` | `school-success-school-leaders.md` |
 
 ## Not built yet (agreed direction)
-- **Library v2, pre-primary first:** Book → Chapter → optional Topic → Sections → blocks with on/off, teacher strip for pre-primary (inside the page for primary), curriculum tags, Excel upload + editor, versions. Needs a migration proposal approved first. See `school-success-architecture.md` §8 and `prototypes/library-v2.html`.
+- **Library v2, pre-primary first:** Proposal in review. Book → Chapter → optional Topic → Sections → ordered blocks with on/off and audience, pre-primary teacher strip and primary inline resources, curriculum tags, generated chapter tabs, Excel and editor drafts, immutable releases, book grants and section checks. The LKG move keeps current reader, checks and Student 360° compatibility. Schema, backfill and pilot cutover need separate approvals. [Library v2 proposal](school-success-library-v2.md) · [Prototype](prototypes/library-v2.html)
 - **Discussed and parked:** AI lesson-plan drafts and AI review drafting; holistic progress card; Student 360° for principals; Student 360° PDF.

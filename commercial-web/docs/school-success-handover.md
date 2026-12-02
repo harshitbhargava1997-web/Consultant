@@ -1,4 +1,4 @@
-# School Success: handover for a new Claude session (1 December 2026)
+# School Success: handover for a new Claude session (2 December 2026)
 
 Read `commercial-web/CLAUDE.md` first (two programmes, safety rules). This file is the working context that previously lived only in chat. Start from `docs/README.md` (reading order). Architecture: `school-success-architecture.md`. Features and where their code is: `school-success-features.md`. The full decision history, date by date, is in `school-success-decision-log.md`.
 
@@ -15,20 +15,22 @@ Read `commercial-web/CLAUDE.md` first (two programmes, safety rules). This file 
 ## Released (live)
 PRs 63–66 Library pilot (pilot switch, students, books/reader, checks, Student 360°) · 67/69/70 training videos (walkthrough + lesson-plan video, resume, no skipping forward, earlier viewers resume at their %) · 68 test fix · 71 Teacher/School 360° count lesson plans by **planned day**, overview groups "Time in the app" vs "Lesson documentation" · 72 School CRM on one page (inline ticket/call updates, archived view, script & WhatsApp card, export) + **pinned schools** saved per account · 73 School health with dates (opens on Today) and a reason under each colour.
 
+The current Library release remains the LKG pilot. Library v2 step 1 is in review as documentation and SQL proposals. [Library v2 proposal](school-success-library-v2.md)
+
 ## Teacher walkthrough video (Hindi)
 Recorded sentence by sentence so voice and screen stay in sync: one Sarvam TTS clip per sentence (bulbul:v3, speaker `neha`; key added by the network proxy, never stored), Playwright records each sentence's action while it plays, ffmpeg composes. Scripts were in the session scratchpad and are not in the repo; rebuild from this description if needed. Changing the YouTube link resets everyone's progress (progress is per video id) and teachers must watch the new one at sign-in.
 
 ## Library: decisions so far (next work)
 - **Focus first: pre-primary (LKG/UKG).** Pre-primary keeps story, rhyme, puppet, activity and check in the **teacher strip**; for primary classes these go **inside the book page** itself.
 - Structure for every book: **Book → Chapter (named by the book: Group / Lesson / Chapter) → optional Topic → Sections → ordered content blocks**. Book templates: Phonics, Chapter-based (NCERT), Custom.
-- Blocks: text, reading, image, audio, video, activity (Match, Choose, Fill in, Tap to find), worksheet, flashcards, story, rhyme, check/quiz, teacher note. Each block: **on/off** (off = kept but hidden; teachers never see empty buttons), **who sees it** (class + teacher / teacher only), **tags**.
+- Blocks: text, reading, image, audio, video, activity (Match, Choose, Fill in, Tap to find), worksheet, flashcards, story, rhyme, puppet, check/quiz, teacher note. Each block: **on/off** (off = kept but hidden; teachers never see empty buttons), **who sees it** (class + teacher / teacher only), **tags**.
 - Chapter tabs Contents · Videos · Activities · Quiz/Check are **generated from the blocks** (no double entry).
 - Curriculum tags from one official list: NCF curricular goals/competencies (e.g. CG9: C9.3), NCERT chapter mapping, learning outcomes, skills, SDG.
 - Checks/quizzes become a question bank per section; teacher-led marking (only non-secure children marked), as today.
-- Two ways in, both to the **draft**: Excel bulk upload (sheets Structure / Blocks / Questions + media zip, checked before saving) and a Super Admin editor. Draft → published versions that never change, with a "what changed" list; per-school book access.
-- Storage: current pilot uses settings rows; scaling needs proper tables (`library_books`, `library_nodes`, `library_blocks`, `library_questions`, `library_tags`, `library_versions`, `library_media`) and R2 media under `library/`. **This is a migration: write a proposal with rollback and get owner approval before any change.**
+- Two ways in, both to the **draft**: Excel bulk upload (sheets Structure / Blocks / Questions + media zip, checked before saving) and a Super Admin editor. Published versions stay frozen with a "what changed" list. Per-school and per-teacher book grants extend the pilot switch.
+- Seven Library content tables and R2 media under `library/` are proposed. The pilot migration preserves the current reader and the settings inputs for checks, roster and Student 360°. [Forward SQL](../migrations/proposals/library-v2.sql) · [Rollback SQL](../migrations/proposals/library-v2-rollback.sql)
 - Prototypes: `docs/prototypes/library-v2.html` (agreed direction, teacher + admin), `docs/prototypes/library-v1-switches.html` (on/off switches). Owner's earlier teacher prototype: https://claude.ai/artifact/RGDBXA3LsyRhcdbHkd6bFk. Use other publishers' books only as UX reference, never their content.
 - Open questions to confirm with the owner: optional Topic level enough?; first activity types; quizzes teacher-led only?; load NCF/NCERT code list?; approve migration proposal; Hindi versions of text; "Continue" follows today's lesson plan, then where the class stopped.
 
 ## Suggested next step
-Architecture note + migration proposal for the pre-primary Library (structure, blocks, on/off, teacher strip, Excel upload, editor), for owner approval. No code until approved.
+Review the [Library v2 proposal](school-success-library-v2.md) and its owner decisions. After approval, start with the gated teacher-facing LKG/UKG preview using fixtures. Treat the schema, backfill, pilot cutover and release as separate approval steps.
