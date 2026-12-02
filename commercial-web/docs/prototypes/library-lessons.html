@@ -1,0 +1,135 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Library Lessons Prototype</title>
+<style>
+:root{--g:#2b6d55;--g2:#eaf3ee;--ink:#20322e;--mut:#6d7a73;--line:#e2e9e4;--bg:#e9efeb;--app:#f7f9f6;--red:#c4483a;--amb:#b06a12;--sand:#fff6e6}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{min-height:100%;display:flex;gap:40px;justify-content:center;align-items:center;padding:24px 16px}
+.guide{max-width:320px}.guide h1{font-size:30px;line-height:1.1;margin:0 0 10px}.guide p{color:var(--mut);margin:0 0 10px}.guide ol{padding-left:18px;margin:0}.guide li{margin:6px 0}
+.phone{width:390px;height:820px;max-height:calc(100vh - 40px);background:var(--app);border:10px solid #1d2622;border-radius:42px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 20px 50px #12302226}
+.top{flex:none;background:var(--g);color:#fff;padding:14px 14px 12px;display:flex;gap:10px;align-items:center}.top h2{font-size:17px;margin:0;line-height:1.2}.top small{display:block;opacity:.85;font-size:12px}
+.back{width:32px;height:32px;border-radius:50%;background:#ffffff26;font-weight:800;font-size:18px;flex:none}
+.scr{flex:1;overflow-y:auto;padding:12px 14px 18px}
+.nav{flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--line);padding:6px 0 8px}.nav button{font-size:11px;color:var(--mut);padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:1px}.nav .on{color:var(--g);font-weight:800}.nav i{font-style:normal;font-size:18px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.chip{border:1px solid var(--line);background:#fff;border-radius:18px;padding:6px 12px;font-size:13px;font-weight:700}.chip.on{background:var(--g);border-color:var(--g);color:#fff}
+.sel{width:100%;display:flex;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:700;margin-bottom:10px}
+.covers{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cover{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-align:left}
+.cv{height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:4px}.cv b{font-size:42px;line-height:1}.cv span{font-size:13px;font-weight:800}.g1{background:linear-gradient(160deg,#2b6d55,#47966f)}.g2{background:linear-gradient(160deg,#b06a12,#d89a3f)}
+.cover .m{padding:8px 10px}.cover .m b{display:block;font-size:14px}.cover small{color:var(--mut);font-size:12px;display:block}.prog{height:5px;border-radius:3px;background:var(--line);margin:6px 0 3px}.prog i{display:block;height:100%;border-radius:3px;background:var(--g)}
+.picker{width:100%;display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;text-align:left}.picker b{font-size:22px;color:var(--red);margin-right:8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}.tab{flex:none;border:1px solid var(--line);border-radius:18px;padding:6px 12px;font-size:13px;font-weight:800;color:var(--mut);background:#fff}.tab.on{background:var(--g);border-color:var(--g);color:#fff}
+.item{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}.thumb{width:44px;height:54px;flex:none;border-radius:8px;background:var(--g2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:var(--g)}.thumb.w{color:var(--amb)}
+.item b{display:block;font-size:14px}.item small{display:block;color:var(--mut);font-size:12px}.ok{color:var(--g);font-weight:800;font-size:12px;margin-left:auto;white-space:nowrap}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}.card h3{margin:0;font-size:16px}
+.lp{border-left:5px solid var(--g)}.lp .meta{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}.tag{font-size:11px;font-weight:800;border-radius:10px;padding:2px 8px;background:var(--g2);color:var(--g)}.tag.a{background:#fbeed8;color:var(--amb)}.tag.b{background:#eef3f8;color:#3d5a80}
+.why{background:var(--sand);border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:8px}
+.btn{display:block;width:100%;text-align:center;border-radius:11px;padding:10px;font-weight:800;margin-top:8px;background:var(--g);color:#fff}.btn.o{background:#fff;color:var(--g);border:1px solid var(--line)}.btn.d{background:#20322e}.btn.done{background:var(--g2);color:var(--g)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .btn{margin-top:8px;font-size:13px;padding:9px 4px}
+.note{color:var(--mut);font-size:12.5px;margin:6px 2px}
+.sec{margin:10px 0}.sec h4{margin:0 0 4px;font-size:12px;font-weight:800;color:var(--g);text-transform:uppercase;letter-spacing:.04em}.sec p{margin:0;font-size:14px}
+.step{display:flex;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}.step .n{width:26px;height:26px;border-radius:50%;background:var(--g2);color:var(--g);font-weight:900;display:flex;align-items:center;justify-content:center;flex:none;font-size:13px}.step b{font-size:14px}.step small{display:block;color:var(--mut);font-size:12.5px}.step em{font-style:normal;margin-left:auto;font-size:12px;font-weight:800;color:var(--amb);white-space:nowrap}
+.res{display:inline-flex;align-items:center;gap:4px;background:var(--g);color:#fff;border-radius:14px;padding:4px 9px;font-size:11.5px;font-weight:800;margin:4px 4px 0 0}.res.s{background:var(--amb)}
+.ovl{position:absolute;inset:0;z-index:5;background:var(--app);display:flex;flex-direction:column}
+.dots{display:flex;gap:6px;padding:12px 14px 4px;flex-wrap:wrap}.dots span{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);background:#fff;font-weight:800;color:var(--mut);display:flex;align-items:center;justify-content:center}.dots .on{background:var(--g);border-color:var(--g);color:#fff}.dots .dn{background:var(--g2);border-color:var(--g2);color:var(--g)}
+.tcard{background:#fff;border:1px solid var(--line);border-radius:14px;margin:10px 14px;padding:14px}.timer{display:flex;align-items:center;gap:8px;margin-top:10px}.timer span{font:800 30px/1 system-ui;font-variant-numeric:tabular-nums;flex:1}.timer button{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:800;color:var(--g);background:#fff}
+.tnav{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 16px;margin-top:auto}.tnav button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px;font-weight:800;color:var(--g)}.tnav .p{background:var(--g);color:#fff;border-color:var(--g)}.tnav button:disabled{opacity:.4}
+.sheet{position:absolute;inset:0;background:#0007;display:flex;align-items:flex-end;z-index:6}.sheet>div{background:var(--app);width:100%;max-height:82%;overflow-y:auto;border-radius:20px 20px 0 0;padding:14px}
+.gh{font-size:12px;font-weight:800;color:var(--mut);margin:10px 2px 6px}.lt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.lt button{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center}.lt b{display:block;font-size:20px;color:var(--red)}.lt small{font-size:10.5px;color:var(--mut)}.lt .on{border:2px solid var(--g)}
+.opt{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.opt button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 12px;font-weight:700;font-size:13px}.opt .on{background:var(--g);color:#fff;border-color:var(--g)}
+.fld{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13.5px}.fld small{display:block;font-size:10.5px;font-weight:800;color:var(--mut);margin-bottom:2px}.fld.f{border-color:#9cd3b0;background:#f6fbf8}
+.lib{display:flex;align-items:center;gap:8px;background:#eef3f8;color:#3d5a80;border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:700;margin-bottom:10px}
+.toast{position:absolute;left:14px;right:14px;top:70px;pointer-events:none;background:#20322e;color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;z-index:7}
+.day{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px}.day .d{width:74px;flex:none;font-weight:800;color:var(--g);font-size:12.5px}.day.h{background:var(--sand)}.day small{display:block;color:var(--mut);font-size:11.5px}
+.crow{display:grid;grid-template-columns:1fr repeat(3,44px);gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin-bottom:5px;font-size:14px}.mk{height:32px;border-radius:8px;font-weight:900;display:flex;align-items:center;justify-content:center}.m0{background:var(--g2);color:var(--g)}.m1{background:#fbeed8;color:var(--amb)}.m2{background:#fbe3df;color:var(--red)}
+@media(max-width:760px){.guide{display:none}.wrap{padding:0}.phone{width:100%;height:100vh;max-height:none;border:0;border-radius:0}}
+</style></head><body>
+<div class="wrap">
+ <div class="guide"><h1>Library lessons: teacher's side</h1>
+  <p>Each <b>Activity is a ready lesson plan</b>, written in the same six parts as the teacher portal's plan form.</p>
+  <ol><li>Open <b>Reading Book</b>. The picker shows one group at a time: <b>Group 2 · E e ▾</b>.</li>
+  <li>Tap <b>Activities</b>: two lesson plans for E (Learn, Find and Read).</li>
+  <li><b>View lesson plan</b>: the six parts, the steps with minutes, and the resources (story, rhyme, video, flashcards).</li>
+  <li><b>▶ Teach this lesson</b>: step by step with a timer; the last step is the letter check, then add evidence.</li>
+  <li><b>📅 Use in my plan</b>: pick the day and period; the portal's plan form fills itself and stays editable. Submit, then see it on Home.</li>
+  <li><b>Plan whole Group 2</b>: every lesson of the group placed on school days, skipping holidays.</li>
+  <li><b>Group check</b> tab: the quiz for the group, child by child.</li></ol>
+  <p style="font-size:13px;margin-top:10px">Prototype with sample content. Nothing is saved.</p></div>
+ <div class="phone" id="app"></div>
+</div>
+<script>
+const G=[{n:1,L:['S','A','T','I','P','N']},{n:2,L:['C','K','E','H','R','M','D']},{n:3,L:['G','O','U','L','F','B']}];
+const W={E:{action:'Elbows in, elbows out',words:['egg','elbow','elephant','hen','bed','net'],blends:['eb','ed','bed','hen']},
+ M:{action:'Rub your tummy: mmm',words:['mat','mug','map','mop'],blends:['ma','am','mat','map']}};
+const S={view:'shelf',shelf:'Digital Books',cur:'E',tab:'Activities',open:null,teach:null,step:0,sec:0,run:false,planFor:null,plans:[],sheet:false,toast:'',done:{}};
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function lessons(L){const w=W[L]||{action:'Action from the book',words:['word','word','word','word'],blends:['—']};const lo=L.toLowerCase();return [
+ {id:L+'-learn',title:`Learn ${L} ${lo} + Big ${L}`,mins:35,pages:`Reading Book p.12 · Writing Book p.12`,check:'Sound',
+  plan:{objective:`Children say the sound /${lo}/, do its action, and name pictures that start with /${lo}/.`,
+   materials:`Reading Book p.12, ${L} puppet, flashcards (${w.words.slice(0,4).join(', ')}), rhyme video, Writing Book p.12, crayons.`,
+   teacher:`Tell the ${L} story with the puppet. Show the action (${w.action}) and say /${lo}/. Point to each picture word; stretch the first sound.`,
+   student:`Do the action and say /${lo}/. Say each picture word after the teacher. Sing the rhyme with actions.`,
+   practice:`Trace big ${L} in the air, on a partner's back, then in the Writing Book.`,
+   review:`Letter check: each child does the action and says /${lo}/. Next class: Find and Read ${L}.`},
+  steps:[['Revision',5,'Flashcards of earlier sounds: children say the sound and do the action.'],['Story with puppet',6,`The ${L} story; children copy the action.`],['Song & action',5,'Rhyme video; sing with actions.'],['Picture words',6,`${w.words.slice(0,4).join(', ')}: say, stretch the first sound.`],['Writing',8,`Big ${L} in the air, then Writing Book p.12.`],['Letter check',5,'Mark only children not secure.']],
+  res:[['📖','Story','s'],['🎵','Rhyme','s'],['▶','Action video',''],['🃏','Flashcards',''],['🧸','Puppet','']]},
+ {id:L+'-find',title:`Find and Read ${L} ${lo} + Small ${lo}`,mins:35,pages:`Reading Book p.13 · Writing Book p.13`,check:'Read, Write',
+  plan:{objective:`Children find ${L} and ${lo} among other letters and read simple blends with /${lo}/.`,
+   materials:`Reading Book p.13, letter cards, blend cards (${w.blends.join(', ')}), Writing Book p.13.`,
+   teacher:`Model finding ${L} and ${lo} in the grid. Blend sounds slowly: ${w.blends.slice(0,2).join(', ')}.`,
+   student:`Circle every ${L} and ${lo}. Read the blends with a partner.`,
+   practice:`Write small ${lo} on the four lines; read two blends aloud.`,
+   review:`Letter check: each child reads "${w.blends.at(-1)}" and writes ${lo}. After the last letter of the group: Group check.`},
+  steps:[['Revision',5,`Action and sound of ${L}.`],['Find it',8,`Find ${L} and ${lo} in the grid on p.13.`],['Read the blends',8,w.blends.join(' · ')],['Writing',9,`Small ${lo} on the four lines.`],['Letter check',5,'Read and Write: mark only children not secure.']],
+  res:[['▶','Action video',''],['🃏','Blend cards',''],['🎲','Game: Fast finger','']]}];}
+function head(t,s,back){return `<div class="top">${back?`<button class="back" onclick="go('${back}')">‹</button>`:''}<div><h2>${esc(t)}</h2><small>${esc(s)}</small></div></div>`;}
+function nav(on){return `<div class="nav">${[['home','⌂','Home'],['plan','☰','Plan'],['ev','📷','Evidence'],['fb','💬','Feedback'],['lib','📚','Library']].map(([k,i,l])=>`<button class="${on===k?'on':''}" onclick="tabNav('${k}')"><i>${i}</i>${l}</button>`).join('')}</div>`;}
+function go(v){S.view=v;S.open=null;render();}
+function tabNav(k){if(k==='lib')go('shelf');else if(k==='plan')go('plan');else if(k==='home')go('home');else{S.toast='This prototype shows the Library, Plan and Home tabs.';render();}}
+function say(t){S.toast=t;render();setTimeout(()=>{S.toast='';render();},2600);}
+function render(){
+ let h='';
+ if(S.view==='shelf')h=head('Library','LKG A · Sunrise Public School')+`<div class="scr"><button class="sel"><span>Grade: LKG</span><span>▾</span></button><div class="chips">${['Digital Books','Additional Material','E-Books'].map(s=>`<button class="chip ${S.shelf===s?'on':''}" onclick="S.shelf='${s}';render()">${s}</button>`).join('')}</div>
+  ${S.shelf==='Digital Books'?`<div class="covers"><button class="cover" onclick="go('book')"><div class="cv g1"><b>Aa</b><span>Reading Book</span></div><div class="m"><b>Reading Book</b><small>LKG · 5 groups</small><div class="prog"><i style="width:30%"></i></div><small>LKG A: Group 2 · E</small></div></button><button class="cover" onclick="go('book')"><div class="cv g2"><b>✎</b><span>Writing Book</span></div><div class="m"><b>Writing Book</b><small>LKG · big and small letters</small><div class="prog"><i style="width:30%"></i></div><small>LKG A: Group 2 · E</small></div></button></div>`:`<div class="card"><h3>${S.shelf}</h3><p class="note">Published items for LKG appear here.</p></div>`}</div>`+nav('lib');
+ if(S.view==='book'){const L=S.cur,lo=L.toLowerCase(),ls=lessons(L);let body='';
+  if(S.tab==='Contents')body=[['Learn',`${L} ${lo}`,'Reading Book p.12 · sound, action, picture words',L,''],['Find and Read',`${L} ${lo}`,'Reading Book p.13 · find it, read the blends',lo,''],['Big',L,'Writing Book p.12',`✎${L}`,'w'],['Small',lo,'Writing Book p.13',`✎${lo}`,'w']].map(([a,b,c,t,w])=>`<div class="item"><span class="thumb ${w}">${t}</span><span><b>${a} · ${b}</b><small>${c}</small></span></div>`).join('');
+  if(S.tab==='Videos')body=[['Action video',`${(W[L]||{}).action||''} · 0:40`],['Rhyme sing-along','0:45'],[`How to write ${L} ${lo}`,'0:30']].map(([a,b])=>`<div class="item"><span class="thumb">▶</span><span><b>${a}</b><small>${esc(b)}</small></span></div>`).join('');
+  if(S.tab==='Activities')body=`<p class="note" style="margin-top:0">Each activity is a ready lesson plan for one class. Teach it from here, or put it in your plan.</p>`+ls.map(lp=>lpCard(lp)).join('')+`<button class="btn o" onclick="go('group')">📅 Plan whole Group 2 (14 classes + group check)</button>`;
+  if(S.tab==='Group check')body=`<div class="card"><h3>Group 2 check</h3><p class="note">After the last letter of the group. Each child: sound, read one blend, write the letter. Children not secure in a letter check come first.</p><div class="lt">${G[1].L.map(x=>`<button><b>${x} ${x.toLowerCase()}</b><small>${x==='E'?'today':''}</small></button>`).join('')}</div><button class="btn" onclick="S.open='gc';render()">📝 Record child by child</button><button class="btn o">🔁 Re-check (2 children)</button></div>`;
+  h=head('Reading Book','LKG · Group 2','shelf')+`<div class="scr"><button class="picker" onclick="S.sheet=true;render()"><span><b>${L} ${lo}</b>Group 2 · ${esc((W[L]||{}).action||'')}</span><span>▾</span></button><div class="tabs">${['Contents','Videos','Activities','Group check'].map(t=>`<button class="tab ${S.tab===t?'on':''}" onclick="S.tab='${t}';render()">${t}</button>`).join('')}</div>${body}</div>`+nav('lib');
+  if(S.sheet)h+=`<div class="sheet" onclick="if(event.target===this){S.sheet=false;render()}"><div>${G.map(g=>`<div class="gh">Group ${g.n}</div><div class="lt">${g.L.map(x=>`<button class="${x===S.cur?'on':''}" onclick="S.cur='${x}';S.sheet=false;render()"><b>${x} ${x.toLowerCase()}</b><small>${g.n===1?'✓ taught':x==='E'?'now':''}</small></button>`).join('')}</div>`).join('')}</div></div>`;
+  if(S.open==='gc')h+=`<div class="sheet" onclick="if(event.target===this){S.open=null;render()}"><div><h3 style="margin:0 0 6px">Group 2 check · LKG A</h3><p class="note">Everyone starts Secure. Tap a mark to change it.</p><div class="crow" style="font-size:11px;font-weight:800;color:var(--mut);background:none;border:0"><span></span><span style="text-align:center">Sound</span><span style="text-align:center">Read</span><span style="text-align:center">Write</span></div>${['Aarav','Diya','Kabir','Meera','Ishan'].map((n,i)=>`<div class="crow"><b>${n}</b>${[0,1,2].map(k=>`<span class="mk m${i===1&&k===1?1:i===2&&k===2?2:0}">${i===1&&k===1?'~':i===2&&k===2?'✗':'✓'}</span>`).join('')}</div>`).join('')}<button class="btn" onclick="S.open=null;say('Group 2 check saved.')">Save</button></div></div>`;
+ }
+ if(S.view==='lp'){const lp=lessons(S.cur).find(x=>x.id===S.open);const P=lp.plan;
+  h=head(lp.title,`Lesson plan · ${lp.mins} min`,'book')+`<div class="scr"><div class="lib">📚 Reading Book · Group 2 · ${S.cur} · v2</div><div class="card"><div class="meta"><span class="tag">${lp.mins} min</span><span class="tag b">${lp.pages}</span><span class="tag a">Check: ${lp.check}</span></div>
+  ${[['Why: learning objective',P.objective],['Teaching-learning materials',P.materials],['Teacher activity: how',P.teacher],['Student activity',P.student],['Practice & apply',P.practice],['Review / next step',P.review]].map(([a,b])=>`<div class="sec"><h4>${a}</h4><p>${esc(b)}</p></div>`).join('')}</div>
+  <div class="card"><h3>Steps in class</h3>${lp.steps.map((s,i)=>`<div class="step"><span class="n">${i+1}</span><div><b>${s[0]}</b><small>${esc(s[2])}</small></div><em>${s[1]} min</em></div>`).join('')}</div>
+  <div class="card"><h3>Resources</h3><p class="note" style="margin:2px 0">Teacher only · hidden on the projector</p>${lp.res.map(r=>`<span class="res ${r[2]}">${r[0]} ${r[1]}</span>`).join('')}</div>
+  <button class="btn d" onclick="startTeach('${lp.id}')">▶ Teach this lesson</button><button class="btn" onclick="usePlan('${lp.id}')">📅 Use in my plan</button></div>`+nav('lib');}
+ if(S.view==='use'){const lp=lessons(S.cur).find(x=>x.id===S.planFor.id),P=lp.plan;
+  h=head('Plan · Daily plan','LKG A · fills from the Library',S.planFor.from)+`<div class="scr"><div class="lib">📚 From Library · Reading Book · Group 2 · ${S.cur} · v2 · ${esc(lp.title)}</div>
+  <div class="card"><b style="font-size:13px">Day</b><div class="opt">${['Tomorrow · Thu 3 Dec','Fri 4 Dec','Pick date'].map((d,i)=>`<button class="${S.planFor.day===i?'on':''}" onclick="S.planFor.day=${i};render()">${d}</button>`).join('')}</div><b style="font-size:13px">Period</b><div class="opt">${['1','2','3','4','5','6','7','Extra'].map(p=>`<button class="${String(S.planFor.p)===p?'on':''}" onclick="S.planFor.p='${p}';render()">${p}</button>`).join('')}</div><div class="opt"><button class="on">LKG A</button><button class="on">Phonics / Literacy</button><button class="on">Regular</button></div></div>
+  <div class="fld f"><small>Lesson number and topic</small>LP ${S.cur} · ${esc(lp.title)}</div>
+  ${[['Why: learning objective',P.objective],['Teaching-learning materials / resources',P.materials],['Teacher activity: how',P.teacher],['Student activity',P.student],['Practice & apply',P.practice],['Review / next step',P.review]].map(([a,b])=>`<div class="fld f"><small>${a}</small>${esc(b)}</div>`).join('')}
+  <p class="note">Filled from the Library. Every field stays editable; change anything for your class.</p><button class="btn" onclick="submitPlan()">Submit lesson plan</button></div>`+nav('plan');}
+ if(S.view==='group'){const days=['Thu 3 Dec','Fri 4 Dec','Sat 5 Dec','Mon 7 Dec','Tue 8 Dec','Wed 9 Dec','Thu 10 Dec','Fri 11 Dec','Sat 12 Dec','Mon 14 Dec','Tue 15 Dec','Wed 16 Dec','Thu 17 Dec','Fri 18 Dec','Sat 19 Dec','Mon 21 Dec'];let d=0;const rows=[];
+  G[1].L.forEach(L=>lessons(L).forEach(lp=>{if(days[d]==='Fri 11 Dec'){rows.push(`<div class="day h"><span class="d">Fri 11 Dec</span><span>Holiday (from your day status) · skipped</span></div>`);d++;}rows.push(`<div class="day"><span class="d">${days[d++]}</span><span>${esc(lp.title)}<small>Period 2 · ${lp.mins} min</small></span></div>`);}));
+  rows.push(`<div class="day"><span class="d">${days[d]||'Tue 22 Dec'}</span><span>Group 2 check<small>All letters of the group</small></span></div>`);
+  h=head('Plan Group 2','LKG A · Phonics / Literacy · Period 2','book')+`<div class="scr"><p class="note" style="margin-top:0">One class per school day from tomorrow, in Period 2. Days marked holiday or exam are skipped. Change any day before saving.</p>${rows.join('')}<button class="btn" onclick="S.plans.push({title:'Group 2 · 14 classes + group check',day:'Thu 3 – Tue 22 Dec',from:'Group plan'});go('home');say('15 lessons added to your plan.')">Save as plans</button></div>`+nav('plan');}
+ if(S.view==='home'||S.view==='plan')h=head(S.view==='home'?'Good morning, Asha':'Plan','LKG A · Sunrise Public School')+`<div class="scr">${S.view==='home'?`<div class="card"><b>Recent lessons</b><p class="note">Tomorrow · This week · This month</p></div>`:`<div class="card"><b>Your plans</b><p class="note">Make a weekly or daily plan here, or start from the Library.</p><button class="btn o" onclick="go('book')">📚 Plan from the Library</button></div>`}
+  ${S.plans.length?S.plans.map(p=>`<div class="item"><span class="thumb">${S.cur}</span><span><b>${esc(p.title)}</b><small>${esc(p.day)} · <span class="tag">From Library</span></small></span><span class="ok">Read plan ›</span></div>`).join(''):'<p class="note">No plans yet. Try "Use in my plan" in the Library.</p>'}</div>`+nav(S.view);
+ if(S.teach){const lp=lessons(S.cur).find(x=>x.id===S.teach),st=lp.steps[S.step],last=S.step===lp.steps.length-1,left=Math.max(0,st[1]*60-S.sec);
+  h+=`<div class="ovl"><div class="top"><button class="back" onclick="S.teach=null;S.run=false;render()">✕</button><div><h2>${esc(lp.title)}</h2><small>Step ${S.step+1} of ${lp.steps.length}</small></div></div><div class="dots">${lp.steps.map((_,i)=>`<span class="${i===S.step?'on':i<S.step?'dn':''}">${i+1}</span>`).join('')}</div>
+  <div class="tcard"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">${st[0]}</b><span class="tag a">${st[1]} min</span></div><p>${esc(st[2])}</p>
+  ${last?`<div class="note">Mark only children not secure in ${lp.check}.</div>${['Aarav','Diya','Kabir'].map((n,i)=>`<div class="crow" style="grid-template-columns:1fr 44px"><b>${n}</b><span class="mk m${i===1?1:0}">${i===1?'~':'✓'}</span></div>`).join('')}`:`<div class="timer"><span>${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}</span><button onclick="S.run=!S.run;tick();render()">${S.run?'Pause':'Start'}</button><button onclick="say('Showing this step on the class screen (no teacher notes).')">📺 Screen</button></div>`}</div>
+  <div class="tnav"><button ${S.step?'':'disabled'} onclick="S.step--;S.sec=0;render()">← Back</button>${last?`<button class="p" onclick="S.done['${lp.id}']=1;S.teach=null;S.run=false;say('Lesson done · letter check saved. Add evidence now?')">Finish lesson</button>`:`<button class="p" onclick="S.step++;S.sec=0;render()">Next step →</button>`}</div></div>`;}
+ if(S.toast)h+=`<div class="toast">${esc(S.toast)}</div>`;
+ app.innerHTML=h;}
+function lpCard(lp){const used=S.plans.some(p=>p.id===lp.id),done=S.done[lp.id];return `<div class="card lp"><h3>${esc(lp.title)}</h3><div class="meta"><span class="tag">Lesson plan · ${lp.mins} min</span><span class="tag b">${lp.steps.length} steps</span><span class="tag a">Check: ${lp.check}</span></div><div class="why"><b>Why:</b> ${esc(lp.plan.objective)}</div>${lp.res.map(r=>`<span class="res ${r[2]}">${r[0]} ${r[1]}</span>`).join('')}
+ <div class="two"><button class="btn o" onclick="S.view='lp';S.open='${lp.id}';render()">📄 View lesson plan</button><button class="btn d" onclick="startTeach('${lp.id}')">▶ Teach this lesson</button></div>
+ <button class="btn ${used?'done':''}" onclick="usePlan('${lp.id}','book')">${used?'✓ In your plan · Thu 3 Dec, Period 2':'📅 Use in my plan'}</button>${done?'<p class="note">✓ Taught today · letter check saved</p>':''}</div>`;}
+function startTeach(id){S.teach=id;S.step=0;S.sec=0;S.run=false;render();}
+let timer=null;function tick(){clearInterval(timer);if(S.run)timer=setInterval(()=>{if(!S.teach||!S.run){clearInterval(timer);return;}S.sec++;render();},1000);}
+function usePlan(id,from){S.planFor={id,day:0,p:2,from:from||'book'};S.view='use';render();}
+function submitPlan(){const lp=lessons(S.cur).find(x=>x.id===S.planFor.id);S.plans=S.plans.filter(p=>p.id!==lp.id);S.plans.push({id:lp.id,title:lp.title,day:['Thu 3 Dec','Fri 4 Dec','Picked date'][S.planFor.day]+' · Period '+S.planFor.p});S.view='home';say('Lesson plan saved. It is on Home and in Lesson reviews like any other plan.');}
+render();
+</script></body></html>

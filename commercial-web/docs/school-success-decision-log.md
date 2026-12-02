@@ -96,3 +96,13 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - **Pre-primary: resources in the teacher strip. Primary: resources inside the book page.**
   - **Focus first on pre-primary development.** No code yet; next is an architecture note and a migration proposal for approval.
 - Account switch: work continues from another Claude account; the repo (CLAUDE.md, handover, this log, prototypes) is the shared memory. At the end of each session, update the handover and this log and push.
+
+## 2 December: Library teacher flow and lessons (PR 74 docs)
+- Docs, decision log and `AGENTS.md` merged to `commercial-staging` (PR 74), so Claude (either account) and ChatGPT Codex share the same rules and docs. Codex started the pre-primary Library proposal; Vercel preview builds on its PR are fine (previews never change the live site).
+- **Teacher flow: keep the first Library prototype as it is** (https://claude.ai/artifact/RGDBXA3LsyRhcdbHkd6bFk): book cover → picker for one group at a time ("Group 2 · E e ▾") → tabs Contents · Videos · Activities · Group check. Page content (sound/video/doodle icons, find-it, blends, tracing, teacher strip, projector, QR/student edition, flashcards), videos, letter checks, group check, re-check, class progress and Student 360° stay unchanged. v2's data model and admin (chapters/topics/sections/blocks, on/off, tags, Excel upload, editor, versions) sit underneath.
+- **Activities are ready lesson plans**, one per class, in the portal's six plan fields (Why – learning objective; Teaching-learning materials; Teacher activity; Student activity; Practice & apply; Review / next step), plus timed steps and resources:
+  - **Teach this lesson**: step by step with a timer; the last step is the letter check; then evidence.
+  - **Use in my plan**: fills the existing Daily plan for a chosen day and period, all fields editable, tagged "From Library · book · group · topic · version".
+  - **Plan whole group**: one class per school day, skipping holidays and exams from day status.
+- Prototype saved: `docs/prototypes/library-lessons.html` (sample content; Contents and Videos tabs are simplified there, the real ones are in the first prototype).
+- Open: whether an edited Library plan keeps its "From Library" tag (suggested: yes, marked "edited").

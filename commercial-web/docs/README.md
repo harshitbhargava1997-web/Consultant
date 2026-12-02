@@ -8,7 +8,7 @@ For anyone picking up this project: a person, a Claude session on any account or
 3. `school-success-architecture.md`: how School Success is built (code layout, roles, data, media, deploy).
 4. `school-success-features.md`: every School Success feature, where its code is, and its detailed note.
 5. `school-success-decision-log.md`: the owner's decisions in date order, with the reasons.
-6. `prototypes/`: clickable HTML prototypes agreed with the owner (open in a browser).
+6. `prototypes/`: clickable HTML prototypes agreed with the owner (open in a browser). For the Library: `library-lessons.html` is the current teacher direction (Activities as lesson plans); `library-v2.html` shows the admin and data model.
 
 ## Keeping these files true
 At the end of every working session, on either Claude account:
