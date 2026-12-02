@@ -1,6 +1,6 @@
 # Docs: start here
 
-For anyone (or any Claude session, on any account or machine) picking up this project.
+For anyone picking up this project: a person, a Claude session on any account or machine, or ChatGPT Codex. Codex reads `AGENTS.md` (repo root and `commercial-web/`), which points here.
 
 ## Read in this order
 1. `../CLAUDE.md`: what this app is, the two programmes, the safety rules. Always first.
