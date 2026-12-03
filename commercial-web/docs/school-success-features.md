@@ -38,5 +38,5 @@ Short paths: `ui/…` = `app/school-success/ui/…`, `api/…` = `app/api/school
 | Principal home and reviews | This week, day and weekly reviews, feedback, download lesson PDF; their school only | `ui/leader-app.jsx`, `lib/leader-home.js`, `ui/leader-lesson-pdf.jsx` | `school-success-school-leaders.md` |
 
 ## Not built yet (agreed direction)
-- **Library v2, pre-primary first:** Book → Chapter → optional Topic → Sections → blocks with on/off, teacher strip for pre-primary (inside the page for primary), curriculum tags, Excel upload + editor, versions. Needs a migration proposal approved first. See `school-success-architecture.md` §8 and `prototypes/library-v2.html`.
+- **Library v2, pre-primary first:** Book → Chapter → optional Topic → Sections → blocks with on/off, teacher strip for pre-primary (inside the page for primary), curriculum tags, Excel upload + editor, versions. Activities as ready lesson plans (Teach this lesson, Use in my plan, Plan whole group). Proposal awaiting approval: `school-success-library-v2.md`; prototypes `prototypes/library-lessons.html` and `prototypes/library-v2.html`.
 - **Discussed and parked:** AI lesson-plan drafts and AI review drafting; holistic progress card; Student 360° for principals; Student 360° PDF.
