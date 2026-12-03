@@ -1,4 +1,4 @@
-# School Success: handover for a new Claude session (2 December 2026)
+# School Success: handover for a new Claude session (3 December 2026)
 
 Read `commercial-web/CLAUDE.md` first (two programmes, safety rules). This file is the working context that previously lived only in chat. Start from `docs/README.md` (reading order). Architecture: `school-success-architecture.md`. Features and where their code is: `school-success-features.md`. The full decision history, date by date, is in `school-success-decision-log.md`.
 
@@ -32,4 +32,4 @@ Recorded sentence by sentence so voice and screen stay in sync: one Sarvam TTS c
 - Open questions to confirm with the owner: optional Topic level enough?; first activity types; quizzes teacher-led only?; load NCF/NCERT code list?; approve migration proposal; Hindi versions of text; "Continue" follows today's lesson plan, then where the class stopped.
 
 ## Suggested next step
-The Library v2 architecture note and migration proposal are written: `docs/school-success-library-v2.md` with `migrations/proposals/library-v2.sql` and `library-v2-rollback.sql` (docs-only PR, not merged; SQL tested only on an empty local PostgreSQL, never on Supabase). Next: the owner answers §12 of the proposal. If approved, build **PR 1** first: lesson cards, Teach this lesson, Use in my plan and Plan whole group on today's pilot books, with no schema change. The schema, the pilot data copy and the first school switch are separate approvals.
+The Library v2 architecture note and migration proposal are written: `docs/school-success-library-v2.md` with `migrations/proposals/library-v2.sql` and `library-v2-rollback.sql` (docs-only PR, not merged; SQL tested only on an empty local PostgreSQL, never on Supabase). On 3 December the owner approved the design with simpler teacher screens (`prototypes/library-lessons-simple.html`) and PR 1. Next: build **PR 1**: lesson cards, Teach this lesson, Use in my plan and Plan whole group on today's pilot books, with no schema change. The schema, the pilot data copy and the first school switch are separate approvals.

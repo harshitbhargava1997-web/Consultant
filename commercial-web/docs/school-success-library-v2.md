@@ -1,8 +1,8 @@
 # School Success Library v2 (pre-primary first): architecture note and migration proposal
 
-**Status: proposal for the owner's approval, 2 December 2026. Documentation and SQL proposals only.** Nothing here has been run against any database, and no app code has changed. Building it, the schema, the pilot data move, each release and any rollback each need the owner's approval separately.
+**Status: design approved by the owner on 3 December 2026 (simpler teacher screens, §2 and §4; answers in §12). The schema, the pilot data copy and each release still need separate approval. Documentation and SQL proposals only.** Nothing here has been run against any database, and no app code has changed. Building it, the schema, the pilot data move, each release and any rollback each need the owner's approval separately.
 
-Read first: [`../CLAUDE.md`](../CLAUDE.md) (two programmes, safety rules) · [Library pilot (live)](school-success-library-pilot.md) · [Teacher direction: `prototypes/library-lessons.html`](prototypes/library-lessons.html) · [Admin and data model: `prototypes/library-v2.html`](prototypes/library-v2.html) · [Decision log, 1–2 December](school-success-decision-log.md).
+Read first: [`../CLAUDE.md`](../CLAUDE.md) (two programmes, safety rules) · [Library pilot (live)](school-success-library-pilot.md) · [Teacher direction: `prototypes/library-lessons-simple.html`](prototypes/library-lessons-simple.html) (approved simpler screens; earlier version `prototypes/library-lessons.html`) · [Admin and data model: `prototypes/library-v2.html`](prototypes/library-v2.html) · [Decision log, 1–2 December](school-success-decision-log.md).
 
 Sources: this note keeps the storage and safety design of the Codex draft (PR 75, closed without merging when the owner moved this work to Claude Code), and makes the five changes asked for in the Claude review on that PR: Activities are lesson plans; Use in my plan and Plan whole group; the first prototype's teacher navigation; Story and Rhyme stay available on the projector; rebased on the 2 December docs.
 
@@ -44,7 +44,9 @@ A tab, button or icon with nothing behind it is not shown. A teacher never sees 
 
 Pages, page icons (sound, video, doodle), find-it, blends, tracing and four lines, the teacher strip, the projector, flashcards full screen, letter checks, group check, re-check, Class progress and Student 360° behave as in the live pilot and the first prototype (https://claude.ai/artifact/RGDBXA3LsyRhcdbHkd6bFk).
 
-**Continue** (proposal, to confirm): opens today's Library lesson if the teacher's plan for today came from the Library; otherwise the next lesson after the class's last finished one.
+**Simpler teacher screens (owner decision, 3 December 2026; prototype `prototypes/library-lessons-simple.html`):**
+- A dark **Continue** bar above the tabs: "Next for LKG A · Period 2 · Learn E e + Big E ▶ Continue". It opens today's Library lesson if the teacher's plan for today came from the Library; otherwise the next lesson after the one the class last finished.
+- All four tabs fit on a phone (no "Group che…" cut-off).
 
 ---
 
@@ -104,7 +106,7 @@ A **lesson** is one class. It belongs to a chapter or topic and has:
 | **Pages** | e.g. Reading Book p.12 · Writing Book p.12 | A lesson can point to sections in a companion book (Reading + Writing) |
 | **Check** | Letter check (Sound / Read / Write) or section/group check | The last step of Teach this lesson |
 
-Lesson card in **Activities**: title, minutes, pages, "Check: Sound", and status ("✓ done 30 Nov · 2 not secure", as today).
+Lesson card in **Activities** (simpler, approved 3 December): title, "35 min · 6 steps · Check: Sound", **Plan ›** (tap the card to read the plan), and two big buttons **▶ Teach** and **📅 Add to plan**; status underneath ("✓ Taught · letter check saved"). Resource chips (story, rhyme, puppet…) are shown inside the plan and the Teach steps, not on the card, so two lessons fit on one screen.
 
 ### View lesson plan
 The six fields, the steps, the resources (teacher only), then **Teach this lesson** and **Use in my plan**.
@@ -112,15 +114,15 @@ The six fields, the steps, the resources (teacher only), then **Teach this lesso
 ### ▶ Teach this lesson
 Step by step with step dots and a timer; **Show on class screen** shows only class-safe content; the last step is the letter check; **Finish lesson** saves the check, then offers 📷 Add evidence now. This is today's Teach mode, with the steps read from the lesson instead of being generated in code.
 
-### 📅 Use in my plan
+### 📅 Use in my plan (button: "Add to plan")
 1. The teacher picks **day** (Tomorrow, next school days, pick date) and **period** (1–7 or Extra). Class (their class for this book), subject (**Phonics / Literacy** for Phonics books; set per book otherwise) and **Regular** are filled in.
-2. The app opens the **existing Daily plan form** with one period filled: *Lesson number and topic* = "LP E · Learn E e + Big E", and the six fields from the lesson. **Every field stays editable.** A blue line shows "📚 From Library · Reading Book · Group 2 · E · v2".
+2. The app fills one period of the Daily plan: *Lesson number and topic* = "LP E · Learn E e + Big E", and the six fields from the lesson, shown folded as **"✅ Plan filled: 6 of 6 parts · Edit"** so Submit is visible without scrolling. **Every field stays editable** (Edit opens them). A blue line shows "📚 From Library · Reading Book · Group 2 · E · v2".
 3. The teacher saves through the **existing save path**. The saved plan is an ordinary lesson record with the same six headings in the plan text, so Lesson reviews, Teacher 360° / School 360° (counted by planned day), Read plan in class and lesson PDFs **need no change**.
 4. **Where the Library reference is stored.** Not in the plan text (that would change how reviews and PDFs read it) and not in a new `teacher_records` column (no change to that table). After the plan saves, the app adds one **append-only row in `success_entries`**, the same pattern as day status:
    - `kind` = `library-plan-link`, `id` = `library-plan-link-<submissionId>-<period block id>`; insert-if-absent (retries make one row).
    - payload: `{teacher, bookId, version, chapterKey, topicKey, lessonKey, filledDigest}`, where `filledDigest` = SHA-256 of the six fields as filled.
    - The server checks the teacher's session and that the submission belongs to that teacher and school before writing. No children's details. Audited as `library-plan-linked`.
-5. **"From Library · edited"** (recommended answer to the open question): when the saved plan's six fields no longer match `filledDigest`, the tag reads *edited*. Shown on the teacher's Recent lessons and on the reviewer's lesson screen; PDFs unchanged in the first release.
+5. **"From Library · edited"** (owner decision, 3 December): when the saved plan's six fields no longer match `filledDigest`, the tag reads *edited*. Shown on the teacher's Recent lessons and on the reviewer's lesson screen; PDFs unchanged in the first release.
 
 ### 📅 Plan whole group
 - From a chosen start day and period, one lesson per **school day** (Monday–Saturday) in book order, then the group check.
@@ -256,14 +258,18 @@ PR 1 gives teachers the agreed lesson flow on the live pilot books without waiti
 
 ---
 
-## 12. Owner decisions needed
+## 12. Owner decisions
 
-1. **Approve this design** (teacher flow §2, lessons §4, model §3, admin §6) and **PR 1** (lessons on today's pilot, no database change).
-2. **Edited Library plans:** keep the "From Library" tag, marked *edited* (recommended)?
-3. **Lesson text for the pilot books:** the six fields for each letter's two lessons will be drafted from the book data for your review. Who approves the wording? Hindi versions now or later?
-4. **Plan whole group:** Monday–Saturday school days, skip day-status holidays/exams, include the group check as the last day. Agree?
-5. **Continue:** today's Library lesson first, then the next after where the class stopped. Agree?
-6. One optional Topic level and the three templates: enough?
-7. First activity types (Match, Choose, Fill in, Tap to find): which first? Quizzes teacher-led only for now?
-8. Curriculum list: which NCF and NCERT editions to load; SDG now or later?
-9. **Separately, when ready:** the schema (§9), the pilot data copy, the first school for the switch. Merge, deployment and any destructive rollback stay separate decisions.
+**Answered on 3 December 2026:**
+- **Design and PR 1: approved, with the simpler teacher screens** (Continue bar, short lesson cards with Teach / Add to plan, all tabs visible, plan shown as "6 of 6 parts · Edit").
+- **Edited Library plans:** keep the tag, shown as "From Library · edited".
+- **Plan whole group:** Monday–Saturday school days, skipping days marked absent, exam, holiday or vacation in day status; the group check on the last day; every day changeable before saving.
+- **Continue:** today's Library lesson first, otherwise the next lesson after where the class stopped.
+
+**Still open:**
+
+1. **Lesson text for the pilot books:** the six fields for each letter's two lessons will be drafted from the book data for your review. Who approves the wording? Hindi versions now or later?
+2. One optional Topic level and the three templates: enough?
+3. First activity types (Match, Choose, Fill in, Tap to find): which first? Quizzes teacher-led only for now?
+4. Curriculum list: which NCF and NCERT editions to load; SDG now or later?
+5. **Separately, when ready:** the schema (§9), the pilot data copy, the first school for the switch. Merge, deployment and any destructive rollback stay separate decisions.
