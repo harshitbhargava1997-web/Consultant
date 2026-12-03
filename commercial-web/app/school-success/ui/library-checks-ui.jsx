@@ -12,27 +12,29 @@ const MK=['✓','~','✗'];
 export const day=v=>{const t=Date.parse(v);return Number.isFinite(t)?new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'}):'';};
 const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const keyFor=id=>'school-success:library-class:'+id;
-export function useChecks(book){
- const ok=Boolean(book&&!book.draft&&book.kind==='reading');
+// preview (Super Admin / consultant preview of a book): no school, so no class list is loaded and nothing is saved.
+export function useChecks(book,{preview=false}={}){
+ const ok=Boolean(book&&!book.draft&&book.kind==='reading'),load=ok&&!preview;
  const [classes,setClasses]=useState(null),[cls,setCls]=useState(''),[data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const url=q=>'/api/school-success/library-checks?book='+encodeURIComponent(book?.id||'')+q;
- useEffect(()=>{setClasses(null);setCls('');if(!ok)return;let live=true;successFetch(url('&classes=1')).then(async r=>{const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Classes could not be loaded');if(!live)return;
+ useEffect(()=>{setClasses(null);setCls('');if(!load)return;let live=true;successFetch(url('&classes=1')).then(async r=>{const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Classes could not be loaded');if(!live)return;
   setClasses(v.classes);let saved='';try{saved=localStorage.getItem(keyFor(book.id))||'';}catch{}setCls(v.classes.includes(saved)?saved:v.classes.length===1?v.classes[0]:'');}).catch(e=>live&&setError(e.message));return()=>{live=false;};
- },[book?.id,ok]);// eslint-disable-line react-hooks/exhaustive-deps
- useEffect(()=>{setData(null);if(!cls||!ok)return;try{localStorage.setItem(keyFor(book.id),cls);}catch{}let live=true;
+ },[book?.id,load]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{setData(null);if(!cls||!load)return;try{localStorage.setItem(keyFor(book.id),cls);}catch{}let live=true;
   successFetch(url('&cls='+encodeURIComponent(cls))).then(async r=>{const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Children could not be loaded');if(live)setData(v);}).catch(e=>live&&setError(e.message));return()=>{live=false;};
- },[cls,book?.id,ok]);// eslint-disable-line react-hooks/exhaustive-deps
+ },[cls,book?.id,load]);// eslint-disable-line react-hooks/exhaustive-deps
  const save=useCallback(async body=>{setBusy(true);setError('');try{const r=await successFetch('/api/school-success/library-checks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({book:book?.id,cls,...body})}),v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Not saved. Try again.');setData(d=>({...d,checks:v.checks}));return true;}catch(e){setError(e.message);return false;}finally{setBusy(false);}},[book?.id,cls]);
- return {available:ok,classes,cls,setCls,students:data?.students||null,checks:data?.checks||{letters:{},groups:{}},error,setError,busy,save};
+ return {available:ok,preview:ok&&preview,classes,cls,setCls,students:data?.students||null,checks:data?.checks||{letters:{},groups:{}},error,setError,busy,save};
 }
 const Sheet=({title,onClose,children})=><div className="lib-sheet" onClick={e=>{if(e.target===e.currentTarget)onClose();}}><div role="dialog" aria-label={title}><div className="lib-sheet-head"><h3>{title}</h3><button type="button" className="lib-x" aria-label="Close" onClick={onClose}><X size={16}/></button></div>{children}</div></div>;
 export function ClassChip({c}){
  const [open,setOpen]=useState(false);
  if(!c.available)return null;
+ if(c.preview)return <p className="hint lib-prevnote">Preview: teachers choose their class here. Then they can plan, teach and record checks.</p>;
  return <><button type="button" className="lib-class" onClick={()=>setOpen(true)}><Users size={14}/>{c.cls?'Class '+c.cls:'Choose your class'}{c.students?` · ${c.students.length} children`:''}</button>
   {open&&<Sheet title="Your class" onClose={()=>setOpen(false)}>{c.classes===null?<p className="hint">Loading…</p>:c.classes.length===0?<p className="hint">No children are on the list for this class yet. Ask your school or consultant to add them in User Management → Students.</p>:<div className="lib-ltiles">{c.classes.map(x=><button type="button" key={x} className={'lib-lt'+(x===c.cls?' on':'')} onClick={()=>{c.setCls(x);setOpen(false);}}><b className="lib-cls">{x}</b></button>)}</div>}</Sheet>}</>;
 }
-const needClass=c=>!c.cls?<p className="hint">Choose your class first (the class button above).</p>:!c.students?<p className="hint">Loading the children…</p>:!c.students.length?<p className="hint">No children in {c.cls} yet. They are added in User Management → Students.</p>:null;
+const needClass=c=>c.preview?<p className="hint">Preview only: in the teacher app the class's children are listed here.</p>:!c.cls?<p className="hint">Choose your class first (the class button above).</p>:!c.students?<p className="hint">Loading the children…</p>:!c.students.length?<p className="hint">No children in {c.cls} yet. They are added in User Management → Students.</p>:null;
 function Mark({v,onClick,label}){return <button type="button" className={'lib-mk m'+v} aria-label={label+': '+MARK_NAMES[v]} onClick={onClick}>{MK[v]}</button>;}
 // Rows of children with one mark per skill; everyone starts Secure.
 function Rows({students,skills,marks,setMarks,note,onName}){

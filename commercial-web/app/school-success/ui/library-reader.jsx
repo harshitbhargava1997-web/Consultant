@@ -39,7 +39,7 @@ export default function LibraryReader({preview=null,onExit,onEvidence,planApi=nu
  useEffect(()=>{if(preview)return;successFetch('/api/school-success/library').then(async r=>{const v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'The Library could not be opened');setBooks(v);}).catch(e=>setError(e.message));},[preview]);
  async function open(id){setBusy(true);setError('');try{const r=await successFetch('/api/school-success/library?book='+encodeURIComponent(id)),v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'This book could not be opened');setBook(v.book);setCur(0);setTab('Contents');setPage(null);}catch(e){setError(e.message);}finally{setBusy(false);}}
  const groups=useMemo(()=>book?bookGroups(book):[],[book]);
- const c=useChecks(book),[teach,setTeach]=useState(null),[lc,setLc]=useState(null),[gc,setGc]=useState(false),[rc,setRc]=useState(null);
+ const c=useChecks(book,{preview:Boolean(preview)}),[teach,setTeach]=useState(null),[lc,setLc]=useState(null),[gc,setGc]=useState(false),[rc,setRc]=useState(null);
  const canPlan=Boolean(planApi&&book&&book.kind==='reading'&&!book.draft),{links,reload}=usePlanLinks(canPlan?planApi:null);
  const [card,setCard]=useState(null),[addCard,setAddCard]=useState(null),[groupPlan,setGroupPlan]=useState(false),[toast,setToast]=useState('');
  const planned=msg=>{setAddCard(null);setGroupPlan(false);setCard(null);setToast(msg);reload();planApi?.refresh?.();};
