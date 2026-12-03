@@ -90,6 +90,6 @@ export function schoolCounts({entries,school,today,targetOf}){
 // One row per call or ticket for the school's CSV export (the same columns as the former records export).
 export function crmExportRows(entries,school){
  return entries.filter(r=>r.school===school&&(r.kind==='call'||r.kind==='ticket')).sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(r=>({School:r.school,Type:r.kind==='ticket'?'Ticket':r.recordType||'Connect call',Stakeholder:r.entity||'',Name:r.name||'',Date:r.date,
-  Status:r.kind==='ticket'?r.status:connectDone(r)?'Completed':'Pending',Priority:r.priority||'',Title:r.title||'',Notes:r.description||r.notes||'',Resolution:r.resolution||'',CallOutcome:r.outcome||'Not recorded',
+  Status:r.kind==='ticket'?r.status:connectDone(r)?'Completed':r.closed?'Closed':'Pending',Priority:r.priority||'',Title:r.title||'',Notes:r.description||r.notes||'',Resolution:r.resolution||'',CallOutcome:r.outcome||'Not recorded',
   NextAction:r.nextAction||'',ResponsiblePerson:r.actionOwner||'',ActionComplete:r.actionDone?'Yes':'No',FollowupDate:r.followup||'',Archived:r.archived?'Yes':'No'}));
 }

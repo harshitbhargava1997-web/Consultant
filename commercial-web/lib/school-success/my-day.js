@@ -2,7 +2,7 @@
 // schools still below this week's connect-call target, and a School health table. Super Admin sees every school with
 // a Consultant filter and one summary card per consultant. Pure functions: the page passes the CRM rows it already
 // has, and the names of teachers who planned at least one lesson this week ("Teachers active").
-import {connectDone,schoolWeek,weeklyConnects} from './crm.js';
+import {connectDone,callOpen,schoolWeek,weeklyConnects} from './crm.js';
 
 export const UNASSIGNED='__unassigned__';
 const addDays=(day,n)=>{const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
@@ -17,15 +17,15 @@ export function actionItems(rows,schools,today){
    if(r.status==='Resolved'||!r.followup)return [];
    return [{type:'ticket',row:r,school:r.school,due:r.followup,title:r.title||'Ticket',detail:r.priority+' · '+r.status}];
   }
-  if(!isCall(r))return [];
+  if(!isCall(r)||r.closed)return [];
   if(r.nextAction&&!r.actionDone&&r.followup)
-   return [{type:'followup',row:r,school:r.school,due:r.followup,title:r.nextAction,detail:'Agreed with '+[r.name,r.entity&&'('+r.entity+')'].filter(Boolean).join(' ')+(r.date?' on '+r.date:'')+(r.actionOwner?' · '+r.actionOwner:'')}];
+   return [{type:'followup',row:r,school:r.school,due:r.followup,time:r.followupTime||'',title:r.nextAction,detail:'Agreed with '+[r.name,r.entity&&'('+r.entity+')'].filter(Boolean).join(' ')+(r.date?' on '+r.date:'')+(r.actionOwner?' · '+r.actionOwner:'')}];
   if(!connectDone(r)){
    const due=r.followup||r.date;if(!due)return [];
-   return [{type:'call',row:r,school:r.school,due,title:'Call '+[r.name,r.entity].filter(Boolean).join(', '),detail:r.outcome&&r.outcome!=='Not attempted'?'Last try '+r.date+': '+r.outcome.toLowerCase():'Planned call',entity:r.entity}];
+   return [{type:'call',row:r,school:r.school,due,time:r.followup?r.followupTime||'':'',title:'Call '+[r.name,r.entity].filter(Boolean).join(', '),detail:r.outcome&&r.outcome!=='Not attempted'?'Last try '+r.date+': '+r.outcome.toLowerCase():'Planned call',entity:r.entity}];
   }
   return [];
- }).sort((a,b)=>a.due.localeCompare(b.due)||a.school.localeCompare(b.school));
+ }).sort((a,b)=>a.due.localeCompare(b.due)||(a.time||'99').localeCompare(b.time||'99')||a.school.localeCompare(b.school));
  return {
   overdue:items.filter(i=>i.due<today),
   today:items.filter(i=>i.due===today),
@@ -46,7 +46,7 @@ export function schoolHealth({rows,schools,today,roster=[],planners=null,consult
  if(planners)for(const p of planners){if(!plannedBy.has(p.school))plannedBy.set(p.school,new Set());plannedBy.get(p.school).add(p.teacher);}
  return schools.map(school=>{
   const w=weekly.get(school),last=lastConnected(rows,school),late=overdue.filter(i=>i.school===school).length;
-  const open=rows.filter(r=>!r.archived&&r.school===school&&(r.kind==='ticket'?r.status!=='Resolved':isCall(r)&&!connectDone(r))).length;
+  const open=rows.filter(r=>!r.archived&&r.school===school&&(r.kind==='ticket'?r.status!=='Resolved':isCall(r)&&callOpen(r))).length;
   const teachers=[...new Set(roster.filter(t=>t.school===school).map(t=>t.name))];
   const active=plannedBy?teachers.filter(t=>plannedBy.get(school)?.has(t)).length:null;
   const stale=w.target>0&&(!last||last<addDays(today,-7));
@@ -130,7 +130,8 @@ export function periodActivity(rows,schools,from,to){
   const x=by.get(r.school);
   if(isCall(r)){
    if(within(r.date)&&r.outcome&&r.outcome!=='Not attempted'){x.callsMade++;x.outcomes[r.outcome]=(x.outcomes[r.outcome]||0)+1;if(r.outcome==='Connected')x.connected++;}
-   if(r.nextAction&&within(r.followup)){x.due++;if(r.actionDone)x.dueDone++;else x.dueItems.push({row:r,due:r.followup});}
+   if(r.closed){}
+   else if(r.nextAction&&within(r.followup)){x.due++;if(r.actionDone)x.dueDone++;else x.dueItems.push({row:r,due:r.followup});}
    else if(!r.nextAction&&!connectDone(r)&&within(r.followup||r.date)){x.due++;x.dueItems.push({row:r,due:r.followup||r.date});}
   }
   if(r.kind==='ticket'){
