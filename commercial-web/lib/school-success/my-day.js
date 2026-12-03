@@ -19,13 +19,13 @@ export function actionItems(rows,schools,today){
   }
   if(!isCall(r))return [];
   if(r.nextAction&&!r.actionDone&&r.followup)
-   return [{type:'followup',row:r,school:r.school,due:r.followup,title:r.nextAction,detail:'Agreed with '+[r.name,r.entity&&'('+r.entity+')'].filter(Boolean).join(' ')+(r.date?' on '+r.date:'')+(r.actionOwner?' · '+r.actionOwner:'')}];
+   return [{type:'followup',row:r,school:r.school,due:r.followup,time:r.followupTime||'',title:r.nextAction,detail:'Agreed with '+[r.name,r.entity&&'('+r.entity+')'].filter(Boolean).join(' ')+(r.date?' on '+r.date:'')+(r.actionOwner?' · '+r.actionOwner:'')}];
   if(!connectDone(r)){
    const due=r.followup||r.date;if(!due)return [];
-   return [{type:'call',row:r,school:r.school,due,title:'Call '+[r.name,r.entity].filter(Boolean).join(', '),detail:r.outcome&&r.outcome!=='Not attempted'?'Last try '+r.date+': '+r.outcome.toLowerCase():'Planned call',entity:r.entity}];
+   return [{type:'call',row:r,school:r.school,due,time:r.followup?r.followupTime||'':'',title:'Call '+[r.name,r.entity].filter(Boolean).join(', '),detail:r.outcome&&r.outcome!=='Not attempted'?'Last try '+r.date+': '+r.outcome.toLowerCase():'Planned call',entity:r.entity}];
   }
   return [];
- }).sort((a,b)=>a.due.localeCompare(b.due)||a.school.localeCompare(b.school));
+ }).sort((a,b)=>a.due.localeCompare(b.due)||(a.time||'99').localeCompare(b.time||'99')||a.school.localeCompare(b.school));
  return {
   overdue:items.filter(i=>i.due<today),
   today:items.filter(i=>i.due===today),

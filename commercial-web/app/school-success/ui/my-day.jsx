@@ -13,9 +13,10 @@ const dayName=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',{weekday:'s
 const short=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'UTC'});
 const between=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/86400000);
 const plural=(n,w)=>n+' '+w+(n===1?'':'s');
-function dueText(due,today){
+const clock=t=>{if(!t)return '';const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' am':' pm');};
+function dueText(due,today,time=''){
  if(due<today){const n=between(due,today);return plural(n,'day')+' late';}
- return due===today?'due today':'due '+dayName(due);
+ return (due===today?'due today':'due '+dayName(due))+(time?', '+clock(time):'');
 }
 function ago(day,today){if(!day)return 'Never';const n=between(day,today);return n<=0?'Today':n===1?'Yesterday':n+' days ago';}
 const TYPE={followup:'Follow-up',ticket:'Ticket',call:'Call'};
@@ -75,7 +76,7 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
   return <div className="md-item">
    <span className={'md-tag '+item.type+(item.type==='ticket'&&['High','Urgent'].includes(r.priority)?' high':'')}>{tag}</span>
    <div className="md-item-main"><b>{item.title}</b> <span className="md-school">· {item.school}</span><small>{item.detail}{names.length?' · '+names.join(', '):isSuper?' · Unassigned':''}</small></div>
-   <span className={'md-due'+(late?' late':'')}>{dueText(item.due,today)}</span>
+   <span className={'md-due'+(late?' late':'')}>{dueText(item.due,today,item.time)}</span>
    <div className="md-actions">
     {item.type==='call'&&<><Contact schoolName={item.school} entity={item.entity}/><button type="button" className="md-btn" onClick={()=>onLogCall(item.school)}>Log call</button></>}
     {item.type==='followup'&&<button type="button" className="md-btn primary" disabled={busy===id} onClick={()=>save(r,{actionDone:true},'Follow-up marked done.')}>✓ Done</button>}
