@@ -16,13 +16,27 @@ const lines=v=>String(v||'').split(/\s*(?:\n|\/\/|\|)\s*/).map(text).filter(Bool
 const url=v=>{const s=text(v);if(!s)return '';try{const u=new URL(s);return u.protocol==='https:'?u.href:null;}catch{return null;}};
 
 export const COLUMNS={
- reading:['group','letter','action','words','blends','story','rhyme','activity','game','check_learn','check_find','puppet','action_video','summary_video','rhyme_video'],
+ reading:['group','letter','action','words','blends','story','rhyme','activity','game','check_learn','check_find','puppet','action_video','summary_video','rhyme_video','action_picture','story_picture','word_pictures'],
  writing:['group','letter','activity','check','big_video','small_video']
 };
 export const TEMPLATES={
  reading:'group,letter,action,words,blends,story,rhyme,activity,game,check_learn,check_find,puppet,action_video,summary_video,rhyme_video\n2,E,"Elbows in, elbows out",bed|hen|net|leg,eb|ed|de|bed,Look! A bed. // Look! A hen.,"Elbows in, elbows out // Say /e/ with me",Do the action and say /e/ round the class,Find-it race: tap every E and e,Each child does the action and says /e/,Each child reads "bed",hen,https://example.com/e-action,,\n',
  writing:'group,letter,activity,check,big_video,small_video\n2,E,Write big E in the air then on the lines,Each child writes big E and small e,,\n'
 };
+// Pictures (owner decision, 3 December 2026): uploaded in the editor to the existing media storage under library/
+// (never the teacher-evidence folders), named by their content hash. Spreadsheet columns hold the storage names:
+// action_picture, story_picture, and word_pictures as "apple=library/…|ant=library/…". Teachers see them through
+// short-lived signed links added when a book is read (route.js), only with Library access.
+export const PIC_COLS=['action_picture','story_picture','word_pictures'];
+export const PICTURE_TYPES={'image/webp':'webp','image/jpeg':'jpg','image/png':'png'},PICTURE_MAX=2*1024*1024;
+const PIC_RE=/^library\/[a-z0-9-]{1,60}\/[0-9a-f]{64}\.(webp|jpg|png)$/;
+export const isPictureKey=k=>typeof k==='string'&&PIC_RE.test(k);
+export function pictureKey(book,sha,type){
+ if(!/^[a-z0-9-]{1,60}$/.test(String(book||'')))throw Error('This book is no longer in the Library');
+ if(!PICTURE_TYPES[type])throw Error('Choose a JPG, PNG or WebP picture');
+ if(!/^[0-9a-f]{64}$/.test(String(sha||'')))throw Error('The picture could not be read. Choose it again.');
+ return 'library/'+book+'/'+sha+'.'+PICTURE_TYPES[type];
+}
 export const slug=s=>text(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
 
 // Spreadsheet text → {rows, error}. Quoted cells may contain commas.
@@ -38,7 +52,8 @@ export function parseBookText(raw,kind){
  if(!rows.length)return {rows:[],error:'The file is empty'};
  const head=rows[0].map(h=>h.trim().toLowerCase().replace(/[^a-z_]/g,''));
  if(!head.includes('group')||!head.includes('letter'))return {rows:[],error:'Use the headings from the template (group, letter, …)'};
- return {rows:rows.slice(1).map((r,i)=>{const o={line:i+2};COLUMNS[kind].forEach(k=>{const j=head.indexOf(k);o[k]=j<0?'':r[j]||'';});return o;})};
+ // A sheet without the picture columns leaves those keys out, so saving it keeps the pictures already in the book.
+ return {rows:rows.slice(1).map((r,i)=>{const o={line:i+2};COLUMNS[kind].forEach(k=>{const j=head.indexOf(k);if(j<0&&PIC_COLS.includes(k))return;o[k]=j<0?'':r[j]||'';});return o;})};
 }
 // Rows → {letters, problems:[{line, note}]}. Every row is checked; letters keep the file's order.
 export function checkBookRows(rows,kind){
@@ -58,6 +73,11 @@ export function checkBookRows(rows,kind){
    if(L.blends.length<1||L.blends.length>8){bad('Give 1 to 8 blends for '+letter+', separated by |');continue;}
    L.story=lines(r.story);L.rhyme=lines(r.rhyme);L.activity=text(r.activity);L.game=text(r.game);L.checkLearn=text(r.check_learn);L.checkFind=text(r.check_find);L.puppet=text(r.puppet);
    L.videos={action:url(r.action_video),summary:url(r.summary_video),rhyme:url(r.rhyme_video)};
+   const ap=text(r.action_picture),sp=text(r.story_picture),words={};let badPic=(ap&&!isPictureKey(ap))||(sp&&!isPictureKey(sp));
+   for(const e of list(r.word_pictures)){const m=e.match(/^(.+?)\s*=\s*(\S+)$/),w=m&&L.words.find(x=>x.toLowerCase()===m[1].toLowerCase());
+    if(!m||!isPictureKey(m[2])){badPic=true;break;}if(w)words[w]=m[2];}// a picture for a word no longer in the list is dropped
+   if(badPic){bad('A picture for '+letter+' is not a Library picture. Add pictures in the editor.');continue;}
+   const P={...(ap?{action:ap}:{}),...(sp?{story:sp}:{}),...(Object.keys(words).length?{words}:{})};if(Object.keys(P).length)L.pictures=P;
   }else{
    L.activity=text(r.activity);L.check=text(r.check);L.videos={big:url(r.big_video),small:url(r.small_video)};
   }
@@ -82,7 +102,8 @@ export function readIndex(value){
 }
 // One Super Admin change to the index. Returns {index, write:{key,value}|null, audit, book}.
 // create {title, grade, kind}; draft {id, rows} (checked; nothing saved when a row has a problem); publish {id, draft}.
-export function applyLibraryChange(prev,input,{actor,now,draft}){
+// previous: the letters of the draft (or else the published version) before this change, for carryPictures.
+export function applyLibraryChange(prev,input,{actor,now,draft,previous}){
  if(!actor?.isSuperAdmin)throw Error('403:Only Super Admin publishes Library books');
  const index=readIndex(prev),books=index.books.map(b=>({...b}));
  if(input?.action==='create'){
@@ -100,7 +121,7 @@ export function applyLibraryChange(prev,input,{actor,now,draft}){
  if(input.action==='draft'){
   // base (the editor, 3 December 2026): the index's draft.at when the editor opened ('' when there was no draft). A draft saved since then (another tab, an upload) is never overwritten silently.
   if(typeof input.base==='string'&&input.base!==(book.draft?.at||''))throw Error('409:The draft was changed somewhere else (another tab or a spreadsheet upload) after you opened the editor. Download your work as a spreadsheet, then reopen the editor.');
-  const rows=Array.isArray(input.rows)?input.rows:[];
+  const rows=carryPictures(Array.isArray(input.rows)?input.rows:[],lettersToRows(previous||[],book.kind),book.kind);
   const {letters,problems}=checkBookRows(rows,book.kind);
   if(problems.length)throw Error((problems[0].line?'Row '+problems[0].line+': ':'')+problems[0].note);
   if(!letters.length)throw Error('Add at least one letter');
@@ -127,6 +148,8 @@ export function letterToRow(L,kind){
  const o={};for(const k of COLUMNS[kind]){
   if(k==='group')o[k]=String(L.group??'');else if(k==='letter')o[k]=L.letter||'';
   else if(k.endsWith('_video'))o[k]=L.videos?.[k.slice(0,-6)]||'';
+  else if(k==='action_picture'||k==='story_picture')o[k]=L.pictures?.[k.slice(0,-8)]||'';
+  else if(k==='word_pictures')o[k]=Object.entries(L.pictures?.words||{}).map(([w,p])=>w+'='+p).join('|');
   else if(LIST_COLS.has(k))o[k]=(L[k]||[]).join('|');else if(LINE_COLS.has(k))o[k]=(L[k]||[]).join('\n');
   else o[k]=L[FROM[k]||k]??'';}
  return o;
@@ -139,7 +162,7 @@ export function rowsToCsv(rows,kind){
  const out=rows.map(r=>COLUMNS[kind].map(k=>cell(LINE_COLS.has(k)?lines(r[k]).join(' // '):r[k])).join(','));
  return '\ufeff'+[COLUMNS[kind].join(','),...out].join('\n')+'\n';
 }
-export const FIELD_LABELS={group:'Group',letter:'Letter',action:'Action',words:'Picture words',blends:'Blends',story:'Story',rhyme:'Rhyme',activity:'Activity',game:'Game',checkLearn:'Learn check',checkFind:'Find and Read check',puppet:'Puppet',check:'Check',videos:'Videos'};
+export const FIELD_LABELS={group:'Group',letter:'Letter',action:'Action',words:'Picture words',blends:'Blends',story:'Story',rhyme:'Rhyme',activity:'Activity',game:'Game',checkLearn:'Learn check',checkFind:'Find and Read check',puppet:'Puppet',check:'Check',videos:'Videos',pictures:'Pictures'};
 // What changed between two versions of a book's letters: [{letter, lo, kind:'added'|'removed'|'changed', fields}].
 export function diffLetters(before,after){
  const prev=new Map((before||[]).map(l=>[l.lo,l])),next=new Set((after||[]).map(l=>l.lo)),out=[];
@@ -152,5 +175,21 @@ export function diffLetters(before,after){
 }
 // Optional parts still empty, for the publish summary (publishing is allowed anyway).
 export function missingParts(letters,kind){
- return (letters||[]).map(l=>({letter:l.letter,lo:l.lo,missing:kind==='reading'?[!l.story?.length&&'story',!l.rhyme?.length&&'rhyme',!l.videos?.action&&'action video'].filter(Boolean):[!l.check&&'check'].filter(Boolean)})).filter(x=>x.missing.length);
+ return (letters||[]).map(l=>({letter:l.letter,lo:l.lo,missing:kind==='reading'?[!l.story?.length&&'story',!l.rhyme?.length&&'rhyme',!l.videos?.action&&'action video',!Object.keys(l.pictures?.words||{}).length&&'word pictures'].filter(Boolean):[!l.check&&'check'].filter(Boolean)})).filter(x=>x.missing.length);
 }
+// Rows from a sheet without picture columns keep each letter's pictures from oldRows (matched by letter).
+export function carryPictures(rows,oldRows,kind){
+ if(kind!=='reading')return rows;const old=new Map((oldRows||[]).map(r=>[text(r.letter).toLowerCase(),r]));
+ return rows.map(r=>PIC_COLS.every(k=>k in r)?r:{...Object.fromEntries(PIC_COLS.map(k=>[k,old.get(text(r.letter).toLowerCase())?.[k]||''])),...r});
+}
+// Every picture a book uses, once.
+export const bookPictures=book=>[...new Set((book?.letters||[]).flatMap(l=>[l.pictures?.action,l.pictures?.story,...Object.values(l.pictures?.words||{})]).filter(isPictureKey))];
+// Bulk picture upload: "apple.png" → {word:'apple'}; "a-action.jpg", "A_story.png", "action a.webp" → {letter:'a', slot:'action'|'story'}.
+export function nameTarget(name){
+ const base=String(name||'').replace(/\.[a-z0-9]{2,5}$/i,'').toLowerCase().replace(/[-_\s]+/g,' ').trim();
+ let m=base.match(/^([a-z]{1,2}) (action|story)$/);if(m)return {letter:m[1],slot:m[2]};
+ m=base.match(/^(action|story) ([a-z]{1,2})$/);if(m)return {letter:m[2],slot:m[1]};
+ return base?{word:base}:null;
+}
+export const wordPics=r=>Object.fromEntries(String(r?.word_pictures||'').split(/\s*[|;]\s*/).map(e=>e.match(/^(.+?)\s*=\s*(\S+)$/)).filter(Boolean).map(m=>[m[1].toLowerCase(),m[2]]));
+export const wordPicsText=m=>Object.entries(m).filter(([,k])=>k).map(([w,k])=>w+'='+k).join('|');

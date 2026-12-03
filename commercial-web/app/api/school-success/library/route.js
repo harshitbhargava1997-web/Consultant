@@ -2,7 +2,10 @@ import {withRequest,actor,failure,checkOrigin,database} from '@/lib/school-succe
 import {service} from '@/lib/school-success/database';
 import {configStore} from '@/lib/school-success/teacher-pin';
 import {PILOT_KEY,readPilot,pilotOpen} from '@/lib/school-success/library-pilot';
-import {INDEX_KEY,draftKey,versionKey,readIndex,applyLibraryChange,publishedBooks} from '@/lib/school-success/library';
+import {INDEX_KEY,draftKey,versionKey,readIndex,applyLibraryChange,publishedBooks,bookPictures} from '@/lib/school-success/library';
+import {env} from '@/lib/school-success/environment';
+import {loadR2Config} from '@/lib/school-success/r2-evidence';
+import {presignDownload} from '@/lib/school-success/r2-upload';
 export const runtime='nodejs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 // Library (owner decision, 30 November 2026; docs/school-success-library-pilot.md).
@@ -12,6 +15,13 @@ const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 //                                       an older version to restore into the editor)
 //   POST {action:'create'|'draft'|'publish', …} → Super Admin only (the editor sends draft with base: see library.js)
 // School leaders do not use the Library.
+// The book's pictures as short-lived signed links (12 hours), only for a reader who was allowed the book. Without media
+// storage the book still opens, without pictures.
+async function withPictures(book){
+ const keys=bookPictures(book);if(!keys.length)return book;
+ try{const config=await loadR2Config(env,database()),pics={};for(const k of keys)pics[k]=await presignDownload(config,k,43200);return {...book,pics};}
+ catch{return book;}
+}
 async function reader(req){
  const a=await actor(req),store=configStore(service());
  if(a.role==='school-teacher'){
@@ -31,18 +41,18 @@ export async function GET(req){return withRequest(req,async()=>{try{
  if(q.get('draft')==='1'){
   if(!a.isSuperAdmin)throw Error('403:Only Super Admin previews drafts');
   const draft=(await store.get(draftKey(id)))?.value;if(!draft)throw Error('This book has no draft');
-  return Response.json({book:{...draft,version:0,draft:true}},{headers});
+  return Response.json({book:await withPictures({...draft,version:0,draft:true})},{headers});
  }
  if(q.get('v')!==null){
   // An older published version, for Super Admin to restore into the editor (3 December 2026).
   if(!a.isSuperAdmin)throw Error('403:Only Super Admin opens older versions');
   const n=Number(q.get('v'));if(!book.versions.some(v=>v.n===n))throw Error('This version is not in the Library');
   const old=(await store.get(versionKey(id,n)))?.value;if(!old)throw Error('503:This version could not be loaded. Try again.');
-  return Response.json({book:old},{headers});
+  return Response.json({book:await withPictures(old)},{headers});
  }
  if(!book.current)throw Error('This book is not published yet');
  const saved=(await store.get(versionKey(id,book.current)))?.value;if(!saved)throw Error('503:This book could not be loaded. Try again.');
- return Response.json({book:saved},{headers});
+ return Response.json({book:await withPictures(saved)},{headers});
 }catch(e){return failure(e);}});}
 export async function POST(req){return withRequest(req,async()=>{try{
  checkOrigin(req);
@@ -51,7 +61,11 @@ export async function POST(req){return withRequest(req,async()=>{try{
  for(let i=0;i<3;i++){
   const saved=await store.get(INDEX_KEY),now=new Date().toISOString();
   const draft=body?.action==='publish'&&typeof body.id==='string'?(await store.get(draftKey(body.id)))?.value:null;
-  const {index,write,audit,book}=applyLibraryChange(saved?.value,body,{actor:a,now,draft});
+  // Pictures are kept when a spreadsheet without picture columns is uploaded: the draft step needs the letters before.
+  let previous=null;
+  if(body?.action==='draft'&&typeof body.id==='string'){const b=readIndex(saved?.value).books.find(x=>x.id===body.id);
+   previous=b?.draft?(await store.get(draftKey(b.id)))?.value?.letters:b?.current?(await store.get(versionKey(b.id,b.current)))?.value?.letters:null;}
+  const {index,write,audit,book}=applyLibraryChange(saved?.value,body,{actor:a,now,draft,previous});
   // The book's content is written first; the index only points at it once it exists.
   if(write&&!await store.put(write.key,write.value,write.key===draftKey(book.id)?((await store.get(write.key))?.revision??null):null))throw Error('409:This version already exists. Refresh and try again.');
   if(!await store.put(INDEX_KEY,index,saved?saved.revision:null))continue;

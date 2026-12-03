@@ -228,3 +228,18 @@
 .le-hist .le-hrow{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13.5px;border-bottom:1px solid #edf2ef}.le-hrow span{flex:1;color:#4a5a52}
 @container le (max-width:940px){.le-body{grid-template-columns:180px minmax(0,1fr)}.le-prev{grid-column:1/-1;position:static;max-height:none}}
 @container le (max-width:620px){.le-body{grid-template-columns:1fr}.le-list{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:4px}.le-group{display:contents}.le-gh{width:100%}.le-lbtn{width:auto}.le-add{width:auto}}
+/* Library pictures (owner decision, 3 December 2026). */
+.lib .lib-actpic{width:64px;height:64px;object-fit:contain;border-radius:10px;background:#fff;margin-right:10px;vertical-align:middle}
+.lib .lib-act:has(.lib-actpic){display:flex;align-items:center;justify-content:center}
+.lib .lib-wpic{display:block;width:100%;max-width:120px;aspect-ratio:1;object-fit:contain;margin:0 auto 6px;border-radius:8px;background:#fff}
+.lib .lib-storyimg{display:block;width:100%;height:auto;max-height:260px;object-fit:contain;background:#fff}
+.lib .lib-fcmini img{display:block;width:100%;aspect-ratio:1;object-fit:contain;margin-bottom:4px}
+.lib .lib-fccard.has-pic{flex-direction:column;gap:10px}.lib-fccard img{max-width:min(70vw,520px);max-height:48vh;object-fit:contain}
+.lib-fcv .lib-fccard.has-pic{flex-direction:column;gap:10px}
+.le-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.le-pic{display:flex;flex-direction:column;gap:6px;border:1px solid var(--ll);border-radius:10px;padding:8px;background:#fff;min-width:0}
+.le-pic img,.le-pic-empty{width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;background:#f6f8f7}
+.le-pic-empty{display:grid;place-items:center;color:#8a9a91;border:1px dashed #c9d6cf;font-size:11.5px;text-align:center;padding:6px}
+.le-pic b{font-size:13px;overflow-wrap:anywhere}.le-pic-act{display:flex;gap:6px}.le-pic-act .button{flex:1;padding:8px 6px}
+.le-pic-act .button[aria-label]{flex:none}
+.le-bulk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:#4a5a52}
