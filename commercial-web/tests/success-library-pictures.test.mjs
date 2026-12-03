@@ -66,6 +66,6 @@ test('wiring: Super Admin uploads; every book read signs its pictures; nothing l
  const route=readFileSync(new URL('../app/api/school-success/library/route.js',import.meta.url),'utf8');
  assert.equal((route.match(/book:await withPictures\(/g)||[]).length,3,'draft, older version and published version');
  assert.match(route,/presignDownload\(config,k,43200\)/);
- assert.match(route,/applyLibraryChange\(saved\?\.value,body,\{actor:a,now,draft,previous\}\)/);
+ assert.match(route,/applyLibraryChange\(saved\?\.value,body,\{actor:a,now,draft,previous:before\?\.letters\|\|null,previousLayout:before\?\.layout\}\)/);
  for(const f of [media,route,readFileSync(new URL('../app/school-success/ui/library-pictures.js',import.meta.url),'utf8')])assert.doesNotMatch(f,/console\./);
 });

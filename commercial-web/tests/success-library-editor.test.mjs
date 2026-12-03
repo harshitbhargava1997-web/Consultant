@@ -60,8 +60,8 @@ test('wiring: Super Admin only for older versions; editor reachable from Library
  const admin=readFileSync(new URL('../app/school-success/ui/library-admin.jsx',import.meta.url),'utf8');
  assert.match(admin,/editing&&isSuper&&data\)return <LibraryEditor/);
  const ed=readFileSync(new URL('../app/school-success/ui/library-editor.jsx',import.meta.url),'utf8');
- assert.match(ed,/action:'draft',id:entry\.id,rows:clean\(rows,kind\),base\}/);
- assert.match(ed,/checkBookRows\(clean\(rows,kind\),kind\)/);
+ assert.match(ed,/action:'draft',id:entry\.id,rows:clean\(rows,kind,layout\),base,\.\.\.\(layout\?\{layout\}:\{\}\)\}/);
+ assert.match(ed,/checkBookRows\(clean\(rows,kind,layout\),kind,layout\)/);
  assert.doesNotMatch(ed,/console\.|localStorage/);
  assert.match(ed,/;const r=keyed\(lettersToRows\(b\.letters/,'Load into editor declares its rows');
 });

@@ -13,7 +13,7 @@ const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 //                                       Super Admin: always (read only for consultants); Super Admin also gets {index}
 //   GET ?book=id      → {book}          the current published version (Super Admin: &draft=1 for the draft, &v=n for
 //                                       an older version to restore into the editor)
-//   POST {action:'create'|'draft'|'publish', …} → Super Admin only (the editor sends draft with base: see library.js)
+//   POST {action:'create'|'draft'|'publish', …} → Super Admin only (the editor sends draft with base and layout: see library.js)
 // School leaders do not use the Library.
 // The book's pictures as short-lived signed links (12 hours), only for a reader who was allowed the book. Without media
 // storage the book still opens, without pictures.
@@ -62,10 +62,11 @@ export async function POST(req){return withRequest(req,async()=>{try{
   const saved=await store.get(INDEX_KEY),now=new Date().toISOString();
   const draft=body?.action==='publish'&&typeof body.id==='string'?(await store.get(draftKey(body.id)))?.value:null;
   // Pictures are kept when a spreadsheet without picture columns is uploaded: the draft step needs the letters before.
-  let previous=null;
+  // The same for the layout when the upload sends none.
+  let before=null;
   if(body?.action==='draft'&&typeof body.id==='string'){const b=readIndex(saved?.value).books.find(x=>x.id===body.id);
-   previous=b?.draft?(await store.get(draftKey(b.id)))?.value?.letters:b?.current?(await store.get(versionKey(b.id,b.current)))?.value?.letters:null;}
-  const {index,write,audit,book}=applyLibraryChange(saved?.value,body,{actor:a,now,draft,previous});
+   before=b?.draft?(await store.get(draftKey(b.id)))?.value:b?.current?(await store.get(versionKey(b.id,b.current)))?.value:null;}
+  const {index,write,audit,book}=applyLibraryChange(saved?.value,body,{actor:a,now,draft,previous:before?.letters||null,previousLayout:before?.layout});
   // The book's content is written first; the index only points at it once it exists.
   if(write&&!await store.put(write.key,write.value,write.key===draftKey(book.id)?((await store.get(write.key))?.revision??null):null))throw Error('409:This version already exists. Refresh and try again.');
   if(!await store.put(INDEX_KEY,index,saved?saved.revision:null))continue;

@@ -32,12 +32,12 @@ test('create → draft → publish: Super Admin only, versions never change, dra
  const rows=parseBookText(CSV,'reading').rows;
  assert.throws(()=>applyLibraryChange(r.index,{action:'draft',id:'lkg-reading-book',rows:[{...rows[0],words:''}]},{actor:sa,now:NOW}),/Row 2: Give 1 to 8 picture words/);
  r=applyLibraryChange(r.index,{action:'draft',id:'lkg-reading-book',rows},{actor:sa,now:NOW});
- assert.equal(r.write.key,draftKey('lkg-reading-book'));assert.equal(r.write.value.letters.length,2);assert.deepEqual(r.book.draft,{at:NOW,by:'admin@example.test',letters:2});
+ assert.equal(r.write.key,draftKey('lkg-reading-book'));assert.equal(r.write.value.letters.length,2);assert.deepEqual(r.book.draft,{at:NOW,by:'admin@example.test',letters:2,item:'Letter'});
  assert.deepEqual(publishedBooks(r.index),[],'a draft is not visible to teachers');
  const draft=r.write.value;
  r=applyLibraryChange(r.index,{action:'publish',id:'lkg-reading-book'},{actor:sa,now:NOW,draft});
  assert.equal(r.write.key,versionKey('lkg-reading-book',1));assert.equal(r.write.value.version,1);assert.equal(r.book.draft,null);assert.equal(r.book.current,1);
- assert.deepEqual(publishedBooks(r.index),[{id:'lkg-reading-book',title:'Reading Book',grade:'LKG',kind:'reading',version:1,letters:2}]);
+ assert.deepEqual(publishedBooks(r.index),[{id:'lkg-reading-book',title:'Reading Book',grade:'LKG',kind:'reading',version:1,letters:2,item:'Letter'}]);
  r=applyLibraryChange(r.index,{action:'draft',id:'lkg-reading-book',rows:rows.slice(0,1)},{actor:sa,now:NOW});
  r=applyLibraryChange(r.index,{action:'publish',id:'lkg-reading-book'},{actor:sa,now:NOW,draft:r.write.value});
  assert.equal(r.write.key,versionKey('lkg-reading-book',2));assert.deepEqual(r.book.versions.map(v=>[v.n,v.letters]),[[1,2],[2,1]]);
