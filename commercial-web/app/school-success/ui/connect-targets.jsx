@@ -30,19 +30,23 @@ function Dialog({title,children,onClose,busy,onSave,error,saveLabel='Save'}){
 
 // Super Admin → Connect targets.
 export function TargetsDialog({settings,schools,today,onClose,onSaved}){
- const [minimum,setMinimum]=useState(settings.minimum),[special,setSpecial]=useState(settings.special.map(s=>({...s})));
+ const [minimum,setMinimum]=useState(settings.minimum),[tries,setTries]=useState(settings.tries||3),[special,setSpecial]=useState(settings.special.map(s=>({...s})));
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const free=schools.filter(s=>!special.some(x=>x.school===s));
  const change=(i,patch)=>setSpecial(list=>list.map((x,j)=>j===i?{...x,...patch}:x));
  async function save(){
   setBusy(true);setError('');
-  try{if(special.some(s=>!s.school))throw Error('Choose a school for each special school, or remove the empty row');await post({action:'settings',minimum,special});await onSaved('Connect targets saved.');}
+  try{if(special.some(s=>!s.school))throw Error('Choose a school for each special school, or remove the empty row');await post({action:'settings',minimum,tries,special});await onSaved('Connect targets saved.');}
   catch(e){setError(e.message);setBusy(false);}
  }
  return <Dialog title="Connect targets" onClose={onClose} busy={busy} onSave={save} error={error}>
   <div className="ct-block"><h3>Minimum calls per school, every week</h3>
    <div className="ct-line"><Stepper label="Minimum for every school" value={minimum} onChange={setMinimum}/><span>connected {minimum===1?'call':'calls'} per school, Monday to Sunday</span></div>
    <p className="ct-help">Only calls logged as Connected count. Consultants can plan more calls for a school, never fewer. {minimum===0?'0 means no weekly minimum.':''}</p>
+  </div>
+  <div className="ct-block"><h3>Tried enough</h3>
+   <div className="ct-line"><Stepper label="Unanswered attempts" value={tries} min={1} onChange={setTries}/><span>unanswered {tries===1?'attempt':'attempts'} in a week (no answer, call back, rescheduled)</span></div>
+   <p className="ct-help">After this many, a school below its target shows as "Tried, not reached" instead of below target, and leaves the To connect list for the week. Two weeks in a row without a connected call: it is flagged to escalate.</p>
   </div>
   <div className="ct-block"><h3>Special schools</h3><p className="ct-help">A different minimum for particular schools, for example a new school that needs more calls, or a settled school that needs fewer. Leave "Until" empty to keep it.</p>
    {special.length>0&&<table className="ct-table"><thead><tr><th>School</th><th>Minimum</th><th>Until</th><th/></tr></thead><tbody>

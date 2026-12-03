@@ -9,6 +9,32 @@ const addDays=(day,n)=>{const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTC
 export {addDays};
 const isCall=r=>r.kind==='call'&&r.recordType!=='Ticket';
 
+// Attempts and "tried, not reached" (owner decision, 3 December 2026).
+//  - tried: calls logged this week (Monday to today) with an outcome other than Connected: no answer, call back,
+//    rescheduled. attempts = tried + connected. Connected calls alone still count towards the target.
+//  - notReached: the school is below its target and has had at least `tries` unanswered attempts this week. It
+//    shows as "Tried n×, not reached" instead of below target and leaves the To connect list for the week.
+//  - escalate: two weeks in a row with no connected call despite `tries` attempts each week (this week and last,
+//    or the two weeks before this one).
+export const DEFAULT_TRIES=3;
+const UNANSWERED=new Set(['No answer','Callback requested','Rescheduled']);
+const triesOf=targetOf=>targetOf?.tries||DEFAULT_TRIES;
+function triedIn(rows,school,from,to){
+ let tried=0,connected=0;
+ for(const r of rows)if(isCall(r)&&!r.archived&&r.school===school&&r.date>=from&&r.date<=to){if(UNANSWERED.has(r.outcome))tried++;else if(r.outcome==='Connected'&&connectDone(r))connected++;}
+ return {tried,connected};
+}
+export function weeklyReach(rows,schools,today,targetOf){
+ const tries=triesOf(targetOf),week=schoolWeek(today),last=schoolWeek(addDays(week.from,-1)),before=schoolWeek(addDays(last.from,-1));
+ const missed=(school,w,to)=>{const x=triedIn(rows,school,w.from,to);return x.connected===0&&x.tried>=tries;};
+ return weeklyConnects(rows,schools,today,targetOf).map(w=>{
+  const {tried}=triedIn(rows,w.school,week.from,today);
+  const notReached=w.remaining>0&&tried>=tries;
+  const lastMissed=missed(w.school,last,last.to),escalate=lastMissed&&(missed(w.school,week,today)||missed(w.school,before,before.to));
+  return {...w,tried,attempts:tried+w.completed,tries,notReached,escalate};
+ });
+}
+
 // Every open item with a date: tickets with a next-action date, agreed follow-up actions, and calls still to make.
 export function actionItems(rows,schools,today){
  const inScope=new Set(schools),week=schoolWeek(today);
@@ -41,7 +67,7 @@ export function lastConnected(rows,school){
 // Health: red = an overdue item, or no connected call in the last 7 days; amber = below this week's target; green.
 // A school whose target this week is 0 (Super Admin set no minimum and nobody planned a call) is never red for calls.
 export function schoolHealth({rows,schools,today,roster=[],planners=null,consultantsOf=()=>[],targetOf}){
- const weekly=new Map(weeklyConnects(rows,schools,today,targetOf).map(w=>[w.school,w])),{overdue}=actionItems(rows,schools,today);
+ const weekly=new Map(weeklyReach(rows,schools,today,targetOf).map(w=>[w.school,w])),{overdue}=actionItems(rows,schools,today);
  const plannedBy=planners?new Map():null;
  if(planners)for(const p of planners){if(!plannedBy.has(p.school))plannedBy.set(p.school,new Set());plannedBy.get(p.school).add(p.teacher);}
  return schools.map(school=>{
@@ -50,14 +76,17 @@ export function schoolHealth({rows,schools,today,roster=[],planners=null,consult
   const teachers=[...new Set(roster.filter(t=>t.school===school).map(t=>t.name))];
   const active=plannedBy?teachers.filter(t=>plannedBy.get(school)?.has(t)).length:null;
   const stale=w.target>0&&(!last||last<addDays(today,-7));
-  const health=late>0||stale?'red':w.remaining>0?'amber':'green';
+  // Grey: tried enough this week without reaching anyone, and nothing overdue (3 December 2026).
+  // Overdue calls at a school tried enough are the retries themselves; overdue tickets and follow-ups still make it red.
+  const lateOther=overdue.filter(i=>i.school===school&&i.type!=='call').length;
+  const health=(w.notReached?lateOther>0:late>0)?'red':w.notReached?'grey':stale?'red':w.remaining>0?'amber':'green';
   // Why the school has its colour, shown under the label (1 December 2026).
   const days=last?Math.round((Date.parse(today)-Date.parse(last))/864e5):null;
-  const reason=late>0?late+' overdue':stale?(last?'No connected call in '+days+' days':'Never connected'):w.remaining>0?w.remaining+(w.remaining===1?' call':' calls')+' short this week':w.target>0?'Target met':'';
-  return {school,consultants:consultantsOf(school),lastConnected:last,connected:w.completed,target:w.target,remaining:w.remaining,overdue:late,open,teachers:teachers.length,active,health,reason};
- }).sort((a,b)=>({red:0,amber:1,green:2}[a.health]-{red:0,amber:1,green:2}[b.health])||a.school.localeCompare(b.school));
+  const reason=(w.notReached?lateOther>0:late>0)?late+' overdue':w.notReached?'Tried '+w.tried+'×, not reached'+(w.escalate?' · 2 weeks':''):stale?(last?'No connected call in '+days+' days':'Never connected'):w.remaining>0?w.remaining+(w.remaining===1?' call':' calls')+' short this week':w.target>0?'Target met':'';
+  return {school,consultants:consultantsOf(school),lastConnected:last,connected:w.completed,target:w.target,remaining:w.remaining,tried:w.tried,attempts:w.attempts,notReached:w.notReached,escalate:w.escalate,overdue:late,open,teachers:teachers.length,active,health,reason};
+ }).sort((a,b)=>({red:0,grey:1,amber:2,green:3}[a.health]-{red:0,grey:1,amber:2,green:3}[b.health])||a.school.localeCompare(b.school));
 }
-export const healthLabel=h=>({red:'Needs attention',amber:'Below target',green:'On track'}[h]);
+export const healthLabel=h=>({red:'Needs attention',grey:'Not reached',amber:'Below target',green:'On track'}[h]);
 
 // Calls logged at these schools this week (Monday to today), newest first.
 export function callsThisWeek(rows,schools,today){
@@ -68,7 +97,7 @@ export function callsThisWeek(rows,schools,today){
 
 // The four numbers at the top, for one set of schools.
 export function dayCounts(rows,schools,today,targetOf){
- const items=actionItems(rows,schools,today),weekly=weeklyConnects(rows,schools,today,targetOf),inScope=new Set(schools);
+ const items=actionItems(rows,schools,today),weekly=weeklyReach(rows,schools,today,targetOf),inScope=new Set(schools);
  const calls=callsThisWeek(rows,schools,today);
  const outcomes={};for(const c of calls)outcomes[c.outcome]=(outcomes[c.outcome]||0)+1;
  return {
@@ -76,7 +105,8 @@ export function dayCounts(rows,schools,today,targetOf){
   openTickets:rows.filter(r=>r.kind==='ticket'&&!r.archived&&inScope.has(r.school)&&r.status!=='Resolved').length,
   highTickets:rows.filter(r=>r.kind==='ticket'&&!r.archived&&inScope.has(r.school)&&r.status!=='Resolved'&&['High','Urgent'].includes(r.priority)).length,
   connected:weekly.reduce((n,w)=>n+w.completed,0),target:weekly.reduce((n,w)=>n+w.target,0),
-  toConnect:weekly.reduce((n,w)=>n+w.remaining,0),
+  toConnect:weekly.filter(w=>!w.notReached).reduce((n,w)=>n+w.remaining,0),
+  tried:weekly.reduce((n,w)=>n+w.tried,0),notReached:weekly.filter(w=>w.notReached).length,escalate:weekly.filter(w=>w.escalate).length,
   callsMade:calls.length,outcomes,
   // Schools with at least one connected call this week (shown even when no weekly minimum is set).
   schoolsConnected:weekly.filter(w=>w.completed>0).length,schools:weekly.length
@@ -86,7 +116,9 @@ export function dayCounts(rows,schools,today,targetOf){
 // Schools still below this week's target, most calls needed first.
 // "3 / 8" against a target, or just the count when the target is 0 (no weekly minimum and nothing planned).
 export const callsText=(connected,target,of=' / ')=>target>0?connected+of+target:String(connected);
-export const toConnect=(rows,schools,today,targetOf)=>weeklyConnects(rows,schools,today,targetOf).filter(w=>w.remaining>0).sort((a,b)=>b.remaining-a.remaining||a.school.localeCompare(b.school));
+// Tried enough, not reached (left out of toConnect), and schools to escalate.
+export const notReachedSchools=(rows,schools,today,targetOf)=>weeklyReach(rows,schools,today,targetOf).filter(w=>w.notReached||w.escalate).sort((a,b)=>Number(b.escalate)-Number(a.escalate)||b.tried-a.tried||a.school.localeCompare(b.school));
+export const toConnect=(rows,schools,today,targetOf)=>weeklyReach(rows,schools,today,targetOf).filter(w=>w.remaining>0&&!w.notReached).sort((a,b)=>b.remaining-a.remaining||a.school.localeCompare(b.school));
 
 // Super Admin: consultants (from their School Success grants) and the schools nobody is allocated to.
 // consultants: [{userId,name,schools}] · returns a map school → consultant names, and the unassigned schools.
