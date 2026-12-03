@@ -25,7 +25,8 @@ const FIELDS={
   ['Plan: activity and game',[['activity','Class activity','area'],['game','Game','area']]],
   ['Checks',[['check_learn','Learn page check','area','What each child does'],['check_find','Find and Read check','area','What each child reads']]],
   ['Videos',[['action_video','Action video','url','https:// link'],['summary_video','Summary video','url','https:// link'],['rhyme_video','Rhyme video','url','https:// link']]]],
- chapter:[],
+ chapter:[
+  ['Lesson plan and check',[['objective','Objective','area','What children will be able to do. Plan uses it; empty: a general objective'],['check','Lesson check','area','What each child does or answers at the end of the lesson']]]],
  writing:[
   ['Writing',[['activity','Activity','area'],['check','Check','area','What each child writes']]],
   ['Videos',[['big_video','Big letter video','url','https:// link'],['small_video','Small letter video','url','https:// link']]]]

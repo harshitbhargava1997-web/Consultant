@@ -26,7 +26,8 @@ async function context(req,q){
  }
  const id=typeof q.book==='string'?q.book:'',index=readIndex((await store.get(INDEX_KEY))?.value),meta=index.books.find(b=>b.id===id&&b.current>0);
  if(!meta)throw Error('This book is not published');
- if(meta.kind!=='reading')throw Error('Checks belong to the Reading Book');
+ // Checks belong to a Reading Book (letters) or a Chapter book (lessons and unit checks; 3 December 2026).
+ if(meta.kind!=='reading'&&meta.kind!=='chapter')throw Error('Checks belong to the Reading Book or a Chapter book');
  const book=(await store.get(versionKey(id,meta.current)))?.value;if(!book)throw Error('503:This book could not be loaded. Try again.');
  const students=readStudents((await store.get(studentsKey(school)))?.value).students.filter(s=>!s.archived&&s.grade===meta.grade);
  return {a,store,school,by,book,meta,students};
@@ -46,9 +47,10 @@ export async function POST(req){return withRequest(req,async()=>{try{
  const group=bookGroups(book).find(g=>g.n===Number(body.group)),key=checksKey(school,cls,body.book);
  for(let i=0;i<3;i++){
   const saved=await store.get(key),now=new Date().toISOString();
-  const {record,audit}=applyCheck(saved?.value,body,{studentIds:kids.map(s=>s.id),groupLetters:group?group.letters.map(l=>l.lo):[],by,now});
-  if(body.kind==='letter'&&!book.letters.some(l=>l.lo===String(body.letter).toLowerCase()))throw Error('This letter is not in the book');
-  if(body.kind!=='letter'&&!group)throw Error('This group is not in the book');
+  const chapter=book.kind==='chapter';
+  const {record,audit}=applyCheck(saved?.value,body,{studentIds:kids.map(s=>s.id),groupLetters:group?group.letters.map(l=>l.lo):[],by,now,chapter});
+  if(body.kind==='letter'&&!book.letters.some(l=>l.lo===String(body.letter).toLowerCase()))throw Error(chapter?'This lesson is not in the book':'This letter is not in the book');
+  if(body.kind!=='letter'&&!group)throw Error(chapter?'This part of the book is not in the book':'This group is not in the book');
   if(!await store.put(key,record,saved?saved.revision:null))continue;
   await database().prepare('INSERT INTO portal_audit(id,actor,action,record,created) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),a.email,audit,key,now).run();
   return Response.json({checks:readChecks(record)},{headers});

@@ -20,12 +20,12 @@ const url=v=>{const s=text(v);if(!s)return '';try{const u=new URL(s);return u.pr
 export const COLUMNS={
  reading:['group','letter','action','words','blends','story','rhyme','activity','game','check_learn','check_find','puppet','action_video','summary_video','rhyme_video','action_picture','story_picture','word_pictures'],
  writing:['group','letter','activity','check','big_video','small_video'],
- chapter:['group','title']
+ chapter:['group','title','objective','check']
 };
 export const TEMPLATES={
  reading:'group,letter,action,words,blends,story,rhyme,activity,game,check_learn,check_find,puppet,action_video,summary_video,rhyme_video\n2,E,"Elbows in, elbows out",bed|hen|net|leg,eb|ed|de|bed,Look! A bed. // Look! A hen.,"Elbows in, elbows out // Say /e/ with me",Do the action and say /e/ round the class,Find-it race: tap every E and e,Each child does the action and says /e/,Each child reads "bed",hen,https://example.com/e-action,,\n',
  writing:'group,letter,activity,check,big_video,small_video\n2,E,Write big E in the air then on the lines,Each child writes big E and small e,,\n',
- chapter:'group,title,x_heading,x_picture,x_sentences\n1,My family,My family,,"This is my mother. // This is my father."\n'
+ chapter:'group,title,objective,check,x_heading,x_picture,x_sentences\n1,My family,,,My family,,"This is my mother. // This is my father."\n'
 };
 // Pictures (owner decision, 3 December 2026): uploaded in the editor to the existing media storage under library/
 // (never the teacher-evidence folders), named by their content hash. Spreadsheet columns hold the storage names:
@@ -73,6 +73,9 @@ export function checkBookRows(rows,kind,layout){
    if(!id){bad('Give each '+(layout?.item||'lesson').toLowerCase()+' a title');continue;}
    if(seen.has(id)){bad(title+' appears twice');continue;}seen.add(id);
    const L={group,title,letter:title,lo:id,videos:{}},err=addBlocks(L,r,blocks,title);if(err){bad(err);continue;}
+   // The lesson plan's objective and check (Plan, Teach and the lesson check use them; optional).
+   const objective=text(r.objective),check=text(r.check);if(objective.length>600||check.length>600){bad('The objective and the check are 600 characters at most ('+title+')');continue;}
+   if(objective)L.objective=objective;if(check)L.check=check;
    letters.push(L);continue;
   }
   if(!/^[A-Za-z]$|^[A-Za-z]{2}$/.test(letter)){bad('Letter must be one letter (or a two-letter sound like "ch")');continue;}
@@ -186,7 +189,7 @@ export function rowsToCsv(rows,kind,layout){
  const out=rows.map(r=>cols.map(k=>cell(lineCols.has(k)?lines(r[k]).join(' // '):r[k])).join(','));
  return '\ufeff'+[cols.join(','),...out].join('\n')+'\n';
 }
-export const FIELD_LABELS={group:'Group',letter:'Letter',action:'Action',words:'Picture words',blends:'Blends',story:'Story',rhyme:'Rhyme',activity:'Activity',game:'Game',checkLearn:'Learn check',checkFind:'Find and Read check',puppet:'Puppet',check:'Check',videos:'Videos',pictures:'Pictures',title:'Title',extra:'Your own blocks'};
+export const FIELD_LABELS={group:'Group',letter:'Letter',action:'Action',words:'Picture words',blends:'Blends',story:'Story',rhyme:'Rhyme',activity:'Activity',game:'Game',checkLearn:'Learn check',checkFind:'Find and Read check',puppet:'Puppet',check:'Check',objective:'Objective',videos:'Videos',pictures:'Pictures',title:'Title',extra:'Your own blocks'};
 // What changed between two versions of a book's letters: [{letter, lo, kind:'added'|'removed'|'changed', fields}].
 export function diffLetters(before,after){
  const prev=new Map((before||[]).map(l=>[l.lo,l])),next=new Set((after||[]).map(l=>l.lo)),out=[];
