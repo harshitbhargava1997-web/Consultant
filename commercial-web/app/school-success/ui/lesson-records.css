@@ -177,3 +177,10 @@
 .success-app .wo-st.summer,.success-app .wo-st.winter,.success-app .wo-st.festival,.success-app .wo-st.national{background:#f1ecf7;color:#4d3868}
 .success-app .ds-modal{width:480px}
 .success-app .wo-st.other{background:#f1ecf7;color:#4d3868}
+/* Library tags (owner decision, 3 December 2026): blue = saved as in the book, orange = edited. */
+.lesson-records .lr-badge.lib{background:#eef3f8;color:#3d5a80;font-weight:700}
+.lesson-records .lr-badge.lib.edited{background:#fff3e0;color:#9a5a00}
+.lesson-records .lr-from{display:flex;gap:8px;align-items:flex-start;background:#eef3f8;color:#3d5a80;border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.45}
+.lesson-records .lr-from b{color:#24456b}
+.lesson-records .lr-from.edited{background:#fff6e9;color:#8a5400}.lesson-records .lr-from.edited b{color:#6e4300}
+.lesson-records .lr-stats div.lr-stat-library{border-left-color:#3d5a80}
