@@ -243,3 +243,23 @@
 .le-pic b{font-size:13px;overflow-wrap:anywhere}.le-pic-act{display:flex;gap:6px}.le-pic-act .button{flex:1;padding:8px 6px}
 .le-pic-act .button[aria-label]{flex:none}
 .le-bulk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:#4a5a52}
+/* Added pages and blocks (book layouts, owner decision, 3 December 2026). */
+.lib .lib-xtext{font:700 clamp(22px,4vw,34px)/1.25 'Andika','Comic Sans MS',sans-serif;text-align:center;margin:6px 0 10px;color:#20322e}
+.lib .lib-xblock{margin-bottom:10px}
+.lib .lib-xlines{display:flex;flex-direction:column;gap:6px}
+.lib .lib-xlines>div{display:flex;align-items:center;gap:8px;background:#eef5f0;border-radius:10px;padding:8px 10px;font:700 20px/1.35 'Andika','Comic Sans MS',sans-serif}
+.lib .lib-xlines .lib-ic{margin:0;flex:none}
+.lib .lib-xpic{display:block;max-width:100%;max-height:320px;margin:4px auto 10px;border-radius:10px;object-fit:contain;background:#fff}
+.lib .lib-xnote{background:#fff7e6;border:1px dashed #e0b45c;border-radius:10px;padding:8px 10px;font-size:13.5px;margin-bottom:10px;color:#5a3c00}
+.lib.lib-proj .lib-tonly{display:none}
+.le-mode{display:inline-flex;border:1px solid #cfdcd4;border-radius:10px;overflow:hidden}.le-mode button{min-height:38px;padding:0 14px;border:0;background:#fff;font:inherit;font-size:13px;font-weight:700;color:#1f5f47;cursor:pointer}.le-mode button.on{background:#1f5f47;color:#fff}
+.le-lay{display:grid;grid-template-columns:240px minmax(0,1fr);gap:14px;align-items:start}
+.le-plist{border:1px solid var(--ll);border-radius:12px;padding:8px;background:#fbfcfb;display:flex;flex-direction:column;gap:4px}
+.le-prow{display:flex;align-items:center;gap:6px}.le-prow .le-lbtn{flex:1}
+.le-blk{display:flex;align-items:center;gap:8px;border:1px solid var(--ll);border-radius:10px;padding:8px 10px;background:#fff;margin-bottom:6px}
+.le-blk.on{border-color:#2b6d55;box-shadow:0 0 0 2px #cfe6da}.le-blk>button.le-bname{flex:1;text-align:left;border:0;background:none;font:inherit;cursor:pointer;min-height:36px}
+.le-blk small{display:block;color:#6b7a72;font-size:11.5px}.le-lock{font-size:11.5px;color:#6b7a72;white-space:nowrap}
+.le-names{display:flex;gap:10px;flex-wrap:wrap}.le-names .field{width:180px;margin:0}
+.le-check{display:flex;align-items:center;gap:8px;font-size:13px;min-height:36px}.le-check input{width:18px;height:18px}
+@container le (max-width:760px){.le-lay{grid-template-columns:1fr}}
+.lib .lib-lchip.t b,.lib .lib-lt.t b{font-family:inherit;font-size:15px;font-weight:600;line-height:1.25;color:var(--ink,#1f2a24);max-width:220px}
