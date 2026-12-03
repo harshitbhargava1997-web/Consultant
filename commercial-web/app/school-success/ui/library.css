@@ -128,3 +128,36 @@
 .lib.lib-proj .lib-storypic{width:100%;max-width:900px;margin:0 auto}
 .lib .lib-card p{margin:6px 0}
 .lib .lib-sub{margin:2px 0 6px;color:#6d7a73;font-size:13px}
+
+/* Library lessons (owner decision, 3 December 2026; prototype docs/prototypes/library-lessons-simple.html). */
+.lib .lib-tabs button{white-space:nowrap}
+.lib .lib-continue{display:flex;align-items:center;gap:10px;background:#20322e;color:#fff;border-radius:14px;padding:10px 12px;margin:0 0 10px}
+.lib .lib-continue small{display:block;opacity:.75;font-size:11.5px}.lib .lib-continue b{font-size:14px}
+.lib .lib-continue button{margin-left:auto;display:inline-flex;align-items:center;gap:5px;background:#fff;color:#20322e;border:0;border-radius:10px;padding:9px 12px;font-weight:900;white-space:nowrap;cursor:pointer}
+.lib .lib-lc-hint{margin:2px 2px 8px}
+.lib .lib-lc{background:#fff;border:1px solid var(--ll);border-left:5px solid var(--lg);border-radius:14px;padding:11px 12px;margin-bottom:10px}
+.lib .lib-lc-t{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:inherit}
+.lib .lib-lc-t b{display:block;font-size:15.5px}.lib .lib-lc-t small{display:block;color:#6d7a73;font-size:12.5px;margin-top:2px}
+.lib .lib-lc-go{display:inline-flex;align-items:center;color:var(--lg);font-weight:800;font-size:12.5px;white-space:nowrap}
+.lib .lib-lc-row{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;margin-top:10px}.lib .lib-lc-row.one{grid-template-columns:1fr}
+.lib .lib-lc-row .button{justify-content:center;min-height:44px}
+.lib .lib-dark{background:#20322e;color:#fff;border-color:#20322e}
+.lib .lib-lc-check{display:block;background:none;border:0;padding:8px 0 0;color:var(--lg);font-weight:700;font-size:12.5px;cursor:pointer;text-align:left}
+.lib .lib-lc-group{margin-top:2px;justify-content:center}
+.lib .lib-lp-sec{margin:10px 0}.lib .lib-lp-sec h4{margin:0 0 3px;font-size:11.5px;font-weight:800;color:var(--lg);text-transform:uppercase;letter-spacing:.04em}.lib .lib-lp-sec p{margin:0;font-size:14px;line-height:1.5}
+.lib .lib-lp-steps{margin:4px 0 10px;padding-left:20px;font-size:14px}.lib .lib-lp-steps li{margin:6px 0}.lib .lib-lp-steps small{display:block;color:#6d7a73}
+.lib .lib-chips span{display:inline-block;background:var(--lm);color:var(--lg);border-radius:12px;padding:3px 9px;font-size:12px;font-weight:800;margin:0 4px 4px 0}
+.lib .lib-lp-actions{display:grid;gap:8px;margin-top:12px}
+.lib .lib-from{background:#eef3f8;color:#3d5a80;border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:700;margin-bottom:10px}
+.lib .lib-opt{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}.lib .lib-opt button{border:1px solid var(--ll);background:#fff;border-radius:16px;padding:7px 12px;font-weight:700;font-size:13px;cursor:pointer}.lib .lib-opt .on{background:var(--lg);color:#fff;border-color:var(--lg)}
+.lib .lib-date{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ll);border-radius:16px;padding:3px 8px;font-size:13px;font-weight:700}.lib .lib-date input{border:0;font:inherit;background:none}.lib .lib-date.wide{margin:4px 0 10px}
+.lib .lib-periods{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}.lib .lib-periods button{min-width:40px;height:40px;border:1px solid var(--ll);background:#fff;border-radius:20px;font-weight:800;cursor:pointer;padding:0 10px}.lib .lib-periods .on{background:var(--lg);color:#fff;border-color:var(--lg)}.lib .lib-periods .taken{background:#f1f3f2;color:#9aa49f}
+.lib .lib-warn{display:flex;gap:6px;align-items:center;color:#a1461c;font-size:12.5px;font-weight:700;margin:4px 0}
+.lib .lib-field small{display:block;font-size:11px;font-weight:800;color:#6d7a73;margin-bottom:3px}.lib .lib-field input,.lib .lib-field textarea{width:100%;font:inherit;border:1px solid var(--ll);border-radius:8px;padding:6px 8px}
+.lib .lib-filled{display:flex;gap:10px;align-items:center;background:#f6fbf8;border:1px solid #9cd3b0;border-radius:12px;padding:10px 12px;margin-bottom:10px}.lib .lib-filled b{display:block;font-size:14px}.lib .lib-filled small{color:#6d7a73;font-size:12px}
+.lib .lib-filled-tick{width:30px;height:30px;border-radius:50%;background:var(--lg);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.lib .lib-filled button{margin-left:auto;color:var(--lg);font-weight:800;border:1px solid var(--ll);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
+.lib .lib-day{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--ll);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px}.lib .lib-day b{display:block;font-size:13.5px}.lib .lib-day small{display:block;color:#6d7a73;font-size:11.5px}
+.lib .lib-day-d{flex:none;font-weight:800;color:var(--lg);font-size:12.5px;width:118px}.lib .lib-day-d input{width:100%;font:inherit;font-weight:800;color:var(--lg);border:1px solid var(--ll);border-radius:8px;padding:4px}
+.lib .lib-day.skip{background:#fff6e6}.lib .lib-day.bad{border-color:#e7a08f;background:#fdf1ee}.lib .lib-day.bad small{color:#a1461c;font-weight:700}.lib .lib-day.ok small{color:var(--lg);font-weight:700}
+.lib .lib-toast{display:flex;gap:8px;align-items:center;background:#20322e;color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px}.lib .lib-toast button{margin-left:auto;background:none;border:0;color:#fff;cursor:pointer}

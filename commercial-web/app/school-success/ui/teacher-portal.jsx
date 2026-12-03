@@ -1,7 +1,7 @@
 'use client';
 import {requestJson} from '@/lib/school-success/request-json';
 import {successFetch} from '@/lib/school-success/client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle, ClipboardList, Camera, ArrowLeft, Languages, BookOpenCheck, KeyRound, LogOut } from 'lucide-react';
 import TeacherLogin, {ChangePin} from './teacher-login';
 import TeacherPinAdmin from './teacher-pin-admin';
@@ -108,6 +108,10 @@ export default function TeacherPortal({ data, school, refresh }) {
         if (prepared.saved) return prepared;
         return request({ action: 'commit', token: prepared.token, submission });
     }
+    // Library lessons (owner decisions, 2–3 December 2026): "Add to plan" and "Plan the rest of a group" save through
+    // saveOne like any other plan. Only a signed-in teacher gets this; the latest functions are read through a ref.
+    const planFns = useRef({}); planFns.current = { saveOne, dayApi, loadSummary };
+    const planApi = useMemo(() => schoolLink && selectedSchool && teacherValue ? { save: sub => planFns.current.saveOne(sub), lessons: summary?.lessons || [], readDays: (from, to) => planFns.current.dayApi({ action: 'read', from, to }), refresh: () => planFns.current.loadSummary() } : null, [schoolLink, selectedSchool, teacherValue, summary?.lessons]);
     async function submit(e) { e.preventDefault(); if (busy) return; setError(''); setReceipt(null);
         const subs = planSubmissions({ ...plan, school: selectedSchool, teacher: teacherValue });
         let saved = { ...(plan.saved || {}) };
@@ -170,7 +174,7 @@ export default function TeacherPortal({ data, school, refresh }) {
          {mode === '' && <TeacherHome summary={summary} language={language} teacher={teacherValue} school={selectedSchool} newFeedback={newFeedbackCount(summary, who)} onRead={readPlan} onEvidence={openLesson} onPlan={() => go('preparation')} dayApi={selectedSchool && teacherValue ? dayApi : undefined} loading={summaryLoading} error={summaryError} onRetry={loadSummary} notice={receiptCard}/>}
          {mode === 'read' && readTarget && <PlanReader key={readTarget.token + ':' + readTarget.period} marks={(summary?.feedback || []).flatMap(f => f.highlights || [])} token={readTarget.token} periodIndex={readTarget.period} match={readTarget.match} request={request} language={language} today={summary?.today || day()} onBack={() => go('')} onEvidence={openLesson}/>}
          {mode === 'evidence' && <div id="lesson-evidence"><LessonEvidence language={language} key={selectedSchool + '|' + teacherValue + '|' + resumeToken} token={resumeToken} headers={contextHeaders} uploadsEnabled={data.uploadsEnabled} school={selectedSchool} teacher={teacherValue} compactSearch lessonChoices={summary?.lessons} onPickLesson={token => openLesson(token)} initialPeriod={evPeriod} onReadPlan={readPlan} onHome={() => go('')} nextLesson={next && { badge: dayLabel(next.plannedOn, language).split(',')[0], title: label(next.periods[0] || {}) + (next.periods.length > 1 ? ' +' + (next.periods.length - 1) : ''), subtitle: (next.periods[0]?.topic || '') + ' · ' + t('Read plan','योजना पढ़ें'), onOpen: () => readPlan(next.resumeToken, 0, next.periods[0]) }} onSaved={async () => { void loadSummary(); }}/></div>}
-         {mode === 'library' && libraryOpen && <LibraryReader key={selectedSchool + '|' + teacherValue} onEvidence={() => go('evidence')}/>}
+         {mode === 'library' && libraryOpen && <LibraryReader key={selectedSchool + '|' + teacherValue} onEvidence={() => go('evidence')} planApi={planApi}/>}
          {mode === 'feedback' && <div className="ta-feedback"><FeedbackCard summary={summary} language={language} who={who} onOpen={token => readPlan(token, 0)} onNote={noteFeedback} filters/></div>}
          {mode === 'preparation' && <LessonPlanForm key={draftKey} language={language} plan={plan} setPlan={setPlan} identity={identity} submit={submit} busy={busy} error={error} canSave={!!selectedSchool && !!teacherValue} draftStatus={draftStatus} today={day()} savedLessons={summary?.lessons || []} onReadSaved={schoolLink ? readPlan : null} dayApi={selectedSchool && teacherValue ? dayApi : undefined}/>}
          {mode !== 'preparation' && error && <div className="alert error" role="alert">{error}</div>}

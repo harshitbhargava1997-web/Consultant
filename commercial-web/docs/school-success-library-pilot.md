@@ -171,10 +171,39 @@ Child names never appear in logs, exports, the projector or the QR view.
   - The Student 360° PDF.
   - Teacher 360° "checks on time".
 
+## What the Library lessons PR builds (owner decisions, 2–3 December 2026)
+
+Decisions are recorded in PR 77 (`docs/school-success-library-v2.md` §4 and §12). The simpler screens are in `docs/prototypes/library-lessons-simple.html`. This works on the pilot books as they are: no new content, no schema change.
+
+- **Activities → one short card per class.** Each letter has two classes: "Learn E e + Big E" and "Find and Read E e + Small e". A card shows the minutes, the steps and the check, with two buttons: **▶ Teach** and **📅 Add to plan**. Tap the card to read the full plan. Below the cards: "Letter check only", and **Plan whole Group N** (or "Plan the rest of Group N from E e").
+- **Every class is a ready lesson plan** in the portal's six plan fields. The text is drawn from the letter's data (`lib/school-success/library-lessons.js`) and kept within the form's 650 characters per field. The group check has its own plan.
+- **Add to plan:**
+  - The teacher chooses a day (next school day, the day after, or a date) and a period (1–7 or Extra).
+  - Warnings appear for a Sunday, a no-plan day (day status) and a period already planned that day.
+  - "Plan filled: 6 of 6 parts · Edit" opens the six fields to change.
+  - The plan is saved through the existing save path (prepare → commit) as an ordinary lesson plan: subject Phonics / Literacy, with the class from the Library's class picker. It is saved as a one-day weekly plan, so the chosen period number is kept.
+- **Plan whole group:**
+  - One class per school day, Monday–Saturday, from the chosen letter to the end of the group, then the group check.
+  - Days marked holiday, exam, vacation or absent in day status are skipped and shown.
+  - Each day can be changed. Saving is blocked while a day clashes with a planned period, falls on a no-plan day, or two classes share a day.
+  - Plans are saved one by one ("Saving 3 of 7"). After a failure, "Save the rest" continues without repeating what was saved.
+- **From Library tag:**
+  - After saving, the app records which Library lesson each plan came from, as one append-only `success_entries` row per plan (kind `library-plan-link`, id `library-plan-link-<submission id>`).
+  - **"Edited"** is worked out on the server by comparing the saved plan's six fields with the lesson. The browser's word is never used.
+  - Route: `api/school-success/library-plan-links`. GET returns the signed-in teacher's own links; School Success staff (not leaders) pass `?school&teacher`. POST is for teachers only, with the pilot open and the plan already saved.
+  - The audit row records the action and the link id only.
+- **Continue** (on the book screen) opens today's Library lesson if today's plan came from this book. Otherwise it opens the class after the last letter check.
+- **Only teachers signed in with their PIN** see Add to plan and Plan whole group. The staff preview of the Library is unchanged.
+- **Not yet (next PRs):**
+  - Showing the "From Library · edited" tag in Teacher 360° and on the teacher's Home.
+  - Hindi lesson text.
+  - Lessons for Writing Books.
+
 ## Rollback
 
 - **PR 1** adds two routes, two User Management tabs and settings rows (`libraryPilot`, `students:*`). Nothing existing changes.
 - **PR 2** adds one route, the Library page, the reader and the teacher Library tab, which only shows for pilot teachers. Reverting it hides the Library; the `library*` settings rows can stay.
 - **PR 3** adds one route (`library-checks`) and the checks screens inside the Library. Reverting it removes the checks screens; the `libraryChecks:*` rows can stay.
 - **PR 4** adds one read-only route and one page. Reverting it removes the page.
+- **Library lessons PR** adds one route (`library-plan-links`) and the lesson screens. Reverting it brings back the earlier Activities tab. Plans already saved stay ordinary lesson plans; the `library-plan-link` rows can stay.
 - **To roll back,** revert the PR. The settings rows can stay: nothing reads them without the code.
