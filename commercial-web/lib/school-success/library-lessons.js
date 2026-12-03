@@ -45,8 +45,9 @@ export function teachSteps(book,l,lesson){
  }
  if(lesson==='write')return [
   {t:'Warm-up',m:2,what:'Finger rhyme and shoulder rolls; show the pencil grip (pinch and hold).',scr:'form'},
-  {t:'Air writing',m:3,what:`Children write big ${l.letter} and small ${l.lo} in the air with the formation talk, saying /${l.lo}/.`,scr:'form'},
-  {t:'Model',m:3,what:`Write ${l.letter} and ${l.lo} on four lines on the board. The Writing Book shows the model.`,scr:'page:big'},
+  {t:'Air writing',m:2,what:`Children write big ${l.letter} and small ${l.lo} in the air with the formation talk, saying /${l.lo}/ (whole arm: gross motor).`,scr:'form'},
+  {t:'Tactile tracing',m:3,what:`Children trace big ${l.letter} and small ${l.lo} with one finger on sandpaper letters or in a sand, salt or rice tray, saying /${l.lo}/ each time. This builds the finger control the pencil needs (fine motor).`,scr:'page:big'},
+  {t:'Model',m:2,what:`Write ${l.letter} and ${l.lo} on four lines on the board. The writing pages show the model.`,scr:'page:big'},
   {t:`Big ${l.letter} in copies`,m:4,what:`A row of big ${l.letter} on the four lines, starting at the top line. Check each child's grip and starting point.`,scr:'page:big'},
   {t:`Small ${l.lo} in copies`,m:4,what:`A row of small ${l.lo}, starting at the right line.`,scr:'page:small'},
   {t:'Check',m:2,what:`Each child writes ${l.letter} ${l.lo} once. Mark only children not yet secure.`,scr:'check',check:true}];
@@ -83,7 +84,7 @@ export const checkLabel=lesson=>({read:'Sound, Read',write:'Write',learn:'Sound'
 // Resources shown inside the plan and the Teach steps (not on the card).
 export function lessonResources(l,lesson){
  if(lesson==='read')return [l.story?.length&&'Story',l.rhyme?.length&&'Rhyme',l.videos?.action&&'Action video',l.videos?.rhyme&&'Rhyme video','Flashcards','Blend cards',l.puppet&&'Puppet'].filter(Boolean);
- if(lesson==='write')return ['Writing Book','Copies with four lines','Board'];
+ if(lesson==='write')return ['Writing pages','Sandpaper letters or sand tray','Copies with four lines','Board'];
  if(lesson==='learn')return [l.story?.length&&'Story',l.rhyme?.length&&'Rhyme',l.videos?.action&&'Action video',l.videos?.rhyme&&'Rhyme video','Flashcards',l.puppet&&'Puppet'].filter(Boolean);
  return [l.videos?.action&&'Action video','Blend cards',l.game&&'Game'].filter(Boolean);
 }
@@ -99,9 +100,9 @@ export function lessonPlan(book,l,lesson){
   review:clip(`Letter check (Sound, Read): ${readCheck(l)} Mark only the children who are not secure. Next: Writing ${l.letter} ${l.lo}.`)};
  if(lesson==='write')return {
   objective:clip(`Children form big ${l.letter} and small ${l.lo} correctly on four lines with a good pencil grip.`),
-  materials:clip(`Writing Book (big ${l.letter} and small ${l.lo}) as the model, copies with four lines, pencils, board.`),
+  materials:clip(`Writing pages (big ${l.letter} and small ${l.lo}) as the model, sandpaper letters or a sand, salt or rice tray, copies with four lines, pencils, board.`),
   teacher:clip(`Show the pencil grip. Model big ${l.letter} and small ${l.lo} in the air and on four lines on the board, saying /${l.lo}/. Walk round and check grip and starting point.`),
-  student:clip(`Children write ${l.letter} and ${l.lo} in the air, then a row of big ${l.letter} and a row of small ${l.lo} in their copies.`),
+  student:clip(`Children write ${l.letter} and ${l.lo} in the air, trace them with a finger on sandpaper or in a tray, then write a row of big ${l.letter} and a row of small ${l.lo} in their copies.`),
   practice:clip(`Rows of big ${l.letter} and small ${l.lo} in copies.`),
   review:clip(`Writing check (Write): each child writes ${l.letter} ${l.lo} once. Mark only the children who are not secure. Continue on another day if needed.`)};
  if(lesson==='learn')return {

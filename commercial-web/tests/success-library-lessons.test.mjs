@@ -32,7 +32,9 @@ test('each letter has a Reading and a Writing reference lesson: six fields, six 
  const [read,write]=lessonsOf(book,E);
  assert.equal(read.key,'e:read');assert.equal(read.check,'Sound, Read');assert.equal(write.check,'Write');
  assert.deepEqual(read.steps.map(x=>[x.t,x.m]),[['Revision',4],['Story & song',8],['Picture words',6],['Form the letter',3],['Blend and read',10],['Check',4]]);
- assert.equal(read.minutes,35);assert.equal(write.minutes,18);assert.equal(write.steps.length,6);
+ assert.equal(read.minutes,35);assert.equal(write.minutes,19);
+ assert.deepEqual(write.steps.map(x=>[x.t,x.m]),[['Warm-up',2],['Air writing',2],['Tactile tracing',3],['Model',2],['Big E in copies',4],['Small e in copies',4],['Check',2]],'tactile tracing after air writing, before the pencil');
+ assert.match(write.steps[2].what,/sandpaper letters or in a sand, salt or rice tray/);
  assert.ok(!read.steps.some(x=>/Writing Book|copies|four lines/.test(x.what)),'no writing step in the Reading lesson');
  assert.match(read.steps[3].what,/No pencil/);assert.ok(read.steps.at(-1).check&&write.steps.at(-1).check);
  assert.ok(read.resources.includes('Puppet'));
@@ -97,7 +99,7 @@ test('Plan whole group: Reading and Writing in their own periods and pace, no-pl
   ['2026-12-08','Writing F f · day 1 of 2',6,false],
   ['2026-12-09','Writing F f · day 2 of 2',6,false],
   ['2026-12-10','check',3,false]]);
- const w=rows.find(r=>r.title==='Writing E e · day 2 of 2');assert.deepEqual([w.day,w.days,w.steps],[2,2,[3,4,5]]);
+ const w=rows.find(r=>r.title==='Writing E e · day 2 of 2');assert.deepEqual([w.day,w.days,w.steps],[2,2,[4,5,6]],'day 2: Big E, Small e, Check');
  const r2=groupSchedule(book,g2,'f',{start:'2026-12-06',readDays:2,writeDays:1,readPeriod:3,writePeriod:6,taken});
  assert.deepEqual(r2.map(r=>[r.date,r.title,!!r.clash]),[['2026-12-07','Reading F f · day 1 of 2',false],['2026-12-07','Writing F f',false],['2026-12-08','Reading F f · day 2 of 2',true],['2026-12-09','Group 2 check',false]],'a Sunday start moves to Monday; clashes flagged');
  const x=groupSchedule(book,g2,'e',{start:'2026-12-07',readPeriod:8,writePeriod:8,taken:()=>new Set([8])});
