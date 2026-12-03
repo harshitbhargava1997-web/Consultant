@@ -3,7 +3,7 @@ import {service} from '@/lib/school-success/database';
 import {configStore} from '@/lib/school-success/teacher-pin';
 import {PILOT_KEY,readPilot,pilotOpen} from '@/lib/school-success/library-pilot';
 import {INDEX_KEY,versionKey,readIndex,bookGroups} from '@/lib/school-success/library';
-import {LESSONS,LINK_KIND,linkId,lessonPlan,lessonTitle,groupCheckPlan,planEdited,parseLink} from '@/lib/school-success/library-lessons';
+import {ALL_LESSONS,LINK_KIND,linkId,dayPlan,lessonTitle,teachSteps,MAX_DAYS,groupCheckPlan,planEdited,parseLink} from '@/lib/school-success/library-lessons';
 import {submissionPlans,appendLibraryLink,libraryLinkRows} from '@/lib/school-success/live';
 export const runtime='nodejs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
@@ -13,7 +13,10 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // teacher's app records which Library lesson it came from, as one append-only success_entries row per submission.
 // "Edited" is worked out here, by comparing the saved plan's six fields with the lesson, never taken from the browser.
 //   GET                         → {links}  a teacher's own links; School Success staff: ?school=… (&teacher=…)
-//   POST {book, version, lesson:'learn'|'find'|'group-check', letter | group, submissionId} → {link}
+//   POST {book, version, lesson:'read'|'write'|'group-check' (or the earlier 'learn'|'find'), letter | group,
+//         submissionId, day, days, steps} → {link}
+// A lesson spread over several days is one link per day: day d of n (1–3) and the step indices taught that day. The
+// expected plan for that day is rebuilt here from the book, so "edited" is still decided by the server.
 // No children's details are stored; the audit row records the action and the link id only.
 async function teacher(a,store){
  if(a.role!=='school-teacher'||!a.name||!a.school)throw Error('403:Choose your name and enter your PIN first.');
@@ -45,11 +48,19 @@ export async function POST(req){return withRequest(req,async()=>{try{
  const version=Number(body.version);
  if(!Number.isInteger(version)||!meta.versions.some(v=>v.n===version))throw Error('This version of the book is not published');
  const book=(await store.get(versionKey(meta.id,version)))?.value;if(!book)throw Error('503:This book could not be loaded. Try again.');
- let plan,title,letter='',group=0;
- if(LESSONS.includes(body.lesson)){
+ let plan,title,letter='',group=0,day=1,days=1,steps=[];
+ if(ALL_LESSONS.includes(body.lesson)){
   const l=book.letters.find(x=>x.lo===String(body.letter||'').toLowerCase());if(!l)throw Error('This letter is not in the book');
   const page=bookGroups(book).flatMap(g=>g.letters).find(x=>x.lo===l.lo);
-  plan=lessonPlan(book,page,body.lesson);title=lessonTitle(page,body.lesson);letter=l.lo;
+  days=body.days===undefined?1:Number(body.days);day=body.day===undefined?1:Number(body.day);
+  if(!Number.isInteger(days)||days<1||days>MAX_DAYS)throw Error('Choose 1 to '+MAX_DAYS+' days');
+  if(days>1){
+   const all=teachSteps(book,page,body.lesson);
+   steps=Array.isArray(body.steps)?[...new Set(body.steps.map(Number))].sort((a,b)=>a-b):[];
+   if(!Number.isInteger(day)||day<1||day>days||!steps.length||steps.some(i=>!Number.isInteger(i)||i<0||i>=all.length))throw Error('Choose the steps for this day');
+   if(day<days&&steps.some(i=>all[i].check)||day===days&&all.some((s,i)=>s.check&&!steps.includes(i)))throw Error('The check is on the last day');
+  }else if(days!==1||day!==1)throw Error('Choose the days for this lesson');
+  plan=dayPlan(book,page,body.lesson,{day,days,stepIdx:steps});title=lessonTitle(page,body.lesson,day,days);letter=l.lo;
  }else if(body.lesson==='group-check'){
   const g=bookGroups(book).find(x=>x.n===Number(body.group));if(!g)throw Error('This group is not in the book');
   plan=groupCheckPlan(g);title=`Group ${g.n} check`;group=g.n;
@@ -57,7 +68,7 @@ export async function POST(req){return withRequest(req,async()=>{try{
  const rows=await submissionPlans({school,teacher:name,submissionId});
  if(!rows.length)throw Error('409:Save the plan first, then try again.');
  const edited=rows.some(r=>planEdited(r.lesson_reflection,plan)),now=new Date().toISOString(),id=linkId(submissionId);
- const payload={teacher:name.slice(0,160),book:meta.id,version,letter,group,lesson:body.lesson,title,edited};
+ const payload={teacher:name.slice(0,160),book:meta.id,version,letter,group,lesson:body.lesson,...(days>1?{day,days,steps}:{}),title,edited};
  const result=await appendLibraryLink({id,school,kind:LINK_KIND,owner:a.email,payload:JSON.stringify(payload),updated:now});
  if(!result.alreadySaved)await database().prepare('INSERT INTO portal_audit(id,actor,action,record,created) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),a.email,'library-plan-linked',id,now).run();
  const {teacher:_t,...link}=payload;

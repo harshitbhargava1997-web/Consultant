@@ -4,7 +4,7 @@ import {X,Users,Play,Pause,RotateCcw,Monitor,ChevronLeft,ChevronRight,Check} fro
 import {successFetch} from '@/lib/school-success/client';
 import {SK,SKILL_NAMES,MARK_NAMES,LESSON_SKILLS,worst,describe,letterMarks,letterScore,groupMarks,groupScore,average,band,flaggedLetters,levelOf} from '@/lib/school-success/library-checks';
 import {PageBody} from './library-reader';
-import {teachSteps,lessonTitle} from '@/lib/school-success/library-lessons';
+import {teachSteps,lessonTitle,checkLabel} from '@/lib/school-success/library-lessons';
 
 // Library checks in the teacher app (owner decision, 30 November 2026): the class picker, letter checks after each
 // class, the child-by-child group check, re-checks, Class progress with Student 360° and Teach this lesson.
@@ -47,11 +47,12 @@ export const lessonDone=(c,l,lesson)=>c.checks.letters[l.lo]?.[lesson];
 // The letter check after a class: inline (Teach this lesson) or in a sheet (Activities).
 export function LetterCheck({c,l,lesson,marks,setMarks}){
  const skills=LESSON_SKILLS[lesson];
- return needClass(c)||<><p className="hint">{lesson==='learn'?`Each child does the action and says /${l.lo}/.`:`Each child reads "${l.blends.at(-1)}" and writes small ${l.lo}.`} Everyone starts Secure: tap only the children who are not (✓ → ~ → ✗).</p><Summary n={counts(c.students,marks,skills)}/><Rows students={c.students} skills={skills} marks={marks} setMarks={setMarks}/></>;
+ const w=l.blends?.at(-1)||'',what={learn:`Each child does the action and says /${l.lo}/.`,find:`Each child reads "${w}" and writes small ${l.lo}.`,read:`Each child does the action, says /${l.lo}/ and reads "${w}".`,write:`Each child writes ${l.letter} ${l.lo} once in their copy.`}[lesson];
+ return needClass(c)||<><p className="hint">{what} Everyone starts Secure: tap only the children who are not (✓ → ~ → ✗).</p><Summary n={counts(c.students,marks,skills)}/><Rows students={c.students} skills={skills} marks={marks} setMarks={setMarks}/></>;
 }
 export function LetterCheckSheet({c,l,lesson,onClose,onSaved}){
  const [marks,setMarks]=useState(()=>lessonDone(c,l,lesson)?.marks||{});
- return <Sheet title={`Letter check · ${l.letter} ${l.lo} ${lesson==='learn'?'Learn':'Find and Read'}`} onClose={onClose}><LetterCheck c={c} l={l} lesson={lesson} marks={marks} setMarks={setMarks}/>{c.error&&<div className="alert error" role="alert">{c.error}</div>}
+ return <Sheet title={`${lesson==='write'?'Writing check':'Letter check'} · ${lessonTitle(l,lesson)}`} onClose={onClose}><LetterCheck c={c} l={l} lesson={lesson} marks={marks} setMarks={setMarks}/>{c.error&&<div className="alert error" role="alert">{c.error}</div>}
   {c.students?.length>0&&<button type="button" className="button primary full" disabled={c.busy} onClick={async()=>{if(await c.save({kind:'letter',letter:l.lo,lesson,marks})){onSaved?.();onClose();}}}>{c.busy?'Saving…':'Save letter check'}</button>}</Sheet>;
 }
 // The child-by-child group check (or a correction of it).
@@ -122,19 +123,22 @@ function ClassScreen({book,l,s,i,n,go,exit}){
  if(s.scr==='rhyme')body=<div className="lib-cstext">{(s.rhyme?.length?s.rhyme:[l.action]).map((x,j)=><div key={j}>{x}</div>)}</div>;
  if(s.scr==='act')body=<><div className="lib-csb sm">{l.action}</div><div className="lib-csb">/{l.lo}/</div></>;
  if(s.scr==='blend')body=<div className="lib-cst">{l.blends.map(b=><b key={b}>{b}</b>)}</div>;
+ if(s.scr==='form')body=<><div className="lib-csb">{l.letter} {l.lo}</div><div className="lib-csb sm">Write it in the air with me</div></>;
  if(s.scr==='check')body=<><div className="lib-csb">{l.letter} {l.lo}</div><div className="lib-csb sm">Say the sound and show the action</div></>;
  if(s.scr.startsWith('page:'))body=<div className="lib-page"><PageBody book={book} l={l} section={s.scr.slice(5)}/></div>;
  return <div className="lib lib-proj" role="dialog" aria-label="Class screen"><div className="lib-pbanner">Class screen · step {i+1}: {s.t} · teacher notes hidden</div>{body}<div className="lib-pbar"><button type="button" disabled={!i} onClick={()=>go(i-1)}>‹ Step</button><button type="button" disabled={i>=n-1} onClick={()=>go(i+1)}>Step ›</button><button type="button" className="x" onClick={exit}>✕ Back to teacher view</button></div></div>;
 }
-export function TeachMode({book,l,lesson,c,onClose,onEvidence}){
- const steps=teachSteps(book,l,lesson),total=steps.reduce((t,s)=>t+s.m,0);
+// part: one day of a lesson spread over several days {day, days, steps (step indices)}; without it, the whole lesson.
+export function TeachMode({book,l,lesson,part=null,c,onClose,onEvidence}){
+ const all=teachSteps(book,l,lesson),steps=part?.steps?.length?all.filter((_,j)=>part.steps.includes(j)):all,total=steps.reduce((t,s)=>t+s.m,0);
+ const hasCheck=steps.some(x=>x.check),days=part?.days||1,day=part?.day||1;
  const [i,setI]=useState(0),[sec,setSec]=useState(steps[0].m*60),[run,setRun]=useState(false),[screen,setScreen]=useState(false),[done,setDone]=useState(false),[marks,setMarks]=useState(()=>lessonDone(c,l,lesson)?.marks||{});
  const timer=useRef(null);
  useEffect(()=>{if(!run)return;timer.current=setInterval(()=>setSec(t=>{if(t<=1){setRun(false);return 0;}return t-1;}),1000);return()=>clearInterval(timer.current);},[run]);
  const go=n=>{if(n<0||n>=steps.length)return;setI(n);setRun(false);setSec(steps[n].m*60);};
  const s=steps[i];
- const title=lessonTitle(l,lesson);
- if(done)return <div className="lib-full" role="dialog" aria-label="Lesson finished"><div className="lib-fhead"><button type="button" className="lib-x" aria-label="Close" onClick={onClose}><X size={16}/></button><div><b>Lesson finished</b><small>{title}</small></div></div><div className="lib-fbody"><div className="lib-card"><div className="lib-donebig">✓</div><b>{c.cls&&c.students?.length?'Letter check saved':'Lesson finished'}</b>{c.cls&&c.students?.length>0&&(()=>{const bad=c.students.filter(st=>LESSON_SKILLS[lesson].some(k=>marks[st.id]?.[k]));return <p className={'lib-note'+(bad.length?' red':'')}>{c.students.length-bad.length} secure{bad.length?' · not yet: '+bad.map(x=>x.name).join(', ')+'. They come first in the group check.':'.'}</p>;})()}
+ const title=lessonTitle(l,lesson,day,days);
+ if(done)return <div className="lib-full" role="dialog" aria-label="Lesson finished"><div className="lib-fhead"><button type="button" className="lib-x" aria-label="Close" onClick={onClose}><X size={16}/></button><div><b>Lesson finished</b><small>{title}</small></div></div><div className="lib-fbody"><div className="lib-card"><div className="lib-donebig">✓</div><b>{!hasCheck?`Day ${day} of ${days} finished`:c.cls&&c.students?.length?(lesson==='write'?'Writing check saved':'Letter check saved'):'Lesson finished'}</b>{!hasCheck&&<p className="lib-note">Next: day {day+1} of {days}. Continue opens it.</p>}{hasCheck&&c.cls&&c.students?.length>0&&(()=>{const bad=c.students.filter(st=>LESSON_SKILLS[lesson].some(k=>marks[st.id]?.[k]));return <p className={'lib-note'+(bad.length?' red':'')}>{c.students.length-bad.length} secure{bad.length?' · not yet: '+bad.map(x=>x.name).join(', ')+'. They come first in the group check.':'.'}</p>;})()}
   <button type="button" className="button primary full" onClick={onEvidence}>📷 Add evidence now</button><button type="button" className="button full" onClick={onClose}>Back to the Library</button></div></div></div>;
  if(screen)return <ClassScreen book={book} l={l} s={s} i={i} n={steps.length} go={go} exit={()=>setScreen(false)}/>;
  return <div className="lib-full" role="dialog" aria-label={'Teach '+title}><div className="lib-fhead"><button type="button" className="lib-x" aria-label="Close" onClick={onClose}><X size={16}/></button><div><b>Teach · {title}</b><small>Step {i+1} of {steps.length} · about {total} min{c.cls?' · '+c.cls:''}</small></div></div>
@@ -144,8 +148,8 @@ export function TeachMode({book,l,lesson,c,onClose,onEvidence}){
     <div className="lib-timer"><span>{mmss(sec)}</span><button type="button" onClick={()=>setRun(r=>!r)}>{run?<><Pause size={14}/>Pause</>:<><Play size={14}/>Start timer</>}</button><button type="button" aria-label="Reset timer" onClick={()=>{setRun(false);setSec(s.m*60);}}><RotateCcw size={14}/></button></div>
     <div className="lib-tbar"><i style={{width:(100-Math.round(sec/(s.m*60)*100))+'%'}}/></div>
     <button type="button" className="button primary full" onClick={()=>setScreen(true)}><Monitor size={15}/>Show on class screen</button>
-    {s.check&&<><div className="lib-lbl">📝 Letter check · {lesson==='learn'?'Sound':'Read & Write'}</div><LetterCheck c={c} l={l} lesson={lesson} marks={marks} setMarks={setMarks}/><p className="hint">Saved when you finish the lesson. Answers and notes stay on your screen only.</p></>}</div>
+    {s.check&&<><div className="lib-lbl">📝 {lesson==='write'?'Writing check':'Letter check'} · {checkLabel(lesson)}</div><LetterCheck c={c} l={l} lesson={lesson} marks={marks} setMarks={setMarks}/><p className="hint">Saved when you finish the lesson. Answers and notes stay on your screen only.</p></>}</div>
    {c.error&&<div className="alert error" role="alert">{c.error}</div>}</div>
-  <div className="lib-ffoot two"><button type="button" className="button" disabled={!i} onClick={()=>go(i-1)}><ChevronLeft size={15}/>Previous</button>{i<steps.length-1?<button type="button" className="button primary" onClick={()=>go(i+1)}>Next step<ChevronRight size={15}/></button>:<button type="button" className="button primary" disabled={c.busy} onClick={async()=>{if(c.cls&&c.students?.length&&!await c.save({kind:'letter',letter:l.lo,lesson,marks}))return;setDone(true);}}>{c.busy?'Saving…':'✓ Finish lesson'}</button>}</div>
+  <div className="lib-ffoot two"><button type="button" className="button" disabled={!i} onClick={()=>go(i-1)}><ChevronLeft size={15}/>Previous</button>{i<steps.length-1?<button type="button" className="button primary" onClick={()=>go(i+1)}>Next step<ChevronRight size={15}/></button>:<button type="button" className="button primary" disabled={c.busy} onClick={async()=>{if(hasCheck&&c.cls&&c.students?.length&&!await c.save({kind:'letter',letter:l.lo,lesson,marks}))return;setDone(true);}}>{c.busy?'Saving…':hasCheck?'✓ Finish lesson':`✓ Finish day ${day}`}</button>}</div>
  </div>;
 }
