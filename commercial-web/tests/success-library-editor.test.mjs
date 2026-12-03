@@ -63,4 +63,5 @@ test('wiring: Super Admin only for older versions; editor reachable from Library
  assert.match(ed,/action:'draft',id:entry\.id,rows:clean\(rows,kind\),base\}/);
  assert.match(ed,/checkBookRows\(clean\(rows,kind\),kind\)/);
  assert.doesNotMatch(ed,/console\.|localStorage/);
+ assert.match(ed,/;const r=keyed\(lettersToRows\(b\.letters/,'Load into editor declares its rows');
 });

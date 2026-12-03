@@ -72,7 +72,7 @@ export default function LibraryEditor({entry,onClose,onChanged}){
   const p=parseBookText(await file.text(),kind);if(p.error){setError(p.error);return;}
   if(dirty&&!window.confirm('Replace your unsaved changes with '+file.name+'?'))return;
   const r=keyed(carryPictures(p.rows.map(({line,...x})=>x),rows,kind));setRows(r.length?r:keyed([blankRow(kind,1)]));setSel((r[0]||{})._k||'');setDirty(true);setFrom(file.name+' (not saved yet)');setNotice(file.name+' loaded: '+r.length+' letters. Check them, then choose Save draft.');}
- async function restore(n){setBusy('v'+n);setError('');try{const b=await get('&v='+n);setPics(p=>({...p,...(b.pics||{})}));constr=keyed(lettersToRows(b.letters,kind));setRows(r);setSel(r[0]?._k||'');setDirty(true);setHist(false);setFrom('v'+n+' (not saved yet)');setNotice('Version '+n+' loaded into the editor. Save draft, then publish, to bring it back for teachers.');}catch(e){setError(e.message);}finally{setBusy('');}}
+ async function restore(n){setBusy('v'+n);setError('');try{const b=await get('&v='+n);setPics(p=>({...p,...(b.pics||{})}));const r=keyed(lettersToRows(b.letters,kind));setRows(r);setSel(r[0]?._k||'');setDirty(true);setHist(false);setFrom('v'+n+' (not saved yet)');setNotice('Version '+n+' loaded into the editor. Save draft, then publish, to bring it back for teachers.');}catch(e){setError(e.message);}finally{setBusy('');}}
  const patch=(rk,fn)=>{setRows(rs=>rs.map(r=>r._k===rk?fn(r):r));setDirty(true);setNotice('');};
  const setPic=(r,slot,word,key)=>slot==='word'?{...r,word_pictures:wordPicsText({...wordPics(r),[word.toLowerCase()]:key})}:{...r,[slot+'_picture']:key};
  async function addPic(rk,slot,word,file){if(!file)return;const id=rk+slot+(word||'');setPicBusy(id);setError('');
