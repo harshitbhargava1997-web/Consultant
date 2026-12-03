@@ -1,13 +1,29 @@
 'use client';
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import {ArrowUpRight,BookOpen,Download,FileText,Headphones} from 'lucide-react';
 import {reportDirectorySource} from '@/lib/school-success/directory';
 import {buildLessonRecords,filterLessons,lessonFilterOptions,lessonSummary,visibleLessonSections,optionalLessonSections,defaultLessonSections,sectionOn,formatDay,formatStamp,classLine,isImageUrl,MAX_LESSONS_PER_PDF} from '@/lib/school-success/lesson-records';
+import {successFetch} from '@/lib/school-success/client';
+import {linkIndex,libraryLinkOf,libraryLine,librarySummary,linkLabel} from '@/lib/school-success/library-lessons';
 import './lesson-records.css';
 
 const PAGE=20;
 // ASCII file names: some browsers drop non-Latin download names and save a generic 'download'.
 const safeName=(s,fallback)=>String(s||'').normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,60)||fallback;
+// Library tags (owner decision, 3 December 2026): School Success staff (not leaders) load the Library-plan links of
+// the schools in view; a lesson shows a tag only when a link exists for that exact plan. A failed load shows no tags.
+function useLibraryLinks(actor,schools){
+ const staff=actor?.role==='admin'&&!actor?.leader,key=staff?JSON.stringify([...new Set(schools)].filter(Boolean).sort().slice(0,20)):'[]';
+ const [index,setIndex]=useState(()=>new Map());
+ useEffect(()=>{
+  const list=JSON.parse(key);if(!list.length){setIndex(new Map());return;}
+  let live=true;
+  Promise.all(list.map(school=>successFetch('/api/school-success/library-plan-links?school='+encodeURIComponent(school)).then(r=>r.ok?r.json():{links:[]}).then(v=>linkIndex(v.links,school)).catch(()=>new Map())))
+   .then(maps=>{if(live)setIndex(new Map(maps.flatMap(m=>[...m])));});
+  return ()=>{live=false;};
+ },[key]);
+ return index;
+}
 const safeUrl=url=>typeof url==='string'&&/^https?:\/\//i.test(url)?url:'';
 function save(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 // Only the thumbnails the PDF will place: first six images per evidence section and lesson.
@@ -35,6 +51,7 @@ export default function LessonRecords({data,from,to,school='',teacherKey='',incl
  // Exact matching: '' means "not recorded", ANY means no filter, so a link never widens its scope.
  const match=(value,filter)=>filter===ANY||value===filter;
  const lessons=filterLessons(scoped,{teacher:filters.teacher}).filter(l=>match(l.grade,filters.grade)&&match(l.section,filters.section)&&match(l.subject,filters.subject));
+ const libraryIndex=useLibraryLinks(data.actor,scoped.map(l=>l.school)),library=librarySummary(lessons,libraryIndex);
  const summary=lessonSummary(lessons),pages=Math.max(1,Math.ceil(lessons.length/PAGE)),current=Math.min(page,pages);
  const setFilter=(key,value)=>{setFilters(f=>({...f,[key]:value}));setPage(1);};
  const teacherName=teacherKey?scoped[0]?.teacher||'':'';
@@ -86,9 +103,10 @@ export default function LessonRecords({data,from,to,school='',teacherKey='',incl
    <div><strong>{summary.reflections}</strong><span>After-class reflections</span></div>
    <div><strong>{summary.portfolio}</strong><span>Student portfolio / assessment</span></div>
    <div><strong>{summary.reviewed}</strong><span>With Academic Review</span></div>
+   {libraryIndex.size>0&&<div className="lr-stat-library"><strong>{library.count}</strong><span>📚 From Library{library.edited?' · '+library.edited+' edited':''}</span></div>}
   </div>
   {!lessons.length?<section className="card empty"><h3>No lessons in this view</h3><p>No lesson records were submitted for the selected period and filters.</p></section>:<>
-   <div className="lr-list">{lessons.slice((current-1)*PAGE,current*PAGE).map((lesson,i)=><LessonCard key={lesson.key} lesson={lesson} number={(current-1)*PAGE+i+1} showTeacher={mode==='school'} busy={!!busy} onReview={onReview} onDownload={()=>download('lesson',[lesson])} onDownloadHistory={history.has(lesson.key)?()=>download('lesson',[history.get(lesson.key)]):null}/>)}</div>
+   <div className="lr-list">{lessons.slice((current-1)*PAGE,current*PAGE).map((lesson,i)=><LessonCard key={lesson.key} lesson={lesson} number={(current-1)*PAGE+i+1} showTeacher={mode==='school'} busy={!!busy} onReview={onReview} onDownload={()=>download('lesson',[lesson])} onDownloadHistory={history.has(lesson.key)?()=>download('lesson',[history.get(lesson.key)]):null} library={libraryLinkOf(lesson,libraryIndex)}/>)}</div>
    {pages>1&&<div className="lr-pager"><button className="button" disabled={current===1} onClick={()=>setPage(current-1)}>Previous</button><span>Page {current} of {pages}</span><button className="button" disabled={current===pages} onClick={()=>setPage(current+1)}>Next</button></div>}
   </>}
  </div>;
@@ -112,13 +130,14 @@ function Evidence({title,files,tone,open}){
   <div className="lr-files">{files.filter(f=>!shown.has(f.url)).map(f=><FileLink key={f.url} file={f}/>)}</div>
  </section>;
 }
-export function LessonCard({lesson,number,showTeacher,busy,onDownload,onReview,onDownloadHistory=null,defaultOpen=false}){
+export function LessonCard({lesson,number,showTeacher,busy,onDownload,onReview,onDownloadHistory=null,defaultOpen=false,library=null}){
  const [open,setOpen]=useState(defaultOpen),visible=visibleLessonSections(lesson);
  // Body (and any thumbnails) render only once opened, so files are not preloaded.
  return <details className="lr-lesson" open={defaultOpen||undefined} onToggle={e=>setOpen(e.currentTarget.open)}>
   <summary><span className="lr-no">{number}</span><span className="lr-title"><b>{lesson.topic}</b><small>{[showTeacher&&lesson.teacher,classLine(lesson),lesson.submittedAt?'Submitted '+formatStamp(lesson.submittedAt):lesson.firstDate&&formatDay(lesson.firstDate)].filter(Boolean).join(' · ')}</small></span>
-   <span className="lr-badges">{lesson.activities.length>0&&<span className="lr-badge">{lesson.activities.length} activity</span>}{lesson.writing.length>0&&<span className="lr-badge">{lesson.writing.length} writing</span>}{(lesson.remedial||[]).length>0&&<span className="lr-badge">{lesson.remedial.length} remedial</span>}{(lesson.reflections.length>0||(lesson.writtenReflections||[]).length>0)&&<span className="lr-badge">Reflection</span>}{(lesson.portfolio||[]).length>0&&<span className="lr-badge">{lesson.portfolio.length} portfolio</span>}{lesson.feedback&&<span className="lr-badge review">Academic Review</span>}{(lesson.outsidePeriodFiles>0||lesson.reviewOutsidePeriod)&&<span className="lr-badge outside">More outside period</span>}</span></summary>
+   <span className="lr-badges">{library&&<span className={'lr-badge lib'+(library.edited?' edited':'')}>📚 {linkLabel(library)}</span>}{lesson.activities.length>0&&<span className="lr-badge">{lesson.activities.length} activity</span>}{lesson.writing.length>0&&<span className="lr-badge">{lesson.writing.length} writing</span>}{(lesson.remedial||[]).length>0&&<span className="lr-badge">{lesson.remedial.length} remedial</span>}{(lesson.reflections.length>0||(lesson.writtenReflections||[]).length>0)&&<span className="lr-badge">Reflection</span>}{(lesson.portfolio||[]).length>0&&<span className="lr-badge">{lesson.portfolio.length} portfolio</span>}{lesson.feedback&&<span className="lr-badge review">Academic Review</span>}{(lesson.outsidePeriodFiles>0||lesson.reviewOutsidePeriod)&&<span className="lr-badge outside">More outside period</span>}</span></summary>
   {open&&<div className="lr-body">
+   {library&&<p className={'lr-from'+(library.edited?' edited':'')}>📚 <span><b>{linkLabel(library)}.</b> {libraryLine(library)}</span></p>}
    <div className="lr-meta"><div><span>School</span><b>{lesson.school}</b></div><div><span>Teacher</span><b>{lesson.teacher}</b></div><div><span>Class</span><b>{[lesson.grade,lesson.section&&lesson.section!=='Not Applicable'?'Section '+lesson.section:''].filter(Boolean).join(' · ')||'—'}</b></div><div><span>Subject</span><b>{lesson.subject||'—'}</b></div><div><span>Lesson date</span><b>{[lesson.plannedDate&&'Planned '+formatDay(lesson.plannedDate),lesson.conductedOn&&'Taught '+formatDay(lesson.conductedOn)].filter(Boolean).join(' · ')||formatDay(lesson.firstDate)||'—'}</b></div><div><span>Submitted</span><b>{formatStamp(lesson.submittedAt)||'—'}</b></div></div>
    {(lesson.outsidePeriodFiles>0||lesson.reviewOutsidePeriod)&&<p className="lr-outside" role="note">Outside this reporting period: {[lesson.outsidePeriodFiles?lesson.outsidePeriodFiles+' file'+(lesson.outsidePeriodFiles===1?'':'s'):'',lesson.reviewOutsidePeriod?(lesson.feedback?'additional review feedback':'the Academic Review'):''].filter(Boolean).join(' and ')} for this lesson {lesson.outsidePeriodFiles+(lesson.reviewOutsidePeriod?1:0)===1?'is':'are'} not shown here. Use Complete history PDF to include {lesson.outsidePeriodFiles+(lesson.reviewOutsidePeriod?1:0)===1?'it':'them'}.</p>}
    {visible.plan&&<section className="lr-section plan"><h4>Lesson plan</h4>

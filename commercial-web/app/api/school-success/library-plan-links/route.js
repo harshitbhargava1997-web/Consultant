@@ -12,7 +12,7 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // "Add to plan" or "Plan whole group" is saved as an ordinary lesson plan by the existing save path; afterwards the
 // teacher's app records which Library lesson it came from, as one append-only success_entries row per submission.
 // "Edited" is worked out here, by comparing the saved plan's six fields with the lesson, never taken from the browser.
-//   GET                         → {links}  a teacher's own links; School Success staff: ?school=…&teacher=…
+//   GET                         → {links}  a teacher's own links; School Success staff: ?school=… (&teacher=…)
 //   POST {book, version, lesson:'learn'|'find'|'group-check', letter | group, submissionId} → {link}
 // No children's details are stored; the audit row records the action and the link id only.
 async function teacher(a,store){
@@ -26,10 +26,13 @@ export async function GET(req){return withRequest(req,async()=>{try{
  if(a.role==='school-teacher')({school,name}=await teacher(a,configStore(service())));
  else{
   if(a.role!=='admin'||a.leader)throw Error('403:School Success staff access required');
-  school=typeof q.school==='string'?q.school:'';assertSchool(a,school);name=typeof q.teacher==='string'?q.teacher:'';
-  if(!name)throw Error('Choose a teacher.');
+  school=typeof q.school==='string'?q.school:'';if(!school)throw Error('Choose a school.');assertSchool(a,school);name=typeof q.teacher==='string'?q.teacher:'';
  }
- const links=(await libraryLinkRows(school)).filter(r=>r.school===school).map(parseLink).filter(k=>k&&k.teacher===name).map(({teacher:_t,...k})=>k);
+ // Staff without ?teacher get the whole school's links (Teacher 360° and School 360° lesson records), each with its
+ // teacher, so a tag is only shown on that teacher's own lesson. Book titles come from the Library index.
+ const titles=new Map(readIndex((await configStore(service()).get(INDEX_KEY))?.value).books.map(b=>[b.id,b.title]));
+ const links=(await libraryLinkRows(school)).filter(r=>r.school===school).map(parseLink).filter(k=>k&&(!name||k.teacher===name))
+  .map(k=>({...k,bookTitle:titles.get(k.book)||''})).map(a.role==='school-teacher'?({teacher:_t,...k})=>k:k=>k);
  return Response.json({links},{headers});
 }catch(e){return failure(e);}});}
 export async function POST(req){return withRequest(req,async()=>{try{

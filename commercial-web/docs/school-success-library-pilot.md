@@ -199,6 +199,15 @@ Decisions are recorded in PR 77 (`docs/school-success-library-v2.md` §4 and §1
   - Hindi lesson text.
   - Lessons for Writing Books.
 
+## Teacher 360° Library tags (owner decision, 3 December 2026)
+
+- **Lesson records in Teacher 360° and School 360°** show **📚 From Library** (blue, saved as in the book) or **📚 From Library · edited** (orange) on lesson plans saved from the Library.
+- **Inside the opened lesson**, one line names the book, version, group (for a group check) and lesson.
+- **A "📚 From Library · N edited" figure** sits beside the existing figures.
+- **When tags appear:** only when a Library link exists for that exact plan (same school, teacher and submission id). Plans written in the Plan tab never show a tag. A school that has not used the Library sees no tag and no new figure.
+- **Who sees them:** School Success staff (consultants, Super Admin) through `GET library-plan-links?school=…`. Leaders (principals, coordinators) do not see the tags yet.
+- **Unchanged:** lesson PDFs, evidence, Academic Review and the teacher's screens.
+
 ## Rollback
 
 - **PR 1** adds two routes, two User Management tabs and settings rows (`libraryPilot`, `students:*`). Nothing existing changes.
@@ -206,4 +215,5 @@ Decisions are recorded in PR 77 (`docs/school-success-library-v2.md` §4 and §1
 - **PR 3** adds one route (`library-checks`) and the checks screens inside the Library. Reverting it removes the checks screens; the `libraryChecks:*` rows can stay.
 - **PR 4** adds one read-only route and one page. Reverting it removes the page.
 - **Library lessons PR** adds one route (`library-plan-links`) and the lesson screens. Reverting it brings back the earlier Activities tab. Plans already saved stay ordinary lesson plans; the `library-plan-link` rows can stay.
+- **Teacher 360° tags PR** changes only the lesson records screen and the staff read of `library-plan-links`. Reverting it removes the tags; nothing is stored.
 - **To roll back,** revert the PR. The settings rows can stay: nothing reads them without the code.

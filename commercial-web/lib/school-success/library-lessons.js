@@ -140,3 +140,25 @@ export function parseLink(row){
  return {submissionId,teacher:p.teacher,book:p.book,version:Number(p.version)||0,letter:String(p.letter||''),group:Number(p.group)||0,lesson:p.lesson,title:String(p.title||'').slice(0,200),edited:!!p.edited,at:row.updated||''};
 }
 export const linkLabel=k=>k?(k.edited?'From Library · edited':'From Library'):'';
+
+// Teacher 360° and School 360° (owner decision, 3 December 2026): lesson plans saved from the Library show
+// "📚 From Library" or "📚 From Library · edited", a line inside the opened lesson, and a "From Library" figure.
+// A tag is shown only when a link row exists for that exact plan (same school, teacher and submission id), so plans
+// teachers write themselves never show it.
+export const linkKey=(school,teacher,submissionId)=>JSON.stringify([school,teacher,submissionId]);
+export function linkIndex(links,school){
+ const map=new Map();
+ for(const k of links||[])if(k&&k.teacher&&k.submissionId)map.set(linkKey(school,k.teacher,k.submissionId),k);
+ return map;
+}
+export const libraryLinkOf=(lesson,index)=>index?.get(linkKey(lesson.school,lesson.teacher,lesson.submissionId))||null;
+export function libraryLine(k){
+ if(!k)return '';
+ const book=[k.bookTitle||'Library book',k.version?`(v${k.version})`:''].filter(Boolean).join(' ');
+ return [book,k.group?`Group ${k.group}`:'',k.title].filter(Boolean).join(' · ')+(k.edited?'. The teacher changed the plan before saving.':'. Saved as in the book.');
+}
+export function librarySummary(lessons,index){
+ let count=0,edited=0;
+ for(const l of lessons){const k=libraryLinkOf(l,index);if(k){count++;if(k.edited)edited++;}}
+ return {count,edited};
+}
