@@ -8,8 +8,9 @@ const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 // Library (owner decision, 30 November 2026; docs/school-success-library-pilot.md).
 //   GET               → {open, books}   teachers: only when the Library pilot is on for them; consultants and
 //                                       Super Admin: always (read only for consultants); Super Admin also gets {index}
-//   GET ?book=id      → {book}          the current published version (Super Admin: &draft=1 for the draft)
-//   POST {action:'create'|'draft'|'publish', …} → Super Admin only
+//   GET ?book=id      → {book}          the current published version (Super Admin: &draft=1 for the draft, &v=n for
+//                                       an older version to restore into the editor)
+//   POST {action:'create'|'draft'|'publish', …} → Super Admin only (the editor sends draft with base: see library.js)
 // School leaders do not use the Library.
 async function reader(req){
  const a=await actor(req),store=configStore(service());
@@ -31,6 +32,13 @@ export async function GET(req){return withRequest(req,async()=>{try{
   if(!a.isSuperAdmin)throw Error('403:Only Super Admin previews drafts');
   const draft=(await store.get(draftKey(id)))?.value;if(!draft)throw Error('This book has no draft');
   return Response.json({book:{...draft,version:0,draft:true}},{headers});
+ }
+ if(q.get('v')!==null){
+  // An older published version, for Super Admin to restore into the editor (3 December 2026).
+  if(!a.isSuperAdmin)throw Error('403:Only Super Admin opens older versions');
+  const n=Number(q.get('v'));if(!book.versions.some(v=>v.n===n))throw Error('This version is not in the Library');
+  const old=(await store.get(versionKey(id,n)))?.value;if(!old)throw Error('503:This version could not be loaded. Try again.');
+  return Response.json({book:old},{headers});
  }
  if(!book.current)throw Error('This book is not published yet');
  const saved=(await store.get(versionKey(id,book.current)))?.value;if(!saved)throw Error('503:This book could not be loaded. Try again.');

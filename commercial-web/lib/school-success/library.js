@@ -98,6 +98,8 @@ export function applyLibraryChange(prev,input,{actor,now,draft}){
  }
  const book=books.find(b=>b.id===input?.id);if(!book)throw Error('This book is no longer in the Library');
  if(input.action==='draft'){
+  // base (the editor, 3 December 2026): the index's draft.at when the editor opened ('' when there was no draft). A draft saved since then (another tab, an upload) is never overwritten silently.
+  if(typeof input.base==='string'&&input.base!==(book.draft?.at||''))throw Error('409:The draft was changed somewhere else (another tab or a spreadsheet upload) after you opened the editor. Download your work as a spreadsheet, then reopen the editor.');
   const rows=Array.isArray(input.rows)?input.rows:[];
   const {letters,problems}=checkBookRows(rows,book.kind);
   if(problems.length)throw Error((problems[0].line?'Row '+problems[0].line+': ':'')+problems[0].note);
@@ -115,3 +117,40 @@ export function applyLibraryChange(prev,input,{actor,now,draft}){
 }
 // The books a teacher sees: published ones, newest version, grade order.
 export const publishedBooks=index=>readIndex(index).books.filter(b=>b.current>0).map(b=>({id:b.id,title:b.title,grade:b.grade,kind:b.kind,version:b.current,letters:b.versions.find(v=>v.n===b.current)?.letters||0})).sort((a,b)=>GRADES.indexOf(a.grade)-GRADES.indexOf(b.grade)||(a.kind===b.kind?0:a.kind==='reading'?-1:1)||a.title.localeCompare(b.title));
+
+// Super Admin book editor (owner decision, 3 December 2026): the editor edits spreadsheet rows, so a book saved from
+// the editor and one uploaded as a spreadsheet are checked by the same checkBookRows and saved by the same draft step.
+const LIST_COLS=new Set(['words','blends']),LINE_COLS=new Set(['story','rhyme']);
+const FROM={check_learn:'checkLearn',check_find:'checkFind'};
+// One saved letter → one editable row (lists joined with |, story and rhyme lines with new lines).
+export function letterToRow(L,kind){
+ const o={};for(const k of COLUMNS[kind]){
+  if(k==='group')o[k]=String(L.group??'');else if(k==='letter')o[k]=L.letter||'';
+  else if(k.endsWith('_video'))o[k]=L.videos?.[k.slice(0,-6)]||'';
+  else if(LIST_COLS.has(k))o[k]=(L[k]||[]).join('|');else if(LINE_COLS.has(k))o[k]=(L[k]||[]).join('\n');
+  else o[k]=L[FROM[k]||k]??'';}
+ return o;
+}
+export const lettersToRows=(letters,kind)=>(letters||[]).map((L,i)=>({...letterToRow(L,kind),line:i+1}));
+export const blankRow=(kind,group=1)=>({...Object.fromEntries(COLUMNS[kind].map(k=>[k,''])),group:String(group)});
+// Rows → spreadsheet text in the template's columns. Starts with a byte-order mark so Excel opens Hindi correctly.
+export function rowsToCsv(rows,kind){
+ const cell=v=>{const s=String(v??'');return /[",\n\t]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+ const out=rows.map(r=>COLUMNS[kind].map(k=>cell(LINE_COLS.has(k)?lines(r[k]).join(' // '):r[k])).join(','));
+ return '\ufeff'+[COLUMNS[kind].join(','),...out].join('\n')+'\n';
+}
+export const FIELD_LABELS={group:'Group',letter:'Letter',action:'Action',words:'Picture words',blends:'Blends',story:'Story',rhyme:'Rhyme',activity:'Activity',game:'Game',checkLearn:'Learn check',checkFind:'Find and Read check',puppet:'Puppet',check:'Check',videos:'Videos'};
+// What changed between two versions of a book's letters: [{letter, lo, kind:'added'|'removed'|'changed', fields}].
+export function diffLetters(before,after){
+ const prev=new Map((before||[]).map(l=>[l.lo,l])),next=new Set((after||[]).map(l=>l.lo)),out=[];
+ for(const l of after||[]){const p=prev.get(l.lo);
+  if(!p){out.push({letter:l.letter,lo:l.lo,kind:'added',fields:[]});continue;}
+  const fields=Object.keys(FIELD_LABELS).filter(k=>JSON.stringify(p[k]??null)!==JSON.stringify(l[k]??null)).map(k=>FIELD_LABELS[k]);
+  if(fields.length)out.push({letter:l.letter,lo:l.lo,kind:'changed',fields});}
+ for(const p of before||[])if(!next.has(p.lo))out.push({letter:p.letter,lo:p.lo,kind:'removed',fields:[]});
+ return out;
+}
+// Optional parts still empty, for the publish summary (publishing is allowed anyway).
+export function missingParts(letters,kind){
+ return (letters||[]).map(l=>({letter:l.letter,lo:l.lo,missing:kind==='reading'?[!l.story?.length&&'story',!l.rhyme?.length&&'rhyme',!l.videos?.action&&'action video'].filter(Boolean):[!l.check&&'check'].filter(Boolean)})).filter(x=>x.missing.length);
+}

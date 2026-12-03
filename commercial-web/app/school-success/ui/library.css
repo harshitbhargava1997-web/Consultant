@@ -193,3 +193,38 @@
  .lib .lib-lrow{display:flex}
  .lib .lib-main>.lib-picker{display:none}
 }
+/* Super Admin book editor (owner decision, 3 December 2026): letters · form · live preview. */
+.le{--lg:#2b6d55;--ll:#e2e9e4;container:le/inline-size}.success-app .card.le{overflow:visible}
+.le-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.le-title{flex:1;min-width:200px;display:flex;flex-direction:column}.le-title b{font-size:17px}.le-title small{color:#6b7a72;font-size:12.5px}
+.le-state{font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:#e8f1ea;color:#1f5f47}.le-state.warn{background:#fdf0dc;color:#7a4500}
+.le-actions{display:flex;gap:8px;flex-wrap:wrap}
+.le-warn{display:flex;gap:8px;align-items:flex-start;background:#fdecea;color:#8a2c20;border-radius:10px;padding:9px 12px;font-size:13px;margin:0 0 10px}
+.le-warn svg{flex:none;margin-top:2px}
+.le-body{display:grid;grid-template-columns:190px minmax(0,1fr) minmax(0,330px);gap:14px;align-items:start}
+.le-list{position:sticky;top:12px;max-height:calc(100vh - 40px);overflow:auto;border:1px solid var(--ll);border-radius:12px;padding:8px;background:#fbfcfb}
+.le-group{margin-bottom:8px}.le-gh{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#6b7a72;padding:4px 6px}
+.le-lbtn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:6px;min-height:40px;padding:0 10px;border:0;border-radius:9px;background:none;font:inherit;font-size:14px;cursor:pointer;color:#17211d;text-align:left}
+.le-lbtn:hover{background:#eef3f0}.le-lbtn.on{background:var(--lg);color:#fff}.le-lbtn.on .le-ok{color:#cfe6da}
+.le-ok{color:#2b6d55}.le-bad{color:#c4483a}.le-lbtn.on .le-bad{color:#ffd2cb}
+.le-add{display:flex;align-items:center;gap:6px;width:100%;min-height:36px;padding:0 10px;border:1px dashed #b9cdc2;border-radius:9px;background:#fff;color:#1f5f47;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin-top:4px}
+.le-form{min-width:0}
+.le-fhead{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px}.le-fhead h3{margin:0 auto 6px 0;font-size:22px}
+.le-small{width:90px;margin:0}.le-move{display:flex;gap:6px}
+.le-set{border:1px solid var(--ll);border-radius:12px;padding:8px 12px 4px;margin:0 0 12px;display:flex;flex-direction:column;gap:8px}
+.le-set legend{font-weight:800;font-size:13px;padding:0 6px;color:#1f5f47}
+.le-set .field{margin:0}.le-set .field>span small{display:inline;font-weight:400;color:#6b7a72;font-size:11.5px}.le-req{font-style:normal;font-weight:700;color:#a6513f;font-size:11.5px}
+.le-set textarea{width:100%;resize:vertical;font:inherit;line-height:1.45}
+.le-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border:1px solid #cfdcd4;border-radius:10px;padding:6px;background:#fff;min-height:44px}
+.le-chip{display:inline-flex;align-items:center;gap:4px;background:#e8f1ea;color:#17211d;border-radius:999px;padding:4px 4px 4px 10px;font-size:14px;font-weight:600}
+.le-chip button{display:grid;place-items:center;width:24px;height:24px;border:0;border-radius:50%;background:none;cursor:pointer;color:#4a5a52}.le-chip button:hover{background:#cfe0d6}
+.le-chips input{flex:1;min-width:150px;border:0;outline:0;font:inherit;padding:6px 4px;background:none}
+.le-count{color:#6b7a72;font-size:11.5px;margin-left:auto}
+.le-prev{position:sticky;top:12px;max-height:calc(100vh - 40px);overflow:auto}
+.le-prev .lib{max-width:none;padding:0}.le-page{min-height:0;margin-bottom:10px}
+.le-prev .lib-big{font-size:56px}.le-mt{display:block;margin-top:8px}
+.le-pub h3{margin:0 0 4px}.le-box{display:flex;flex-direction:column;gap:4px;background:#f6f8f7;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13.5px}
+.le-box.amber{background:#fdf0dc;color:#6b3b00}
+.le-hist .le-hrow{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13.5px;border-bottom:1px solid #edf2ef}.le-hrow span{flex:1;color:#4a5a52}
+@container le (max-width:940px){.le-body{grid-template-columns:180px minmax(0,1fr)}.le-prev{grid-column:1/-1;position:static;max-height:none}}
+@container le (max-width:620px){.le-body{grid-template-columns:1fr}.le-list{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:4px}.le-group{display:contents}.le-gh{width:100%}.le-lbtn{width:auto}.le-add{width:auto}}
