@@ -5,7 +5,7 @@ import {useMemo,useState} from 'react';
 import {successFetch} from '@/lib/school-success/client';
 import {actionItems,schoolHealth,healthLabel,dayCounts,toConnect,callsText,callsThisWeek,consultantIndex,filterSchools,phoneLinks,schoolContact,addDays,UNASSIGNED,periodActivity} from '@/lib/school-success/my-day';
 import {presetRange,rangeText} from '@/lib/school-success/periods';
-import {schoolWeek} from '@/lib/school-success/crm';
+import {schoolWeek,closedCall} from '@/lib/school-success/crm';
 import {targetFunction,planSummary,minimumFor,plannedFor} from '@/lib/school-success/connect-targets';
 import {TargetsDialog,PlanDialog} from './connect-targets';
 
@@ -50,10 +50,11 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
  const activity=periodActivity(rows,scope,hDates.from,hDates.to),act=new Map(activity.schools.map(x=>[x.school,x]));
  async function savedTargets(message){setDialog('');setNotice(message);setError('');await reloadInfo();}
 
- async function save(row,patch,message){
+ const save=(row,patch,message)=>saveData(row,{...row,...patch},message);
+ async function saveData(row,data,message){
   setBusy(row.kind+':'+row.id);setError('');setNotice('');
   try{
-   const r=await successFetch('/api/school-success/portal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:row.kind,id:row.id,version:row.version,data:{...row,...patch}})});
+   const r=await successFetch('/api/school-success/portal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:row.kind,id:row.id,version:row.version,data})});
    const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Could not save');
    await refresh();setNotice(message);
   }catch(e){setError(e.message);}finally{setBusy('');}
@@ -62,6 +63,19 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
   if(!value)return;
   const to=value==='1'?addDays(today,1):value==='3'?addDays(today,3):addDays(today,7);
   save(item.row,{followup:to},'Moved to '+dayName(to)+'.');
+ }
+ // Close (owner request, 3 December 2026): a call or follow-up no longer needed. Not counted as connected; kept in the
+ // school's CRM history, where it can be reopened.
+ const closeOne=item=>saveData(item.row,closedCall(item.row,true),(item.type==='call'?'Call':'Follow-up')+' closed. It stays in the school\'s CRM history, where you can reopen it.');
+ async function closeAll(list){
+  const calls=list.filter(i=>i.type!=='ticket');if(!calls.length)return;
+  if(!confirm('Close '+(calls.length===1?'1 overdue call or follow-up':calls.length+' overdue calls and follow-ups')+'? They leave this list and stay in each school\'s CRM history, where you can reopen them. Tickets are not changed.'))return;
+  setBusy('all');setError('');setNotice('');let done=0;const failed=[];
+  try{for(const i of calls){const r=i.row;
+    try{const res=await successFetch('/api/school-success/portal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:r.kind,id:r.id,version:r.version,data:closedCall(r,true)})});
+     const d=await res.json().catch(()=>({}));if(!res.ok)throw Error(d.error||'Could not save');done++;}catch(e){failed.push(r.school+': '+e.message);}}
+   if(done)setNotice(plural(done,'item')+' closed.');if(failed.length)setError(plural(failed.length,'item')+' could not be closed. '+failed.slice(0,3).join(' · '));
+  }finally{await refresh().catch(()=>{});setBusy('');}
  }
 
  function Contact({schoolName,entity}){
@@ -80,12 +94,14 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
     {item.type==='call'&&<><Contact schoolName={item.school} entity={item.entity}/><button type="button" className="md-btn" onClick={()=>onLogCall(item.school)}>Log call</button></>}
     {item.type==='followup'&&<button type="button" className="md-btn primary" disabled={busy===id} onClick={()=>save(r,{actionDone:true},'Follow-up marked done.')}>✓ Done</button>}
     {item.type!=='call'&&<button type="button" className="md-btn" onClick={()=>onOpenRecord(r)}>Open</button>}
+    {item.type!=='ticket'&&<button type="button" className="md-btn" disabled={busy===id||busy==='all'} title="No longer needed: remove from this list (kept in the school's CRM history)" onClick={()=>closeOne(item)}>✕ Close</button>}
     <select className="md-snooze" aria-label="Snooze" value="" disabled={busy===id} onChange={e=>snooze(item,e.target.value)}><option value="">Snooze…</option><option value="1">Tomorrow</option><option value="3">In 3 days</option><option value="7">Next week</option></select>
    </div>
   </div>;
  }
- function Group({title,list,empty}){
-  return <div className="md-group"><h3>{title} <span>{list.length}</span></h3>{!list.length&&empty&&<p className="md-empty">{empty}</p>}{list.map(i=><Item key={i.row.kind+':'+i.row.id} item={i}/>)}</div>;
+ function Group({title,list,empty,bulk=false}){
+  const closable=bulk?list.filter(i=>i.type!=='ticket').length:0;
+  return <div className="md-group"><h3>{title} <span>{list.length}</span>{closable>0&&<button type="button" className="md-btn md-close-all" disabled={!!busy} onClick={()=>closeAll(list)}>{busy==='all'?'Closing…':'✕ Close all '+closable+' overdue'}</button>}</h3>{!list.length&&empty&&<p className="md-empty">{empty}</p>}{list.map(i=><Item key={i.row.kind+':'+i.row.id} item={i}/>)}</div>;
  }
  function Connect(){
   return <div className="md-group"><h3>To connect this week <span>{connect.length}</span></h3><p className="md-help">Schools still below this week's target (Monday to Sunday). {targets?'The target is the minimum set by Super Admin, or more where a consultant planned more.':'Two connected calls per school until the targets load.'}</p>
@@ -147,7 +163,7 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
     <Stat label="Schools connected" value={counts.schoolsConnected+' of '+counts.schools} note="at least one connected call this week"/>
     <Stat label="Open tickets" value={counts.openTickets} note={counts.highTickets?counts.highTickets+' high priority':'none high priority'}/>
    </div>
-   <div className="grid-main"><section className="card"><Group title="Overdue" list={items.overdue} empty="Nothing overdue."/><Connect/></section>
+   <div className="grid-main"><section className="card"><Group title="Overdue" bulk list={items.overdue} empty="Nothing overdue."/><Connect/></section>
     <section className="card"><div className="md-group"><h3>Calls made this week <span>{calls.length}</span></h3><p className="md-help">Calls logged at these schools this week, newest first.</p>{!calls.length&&<p className="md-empty">No calls logged yet this week.</p>}
      {calls.map(c=><button type="button" className="md-call" key={c.id} onClick={()=>onOpenRecord(c)}><div><b>{c.school}</b> · {[c.name,c.entity].filter(Boolean).join(', ')}<small>{dayName(c.date)}{c.notes?' · “'+c.notes.slice(0,80)+(c.notes.length>80?'…':'')+'”':''}</small></div><span className={'md-pill '+(c.outcome==='Connected'?'green':'amber')}>{c.outcome}</span></button>)}
     </div></section></div>
@@ -176,7 +192,7 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
    <Stat label="Connected calls this week" value={callsText(counts.connected,counts.target)} note={(counts.schoolsConnected+' of '+plural(counts.schools,'school')+' connected · ')+(counts.target>0?(counts.toConnect?plural(counts.toConnect,'more call')+' to reach the target':'target met'):'no weekly minimum set')}/>
   </div>
   <div className="grid-main"><section className="card"><div className="card-head"><div><h2>{isSuper?'All actions':'My actions'}</h2><p>Every row can be done from here: call, WhatsApp, log the call, mark done or snooze.</p></div></div>
-   <Group title="Overdue" list={items.overdue} empty="Nothing overdue."/>
+   <Group title="Overdue" bulk list={items.overdue} empty="Nothing overdue."/>
    <Group title="Today" list={items.today} empty="Nothing else due today."/>
    <Group title="Later this week" list={items.week}/>
   </section>

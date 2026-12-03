@@ -903,3 +903,6 @@
 .success-app .my-day .md-htable td small,.success-app .my-day .md-reason{display:block;font-size:11px;color:var(--muted);margin-top:3px}
 .success-app .my-day button.md-reason.link{border:0;background:none;padding:0;color:#a33a2b;font-weight:600;cursor:pointer;text-align:left}
 @media(max-width:900px){.success-app .my-day .md-hsum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Close overdue calls (3 December 2026). */
+.md-group h3 .md-close-all{margin-left:auto;font-size:12px;letter-spacing:0;text-transform:none;font-weight:600}
+.md-group h3:has(.md-close-all){display:flex;align-items:center;gap:8px}

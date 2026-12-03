@@ -304,7 +304,7 @@ async function rawGateway(req) {
                 throw Error('Invalid record ID');
             if (d.recordType !== undefined && !['Connect call', 'Ticket'].includes(d.recordType))
                 throw Error('Choose Connect call or Ticket');
-            const payload = { School: d.school, 'Record Type': d.recordType || 'Connect call', 'Entity Type': d.entity, 'Contact Name': d.name, 'Module Tab': d.module, 'Call Date': d.date, 'Next Follow-up Date': d.followup, 'Discussion Notes': d.notes, 'Call Outcome': d.outcome || '', 'Next Action': d.nextAction || '', 'Action Owner': d.actionOwner || '', 'Action Done': d.actionDone === true, Status: d.status, _web_version: crypto.randomUUID() };
+            const payload = { School: d.school, 'Record Type': d.recordType || 'Connect call', 'Entity Type': d.entity, 'Contact Name': d.name, 'Module Tab': d.module, 'Call Date': d.date, 'Next Follow-up Date': d.followup, 'Discussion Notes': d.notes, 'Call Outcome': d.outcome || '', 'Next Action': d.nextAction || '', 'Action Owner': d.actionOwner || '', 'Action Done': d.actionDone === true, 'Call Closed': d.closed === true, Status: d.status, _web_version: crypto.randomUUID() };
             if (d.ticketId) {
                 if (!/^[a-f0-9-]{36}$/i.test(d.ticketId))
                     throw Error('Invalid linked ticket');

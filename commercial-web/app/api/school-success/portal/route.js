@@ -166,7 +166,8 @@ async function handlerPOST(req) {
         const data = schema.parse(b.data);
         if (kind === 'call' && data.outcome) {
             data.status = data.outcome === 'Connected' ? 'Successfully Resolved' : 'Open Action Item';
-            if (data.outcome !== 'Connected' && !data.followup)
+            // A closed call (3 December 2026) needs no next call date.
+            if (data.outcome !== 'Connected' && !data.followup && !data.closed)
                 throw Error('Set the next call date');
             if (data.nextAction && (!data.actionOwner || !data.followup))
                 throw Error('Add a responsible person and date for the next action');
