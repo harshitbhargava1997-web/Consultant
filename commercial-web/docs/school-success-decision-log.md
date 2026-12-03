@@ -123,4 +123,8 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - Owner confirmed the scope: existing Plan, Evidence and Home screens are unchanged. A Library plan only appears there, as an ordinary lesson, when a pilot teacher uses Add to plan or Plan whole group.
 - **Hindi lesson text: not needed now** (next year).
 - **Next:** show **"From Library · edited" in Teacher 360°**; then **Writing Book lesson plans**.
+- **PR 79 released:** Teacher 360° (and School 360° lessons) show each lesson period as **📚 From Library** (as in the book), **📚 From Library · edited** (changed before saving) or no tag (the teacher's own plan), plus a line in the opened lesson and a "From Library" figure.
+  - "Edited" is decided by the server.
+  - Only staff see the tags; teachers' own screens and lesson PDFs are unchanged.
+  - Leaders do not see the tags yet.
 - **Every book follows the same pattern** (short cards, Teach, Add to plan, Plan whole group, Continue), so new books need no new screens.

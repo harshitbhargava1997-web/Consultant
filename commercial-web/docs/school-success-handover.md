@@ -13,7 +13,7 @@ Read `commercial-web/CLAUDE.md` first (two programmes, safety rules). This file 
 - Owner writes informally (often voice-typed, sometimes Hindi). Answer plainly; give mock-ups as images or clickable HTML.
 
 ## Released (live)
-PRs 63–66 Library pilot (pilot switch, students, books/reader, checks, Student 360°) · 67/69/70 training videos (walkthrough + lesson-plan video, resume, no skipping forward, earlier viewers resume at their %) · 68 test fix · 71 Teacher/School 360° count lesson plans by **planned day**, overview groups "Time in the app" vs "Lesson documentation" · 72 School CRM on one page (inline ticket/call updates, archived view, script & WhatsApp card, export) + **pinned schools** saved per account · 73 School health with dates (opens on Today) and a reason under each colour · 78 Library lessons: lesson cards (Teach / Add to plan), Plan whole group Monday–Saturday, Continue, "From Library · edited" link rows (no schema change).
+PRs 63–66 Library pilot (pilot switch, students, books/reader, checks, Student 360°) · 67/69/70 training videos (walkthrough + lesson-plan video, resume, no skipping forward, earlier viewers resume at their %) · 68 test fix · 71 Teacher/School 360° count lesson plans by **planned day**, overview groups "Time in the app" vs "Lesson documentation" · 72 School CRM on one page (inline ticket/call updates, archived view, script & WhatsApp card, export) + **pinned schools** saved per account · 73 School health with dates (opens on Today) and a reason under each colour · 78 Library lessons: lesson cards (Teach / Add to plan), Plan whole group Monday–Saturday, Continue, "From Library · edited" link rows (no schema change) · 79 Teacher 360° / School 360° lesson records: "📚 From Library" / "· edited" tags, line in the opened lesson, "From Library" figure (staff only).
 
 ## Teacher walkthrough video (Hindi)
 Recorded sentence by sentence so voice and screen stay in sync: one Sarvam TTS clip per sentence (bulbul:v3, speaker `neha`; key added by the network proxy, never stored), Playwright records each sentence's action while it plays, ffmpeg composes. Scripts were in the session scratchpad and are not in the repo; rebuild from this description if needed. Changing the YouTube link resets everyone's progress (progress is per video id) and teachers must watch the new one at sign-in.
@@ -32,8 +32,8 @@ Recorded sentence by sentence so voice and screen stay in sync: one Sarvam TTS c
 - Open questions to confirm with the owner: optional Topic level enough?; first activity types; quizzes teacher-led only?; load NCF/NCERT code list?; approve migration proposal; Hindi versions of text; "Continue" follows today's lesson plan, then where the class stopped.
 
 ## Suggested next step
-1. **"From Library · edited" in Teacher 360°**. The link rows exist (`library-plan-links`; staff GET with `?school&teacher`). Show the tag on each lesson plan from the Library.
-2. **Writing Book lesson plans**, in the same pattern as the Reading Book. Every new book uses this pattern.
+1. **Writing Book lesson plans** (mock-up first), in the same pattern as the Reading Book. Every new book uses this pattern.
+2. Optional: show the Library tags to leaders (principals, coordinators). This needs owner approval, as it widens their access to `library-plan-links`.
 3. Still open from PR 77: Topic level and templates; first activity types; NCF/NCERT editions; schema, pilot data copy and switch approvals. Hindi lesson text waits until next year.
 
 ## Earlier note (Library v2 proposal)
