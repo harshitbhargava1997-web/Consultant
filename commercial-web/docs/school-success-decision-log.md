@@ -115,3 +115,12 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - **Continue:** today's Library lesson if today's plan came from the Library, otherwise the next lesson after where the class stopped.
 - **PR 1 approved to build:** lessons on today's pilot books with no schema change. Schema, pilot data copy and releases remain separate approvals.
 - AI team and tools discussed: Claude Code builds, a separate Claude session reviews, Canva (connected) and Sarvam for media, Education Skills Library for curriculum; CellCog installed but held back (third-party service, blocked by the session network). Human sign-off needed from an early-years literacy expert, a Hindi reviewer and pilot teachers.
+
+## 3 December (later): Library lessons released (PR 78) and what comes next
+- **PR 78 built and released** (owner: "release PR 78 first"):
+  - Library lesson cards with Teach / Add to plan, Plan whole group (Monday–Saturday), Continue, and the "From Library · edited" link rows.
+  - No schema change.
+  - Owner confirmed the scope: existing Plan, Evidence and Home screens are unchanged. A Library plan only appears there, as an ordinary lesson, when a pilot teacher uses Add to plan or Plan whole group.
+- **Hindi lesson text: not needed now** (next year).
+- **Next:** show **"From Library · edited" in Teacher 360°**; then **Writing Book lesson plans**.
+- **Every book follows the same pattern** (short cards, Teach, Add to plan, Plan whole group, Continue), so new books need no new screens.
