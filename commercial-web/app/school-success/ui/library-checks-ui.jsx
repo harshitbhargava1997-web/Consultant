@@ -4,6 +4,7 @@ import {X,Users,Play,Pause,RotateCcw,Monitor,ChevronLeft,ChevronRight,Check} fro
 import {successFetch} from '@/lib/school-success/client';
 import {SK,SKILL_NAMES,MARK_NAMES,LESSON_SKILLS,worst,describe,letterMarks,letterScore,groupMarks,groupScore,average,band,flaggedLetters,levelOf} from '@/lib/school-success/library-checks';
 import {PageBody} from './library-reader';
+import {teachSteps,lessonTitle} from '@/lib/school-success/library-lessons';
 
 // Library checks in the teacher app (owner decision, 30 November 2026): the class picker, letter checks after each
 // class, the child-by-child group check, re-checks, Class progress with Student 360° and Teach this lesson.
@@ -112,25 +113,8 @@ export function ClassProgress({c,groups,group,onRecheck}){
 
 // Teach this lesson: steps with a timer, a class screen without teacher notes, and the letter check at the end.
 const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
-export function teachSteps(book,l,lesson){
- const all=book.letters,i=all.findIndex(x=>x.lo===l.lo),prev=all.slice(Math.max(0,i-8),i);
- const rev={t:'Revision',m:3,what:prev.length?`Flash the sounds already learnt (${prev.map(x=>x.lo).join(', ')}). Children say each sound and do its action.`:'First letter of the book: greet the class and show the puppet instead.',scr:'rev',prev};
- if(lesson==='learn')return [rev,
-  {t:'Story with puppets',m:7,what:`Tell the ${l.letter} story${l.puppet?' with the '+l.puppet+' puppet':''}. Children copy the action; the puppet "forgets" /${l.lo}/ and children remind it.`,story:l.story,scr:'story'},
-  {t:'Song & action',m:5,what:`Sing the ${l.letter} rhyme together with the action: ${l.action}.`,rhyme:l.rhyme,scr:'rhyme'},
-  {t:'Physical activity',m:7,what:l.activity||`Do the action and say /${l.lo}/ round the class.`,scr:'act'},
-  {t:'Worksheet · identify',m:8,what:`Reading Book p.${l.page}: point to ${l.letter} and ${l.lo}, say each picture word.`,scr:'page:learn'},
-  {t:'Writing',m:8,what:`Writing Book: write big ${l.letter} in the air, trace it with a finger, then on the four lines.`,scr:'page:big'},
-  {t:'Check',m:2,what:l.checkLearn||`Each child does the action and says /${l.lo}/.`,scr:'check',check:true}];
- const w=l.blends.at(-1);
- return [rev,
-  {t:'Oral blending',m:5,what:`Say the sounds, children say the word: /${w.split('').join('/-/')}/ → "${w}".`,scr:'blend'},
-  {t:'Song & action recap',m:3,what:`Sing the ${l.letter} rhyme once more with the action.`,rhyme:l.rhyme,scr:'rhyme'},
-  {t:'Game',m:6,what:l.game||`Find-it race: tap every ${l.letter} and ${l.lo}.`,scr:'act'},
-  {t:'Worksheet · find and read',m:10,what:`Reading Book p.${l.page+1}: circle every ${l.letter} and ${l.lo}, then read the blends with the action.`,scr:'page:find'},
-  {t:'Writing',m:8,what:`Writing Book: small ${l.lo}, starting at the right line.`,scr:'page:small'},
-  {t:'Check',m:3,what:l.checkFind||`Each child reads "${w}".`,scr:'check',check:true}];
-}
+// teachSteps lives in lib/school-success/library-lessons.js (shared with the lesson plans); re-exported here.
+export {teachSteps};
 function ClassScreen({book,l,s,i,n,go,exit}){
  let body=null;
  if(s.scr==='rev')body=s.prev.length?<div className="lib-cst">{s.prev.map(x=><b key={x.lo}>{x.letter} {x.lo}</b>)}</div>:<div className="lib-csb">{l.letter} {l.lo}</div>;
@@ -149,7 +133,7 @@ export function TeachMode({book,l,lesson,c,onClose,onEvidence}){
  useEffect(()=>{if(!run)return;timer.current=setInterval(()=>setSec(t=>{if(t<=1){setRun(false);return 0;}return t-1;}),1000);return()=>clearInterval(timer.current);},[run]);
  const go=n=>{if(n<0||n>=steps.length)return;setI(n);setRun(false);setSec(steps[n].m*60);};
  const s=steps[i];
- const title=lesson==='learn'?`${l.letter} Learn + Big ${l.letter}`:`${l.letter} Find and Read + Small ${l.lo}`;
+ const title=lessonTitle(l,lesson);
  if(done)return <div className="lib-full" role="dialog" aria-label="Lesson finished"><div className="lib-fhead"><button type="button" className="lib-x" aria-label="Close" onClick={onClose}><X size={16}/></button><div><b>Lesson finished</b><small>{title}</small></div></div><div className="lib-fbody"><div className="lib-card"><div className="lib-donebig">✓</div><b>{c.cls&&c.students?.length?'Letter check saved':'Lesson finished'}</b>{c.cls&&c.students?.length>0&&(()=>{const bad=c.students.filter(st=>LESSON_SKILLS[lesson].some(k=>marks[st.id]?.[k]));return <p className={'lib-note'+(bad.length?' red':'')}>{c.students.length-bad.length} secure{bad.length?' · not yet: '+bad.map(x=>x.name).join(', ')+'. They come first in the group check.':'.'}</p>;})()}
   <button type="button" className="button primary full" onClick={onEvidence}>📷 Add evidence now</button><button type="button" className="button full" onClick={onClose}>Back to the Library</button></div></div></div>;
  if(screen)return <ClassScreen book={book} l={l} s={s} i={i} n={steps.length} go={go} exit={()=>setScreen(false)}/>;

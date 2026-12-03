@@ -55,6 +55,18 @@ export async function weekPlanners(a,from,to) {
 // Day status (owner decision, 28 November 2026). The caller checks the school (and, for a teacher, that it is their
 // own day) before either call.
 export async function dayStatuses(query){return readDayStatuses(query,all);}
+// Library-plan links (owner decision, 3 December 2026; docs/school-success-library-v2.md §4). The caller has checked
+// the teacher's session and the Library pilot. The plan rows of one saved submission, for this school and teacher only.
+export async function submissionPlans({school,teacher,submissionId}){
+    const rows=await request('/rest/v1/teacher_records?'+new URLSearchParams({Center:'eq.'+school,FullName:'eq.'+teacher,submission_id:'eq.'+submissionId,select:'id,Center,FullName,submission_id,lesson_reflection,lesson_stage'}));
+    return (rows||[]).filter(r=>r.Center===school&&r.FullName===teacher&&r.submission_id===submissionId&&r.lesson_stage);
+}
+// Insert-if-absent: a retry of the same link is fine; a link is never changed or removed.
+export async function appendLibraryLink(row){
+    const inserted=await request('/rest/v1/success_entries?on_conflict=id&select=id','POST',row,{Prefer:'resolution=ignore-duplicates,return=representation'});
+    return {saved:true,alreadySaved:!inserted?.length};
+}
+export async function libraryLinkRows(school){return all('success_entries','id',{school:'eq.'+school,kind:'eq.library-plan-link',select:'id,school,payload,updated'});}
 export async function saveDayStatus(row){return appendDayStatus(row,request);}
 // Highlights may only mark sentences of the lessons a review covers.
 function checkHighlights(review,covered){
