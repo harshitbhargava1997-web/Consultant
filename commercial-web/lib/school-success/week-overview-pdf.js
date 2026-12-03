@@ -58,7 +58,9 @@ export function pointRaster(r){
  return {width:(s,size,b)=>r.width(s,size,b)*MM,wrap:(s,w,size,b)=>r.wrap(s,w/MM,size,b),
   line:(s,size,b,color)=>{const x=r.line(s,size,b,hex(color));return {data:x.data,width:x.width*MM,height:x.height*MM};}};
 }
-export function createWeekOverviewPdf(model,{raster:mmRaster=null,generatedAt=new Date()}={}){
+// reviews:false (owner request, 3 December 2026) leaves out every review mark: the per-lesson review line, the
+// reviewed counts, the Weekly review column and the review figures, for a PDF about submissions only.
+export function createWeekOverviewPdf(model,{raster:mmRaster=null,generatedAt=new Date(),reviews=true}={}){
  const raster=pointRaster(mmRaster);
  const doc=new jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
  doc.addFileToVFS('Report-Regular.ttf',regularFont);doc.addFont('Report-Regular.ttf','Report','normal');
@@ -77,31 +79,31 @@ export function createWeekOverviewPdf(model,{raster:mmRaster=null,generatedAt=ne
  const need=h=>{if(y+h>bottom){newPage();return true;}return false;};
  function stats(items){const gap=8,w=(W-2*M-gap*(items.length-1))/items.length;
   items.forEach(([n,l],i)=>{const x=M+i*(w+gap);doc.setFillColor(...C.soft);doc.setDrawColor(...C.line);doc.roundedRect(x,y,w,40,4,4,'FD');text(String(n),x+9,y+18,13,true);text(l,x+9,y+32,7.5,false,C.muted);});y+=50;}
- const statItems=c=>[[c.lessons,'Lessons planned'+(c.substitutes?' (+'+c.substitutes+' substitute)':'')],[c.ahead,'Planned ahead'],[c.same,'Planned the same day'],[c.late,'Written after the lesson'],[c.reviewed+' of '+c.lessons,'Lessons reviewed']];
+ const statItems=c=>[[c.lessons,'Lessons planned'+(c.substitutes?' (+'+c.substitutes+' substitute)':'')],[c.ahead,'Planned ahead'],[c.same,'Planned the same day'],[c.late,'Written after the lesson'],...(reviews?[[c.reviewed+' of '+c.lessons,'Lessons reviewed']]:[])];
  newPage();
- stats([...statItems(model.counts),[model.weekly.done+' of '+model.weekly.of,'Weekly reviews done']]);
+ stats([...statItems(model.counts),...(reviews?[[model.weekly.done+' of '+model.weekly.of,'Weekly reviews done']]:[])]);
  // School PDF: one line per teacher first.
  if(!model.teacher&&model.teachers.length>1){
-  const cols=[['Teacher',230],['Lessons',70],['Ahead',70],['Same day',70],['Late',70],['Reviewed',90],['Weekly reviews',120]];
+  const cols=[['Teacher',230],['Lessons',70],['Ahead',70],['Same day',70],['Late',70],...(reviews?[['Reviewed',90],['Weekly reviews',120]]:[])];
   const row=(cells,bold,fill)=>{need(18);let x=M;if(fill){doc.setFillColor(...C.soft);doc.rect(M,y,W-2*M,18,'F');}cells.forEach((c,i)=>{text(c,x+6,y+12.5,8.5,bold);x+=cols[i][1];});y+=18;doc.setDrawColor(...C.line);doc.line(M,y,W-M,y);};
   text('By teacher',M,y+10,11,true);y+=18;row(cols.map(c=>c[0]),true,true);
-  model.teachers.filter(t=>t.counts.lessons||t.counts.substitutes).forEach(t=>row([t.name,t.counts.lessons,t.counts.ahead,t.counts.same,t.counts.late,t.counts.reviewed+' of '+t.counts.lessons,t.weekly.of?t.weekly.done+' of '+t.weekly.of:'—'].map(String),false,false));
+  model.teachers.filter(t=>t.counts.lessons||t.counts.substitutes).forEach(t=>row([t.name,t.counts.lessons,t.counts.ahead,t.counts.same,t.counts.late,...(reviews?[t.counts.reviewed+' of '+t.counts.lessons,t.weekly.of?t.weekly.done+' of '+t.weekly.of:'—']:[])].map(String),false,false));
   const none=model.teachers.filter(t=>!t.counts.lessons&&!t.counts.substitutes).map(t=>t.name);
   if(none.length){y+=6;wrap('No lesson plans in this period: '+none.join(', '),W-2*M,8.5,false).forEach(l=>{need(13);text(l,M,y+10,8.5,false,C.late);y+=13;});}
   y+=8;
  }
- const legend='✓ ahead = plan submitted before the lesson day · = same day · +n days late = written after the lesson · ● Reviewed / ○ Awaiting review';
+ const legend='✓ ahead = plan submitted before the lesson day · = same day · +n days late = written after the lesson'+(reviews?' · ● Reviewed / ○ Awaiting review':'');
  for(const t of model.teachers){
   // In the school PDF a teacher with no plans is listed on the first page only.
   if(!model.teacher&&model.teachers.length>1){if(!t.counts.lessons&&!t.counts.substitutes)continue;newPage();}
   need(60);text(t.name,M,y+12,13,true);
-  text(t.counts.lessons+' lessons · '+t.counts.ahead+' ahead · '+t.counts.same+' same day · '+t.counts.late+' late · '+t.counts.reviewed+' reviewed · weekly reviews '+(t.weekly.of?t.weekly.done+' of '+t.weekly.of:'—'),M,y+27,8.5,false,C.muted);y+=38;
+  text(t.counts.lessons+' lessons · '+t.counts.ahead+' ahead · '+t.counts.same+' same day · '+t.counts.late+' late'+(reviews?' · '+t.counts.reviewed+' reviewed · weekly reviews '+(t.weekly.of?t.weekly.done+' of '+t.weekly.of:'—'):''),M,y+27,8.5,false,C.muted);y+=38;
   if(!t.weeks.some(w=>w.groups.length)){text('No lesson plans in this period.',M,y+10,9,false,C.muted);y+=22;}
   for(const w of t.weeks){
-   const firstCol=118,lastCols=[70,78],dayW=(W-2*M-firstCol-lastCols[0]-lastCols[1])/Math.max(w.days.length,1);
+   const firstCol=118,lastCols=[70,reviews?78:0],dayW=(W-2*M-firstCol-lastCols[0]-lastCols[1])/Math.max(w.days.length,1);
    const xs=[M,M+firstCol,...w.days.map((_,i)=>M+firstCol+(i+1)*dayW)];
    const header=()=>{doc.setFillColor(...C.soft);doc.rect(M,y,W-2*M,18,'F');text('Class · subject',M+5,y+12.5,8,true);w.days.forEach((d,i)=>text(dayLabel(d),xs[1]+i*dayW+5,y+12.5,8,true));
-    text('This week',xs[w.days.length+1]+5,y+12.5,8,true);text('Weekly review',xs[w.days.length+1]+lastCols[0]+5,y+12.5,8,true);y+=18;};
+    text('This week',xs[w.days.length+1]+5,y+12.5,8,true);if(reviews)text('Weekly review',xs[w.days.length+1]+lastCols[0]+5,y+12.5,8,true);y+=18;};
    const weekHead=()=>{text('Week of '+dayLabel(w.week)+(w.days[0]!==w.week||w.days.length<6?' · shown: '+dayLabel(w.days[0])+' – '+dayLabel(w.days.at(-1)):''),M,y+11,9.5,true,C.head);y+=16;header();};
    need(70);weekHead();
    // The teacher's day status for each day ("·" = present).
@@ -111,14 +113,14 @@ export function createWeekOverviewPdf(model,{raster:mmRaster=null,generatedAt=ne
     // Cell lines for each day: "P2 · ✓ ahead", the topic (up to 3 lines), the review state.
     const cells=w.days.map(d=>g.lessons.filter(x=>x.day===d).flatMap((x,k)=>{const sub=x.periodType==='substitute',head=[x.period?periodName(x.period,{short:true}):'',x.periodType==='remedial'?'Remedial':'',sub?'Substitute':timingText(x)].filter(Boolean).join(' · ');
      const hc=sub?C.sub:x.timing==='late'?C.late:x.timing==='same'?C.same:C.ahead;
-     return [...(k?[{t:'',gap:true}]:[]),...wrap(head,dayW-10,7.5,true).map(t=>({t,b:true,c:hc})),...wrap(x.topic||'—',dayW-10,7.5,false).slice(0,3).map(t=>({t,c:C.ink})),{t:reviewText(x),c:sub?C.sub:x.reviewed?C.reviewed:C.awaiting}];}));
+     return [...(k?[{t:'',gap:true}]:[]),...wrap(head,dayW-10,7.5,true).map(t=>({t,b:true,c:hc})),...wrap(x.topic||'—',dayW-10,7.5,false).slice(0,3).map(t=>({t,c:C.ink})),...(reviews?[{t:reviewText(x),c:sub?C.sub:x.reviewed?C.reviewed:C.awaiting}]:[])];}));
     const cls=wrap(g.subject+' · '+classOf(g),firstCol-10,8,true),n=submissionCounts(g.lessons);
     const h=Math.max(cls.length*10,...cells.map(c=>c.reduce((s,l)=>s+(l.gap?4:9.5),0)),20)+10;
     if(need(h)){weekHead();}
     cls.forEach((l,i)=>text(l,M+5,y+12+i*10,8,true));
     cells.forEach((c,i)=>{let yy=y+12;if(!c.length)text('·',xs[1]+i*dayW+5,yy,8,false,C.muted);c.forEach(l=>{if(l.gap){yy+=4;return;}text(l.t,xs[1]+i*dayW+5,yy,l.b?7.5:7.5,!!l.b,l.c);yy+=9.5;});});
-    const sx=xs[w.days.length+1];text(n.lessons?n.ahead+' of '+n.lessons+' ahead':'',sx+5,y+12,7.5);text(n.lessons?n.reviewed+' of '+n.lessons+' reviewed':'',sx+5,y+22,7.5);if(n.substitutes)text(n.substitutes+' substitute',sx+5,y+32,7.5,false,C.sub);
-    text(n.lessons?(g.weeklyReviewed?'Done':'Awaiting'):'—',sx+lastCols[0]+5,y+12,8,true,g.weeklyReviewed?C.reviewed:C.awaiting);
+    const sx=xs[w.days.length+1];text(n.lessons?n.ahead+' of '+n.lessons+' ahead':'',sx+5,y+12,7.5);let sy=y+22;if(reviews){text(n.lessons?n.reviewed+' of '+n.lessons+' reviewed':'',sx+5,sy,7.5);sy+=10;}if(n.substitutes)text(n.substitutes+' substitute',sx+5,sy,7.5,false,C.sub);
+    if(reviews)text(n.lessons?(g.weeklyReviewed?'Done':'Awaiting'):'—',sx+lastCols[0]+5,y+12,8,true,g.weeklyReviewed?C.reviewed:C.awaiting);
     y+=h;doc.setDrawColor(...C.line);doc.line(M,y,W-M,y);
    }
    y+=10;

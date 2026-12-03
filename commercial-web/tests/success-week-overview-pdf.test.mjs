@@ -57,3 +57,12 @@ test('the button sits on the Week overview and the portal passes the filter-bar 
  const portal=readFileSync(new URL('../app/school-success/ui/portal.jsx',import.meta.url),'utf8');
  assert.match(portal,/<ReviewScreens key=\{school \+ from \+ to\} data=\{shown\} school=\{school\} from=\{from\} to=\{to\}/);
 });
+
+test('review status can be left out of the PDF (on by default)', () => {
+ const src=readFileSync(new URL('../lib/school-success/week-overview-pdf.js',import.meta.url),'utf8');
+ assert.match(src,/generatedAt=new Date\(\),reviews=true\}/);
+ const on=createWeekOverviewPdf(pdfModel(base)).output(),off=createWeekOverviewPdf(pdfModel(base),{reviews:false}).output();
+ assert.ok(on.length>off.length,'the PDF without reviews has less in it');
+ const ui=readFileSync(new URL('../app/school-success/ui/review-screens.jsx',import.meta.url),'utf8');
+ assert.match(ui,/\[reviews,setReviews\]=useState\(true\)/);assert.match(ui,/\{raster:canvasRaster\(\),reviews\}/);assert.match(ui,/Show review status in the PDF/);
+});

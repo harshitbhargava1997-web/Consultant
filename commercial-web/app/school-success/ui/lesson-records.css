@@ -188,3 +188,6 @@
 .review-screens .wo-pdf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0 12px}
 .review-screens .wo-pdf small{color:var(--muted);font-size:12px}
 .review-screens .wo-pdf .alert{flex-basis:100%;margin:4px 0 0}
+.review-screens .wo-pdf-reviews{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.review-screens .wo-pdf-reviews{flex-direction:row;font-weight:500;color:var(--ink,#16323c);margin:0}
+.review-screens .wo-pdf-reviews input[type=checkbox]{width:16px;height:16px;min-height:0;padding:0;margin:0;flex:none;box-shadow:none}

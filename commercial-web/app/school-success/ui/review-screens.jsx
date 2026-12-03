@@ -194,7 +194,7 @@ const cellLabel=x=>(x.period?periodName(x.period,{short:true})+' ':'')+(x.period
 const pdfDay=day=>new Date(day+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'UTC'});
 const fileSafe=s=>String(s||'').normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,50)||'School';
 function SubmissionsPdf({school,teacher,subject,names,from,to}){
- const [busy,setBusy]=useState(''),[error,setError]=useState('');
+ const [busy,setBusy]=useState(''),[error,setError]=useState(''),[reviews,setReviews]=useState(true);
  async function make(){
   setError('');setBusy('Loading lessons');
   try{
@@ -204,11 +204,11 @@ function SubmissionsPdf({school,teacher,subject,names,from,to}){
    for(const [i,w] of list.entries()){setBusy(list.length>1?`Loading week ${i+1} of ${list.length}`:'Loading lessons');weeks.push({week:w.week,view:await weeklyApi({action:'overview',school,week:w.week})});}
    const statuses=(await dayApi({action:'read',school,from,to}).catch(()=>({statuses:[]}))).statuses||[];
    setBusy('Laying out the PDF');try{await loadLessonFont();}catch{}
-   const doc=createWeekOverviewPdf(pdfModel({school,from,to,weeks,statuses,teacher,subject,roster:names}),{raster:canvasRaster()});
+   const doc=createWeekOverviewPdf(pdfModel({school,from,to,weeks,statuses,teacher,subject,roster:names}),{raster:canvasRaster(),reviews});
    const url=URL.createObjectURL(doc.output('blob')),a=document.createElement('a');a.href=url;a.download=`Lesson_plan_submissions_${fileSafe(teacher||school)}_${from}_${to}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }catch(e){setError(e.message||'The PDF could not be made.');}finally{setBusy('');}
  }
- return <div className="wo-pdf"><button type="button" className="button" disabled={!!busy||!school} onClick={make}><Download size={15}/>{busy?busy+'…':(teacher?'Teacher PDF':'School PDF')+' · '+pdfDay(from)+' – '+pdfDay(to)}</button><small>{teacher?teacher:'All teachers'}{subject?' · '+subject:''} · period from the filter bar at the top</small>{error&&<p className="alert error" role="alert">{error}</p>}</div>;
+ return <div className="wo-pdf"><button type="button" className="button" disabled={!!busy||!school} onClick={make}><Download size={15}/>{busy?busy+'…':(teacher?'Teacher PDF':'School PDF')+' · '+pdfDay(from)+' – '+pdfDay(to)}</button><label className="wo-pdf-reviews"><input type="checkbox" checked={reviews} onChange={e=>setReviews(e.target.checked)}/> Show review status in the PDF</label><small>{teacher?teacher:'All teachers'}{subject?' · '+subject:''} · period from the filter bar at the top</small>{error&&<p className="alert error" role="alert">{error}</p>}</div>;
 }
 function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,to}){
  const range=weekRange(sel.week),[view,setView]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[subject,setSubject]=useState(''),[show,setShow]=useState('all'),[who,setWho]=useState('');
