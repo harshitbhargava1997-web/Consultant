@@ -3,7 +3,7 @@
 // school, a Consultant filter, one card per consultant and a page per consultant.
 import {useMemo,useState} from 'react';
 import {successFetch} from '@/lib/school-success/client';
-import {actionItems,schoolHealth,healthLabel,dayCounts,toConnect,callsText,callsThisWeek,consultantIndex,filterSchools,phoneLinks,schoolContact,addDays,UNASSIGNED,periodActivity} from '@/lib/school-success/my-day';
+import {actionItems,schoolHealth,healthLabel,dayCounts,toConnect,notReachedSchools,callsText,callsThisWeek,consultantIndex,filterSchools,phoneLinks,schoolContact,addDays,UNASSIGNED,periodActivity} from '@/lib/school-success/my-day';
 import {presetRange,rangeText} from '@/lib/school-success/periods';
 import {schoolWeek,closedCall} from '@/lib/school-success/crm';
 import {targetFunction,planSummary,minimumFor,plannedFor} from '@/lib/school-success/connect-targets';
@@ -42,7 +42,10 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
  // Connect targets: the minimum set by Super Admin, or more where a consultant planned more this week.
  const targets=extra?.targets||null,settings=targets?.settings,plans=targets?.plans||[];
  const targetOf=targets?targetFunction(settings,plans,today):undefined;
- const items=actionItems(rows,scope,today),counts=dayCounts(rows,scope,today,targetOf),connect=toConnect(rows,scope,today,targetOf);
+ const items=actionItems(rows,scope,today),counts=dayCounts(rows,scope,today,targetOf),connect=toConnect(rows,scope,today,targetOf),missed=notReachedSchools(rows,scope,today,targetOf);
+ const tries=targetOf?.tries||3,attempts=counts.tried+counts.connected;
+ // Calls tried this week (3 December 2026): every logged attempt, connected or not.
+ const triedNote=attempts?counts.connected+' connected ('+Math.round(100*counts.connected/attempts)+'%) · '+counts.tried+' not answered'+(counts.notReached?' · '+plural(counts.notReached,'school')+' tried, not reached':''):'none logged yet this week';
  const health=schoolHealth({rows,schools:scope,today,roster,planners,consultantsOf:isSuper?index.consultantsOf:()=>[],targetOf});
  const planned=s=>targets&&plannedFor(s,plans)>minimumFor(s,settings,today);
  // School health dates (1 December 2026): opens on Today; health itself stays "as of today".
@@ -109,10 +112,17 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
    {!connect.length&&<p className="md-empty">{counts.target>0?'Every school has met this week\'s target.':'No weekly minimum set'+(isSuper?': set one in Connect targets.':'. Plan calls in My call plan if you like.')}</p>}
    {connect.map(w=>{const names=isSuper?index.consultantsOf(w.school):[];return <div className="md-item" key={w.school}>
     <span className="md-tag call">Connect</span>
-    <div className="md-item-main"><b>{w.school}</b><small>{w.completed} of {w.target} connected{planned(w.school)?' (planned more)':''}{w.scheduled?' · '+w.scheduled+' planned':''}{isSuper?' · '+(names.length?names.join(', '):'Unassigned'):''}</small></div>
+    <div className="md-item-main"><b>{w.school}</b><small>{w.completed} of {w.target} connected{w.tried?' · '+w.tried+' tried':''}{planned(w.school)?' (planned more)':''}{w.scheduled?' · '+w.scheduled+' planned':''}{isSuper?' · '+(names.length?names.join(', '):'Unassigned'):''}</small></div>
     <span className="md-due">{plural(w.remaining,'call')} needed</span>
     <div className="md-actions"><Contact schoolName={w.school}/><button type="button" className="md-btn" onClick={()=>onLogCall(w.school)}>Log call</button></div>
    </div>;})}
+   {missed.length>0&&<><h3 className="md-sub">Tried, not reached <span>{missed.length}</span></h3><p className="md-help">At least {tries} unanswered attempts this week with no connected call: these schools leave the list above for the week. Two weeks in a row: escalate with a visit, the school's WhatsApp group or a ticket.</p>
+    {missed.map(w=>{const names=isSuper?index.consultantsOf(w.school):[];return <div className="md-item" key={'nr:'+w.school}>
+     <span className={'md-tag '+(w.escalate?'escalate':'tried')}>{w.escalate?'Escalate':'Tried'}</span>
+     <div className="md-item-main"><b>{w.school}</b><small>{w.escalate?'No connected call for 2 weeks · '+w.tried+' tried this week':'Tried '+w.tried+'× this week, not reached'}{w.completed?' · '+w.completed+' connected':''}{isSuper?' · '+(names.length?names.join(', '):'Unassigned'):''}</small></div>
+     <span className="md-due">{w.escalate?'escalate':'try WhatsApp'}</span>
+     <div className="md-actions"><Contact schoolName={w.school}/><button type="button" className="md-btn" onClick={()=>onOpenSchool(w.school)}>Open school</button><button type="button" className="md-btn" onClick={()=>onLogCall(w.school)}>Log call</button></div>
+    </div>;})}</>}
   </div>;
  }
  function Health({showConsultant}){
@@ -140,11 +150,11 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
     <td className="md-hp">{a.connected}{a.callsMade>a.connected&&<small>{[a.outcomes['No answer']&&a.outcomes['No answer']+' no answer',a.outcomes['Callback requested']&&a.outcomes['Callback requested']+' call back',a.outcomes.Rescheduled&&a.outcomes.Rescheduled+' rescheduled'].filter(Boolean).join(' · ')}</small>}</td>
     <td className="md-hp">{a.due?<>{next?<button type="button" className="md-reason link" title="Open the next one" onClick={e=>{e.stopPropagation();onOpenRecord(next.row);}}>{a.due} →</button>:a.due}<small>{a.dueDone} done</small></>:'—'}</td>
     <td className="md-hp">{a.ticketsNew||a.ticketsResolved?[a.ticketsNew&&a.ticketsNew+' new',a.ticketsResolved&&a.ticketsResolved+' resolved'].filter(Boolean).join(' · '):'—'}</td>
-    <td>{callsText(h.connected,h.target,' of ')}{planned(h.school)&&<small>planned more</small>}</td>
+    <td>{callsText(h.connected,h.target,' of ')}{h.tried>0&&<small>{h.tried} tried</small>}{planned(h.school)&&<small>planned more</small>}</td>
     <td>{h.active===null?(loadError?'—':'…'):h.teachers?h.active+' of '+h.teachers:'No teachers'}</td>
     <td>{h.open}</td>
    </tr>;})}{!health.length&&<tr><td colSpan={showConsultant?11:10} className="md-muted">No schools here.</td></tr>}</tbody></table></div>
-   <p className="md-help">Health is always as of today. Red: something overdue, or no connected call in the last 7 days. Amber: below this week's call target. Green: on track. The shaded columns follow the dates you choose; only calls marked Connected count towards the target.{loadError?' Teachers active could not be loaded: '+loadError:''}</p>
+   <p className="md-help">Health is always as of today. Red: something overdue, or no connected call in the last 7 days. Grey: tried {tries} or more times this week without reaching anyone. Amber: below this week's call target. Green: on track. The shaded columns follow the dates you choose; only calls marked Connected count towards the target.{loadError?' Teachers active could not be loaded: '+loadError:''}</p>
   </section>;
  }
 
@@ -160,7 +170,7 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
    <div className="md-stats five">
     <Stat label="Overdue" value={counts.overdue} note="past their date" tone={counts.overdue?'red':''}/>
     <Stat label="To connect" value={counts.toConnect} note={counts.target>0?'calls still needed this week':'no weekly minimum set'} tone={counts.toConnect?'amber':''}/>
-    <Stat label="Calls made" value={counts.callsMade} note={outcomes||'none logged yet this week'}/>
+    <Stat label="Calls tried" value={attempts} note={triedNote}/>
     <Stat label="Schools connected" value={counts.schoolsConnected+' of '+counts.schools} note="at least one connected call this week"/>
     <Stat label="Open tickets" value={counts.openTickets} note={counts.highTickets?counts.highTickets+' high priority':'none high priority'}/>
    </div>
@@ -182,15 +192,16 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
   {dialog==='targets'&&targets&&<TargetsDialog settings={settings} schools={schools} today={today} onClose={()=>setDialog('')} onSaved={savedTargets}/>}
   {dialog==='plan'&&targets&&<PlanDialog settings={settings} myPlan={targets.myPlan} schools={schools} today={today} week={week} onClose={()=>setDialog('')} onSaved={savedTargets}/>}
   {isSuper&&!school&&!who&&<p className="md-help">{plural(schools.length,'school')} · {plural(consultants.length,'consultant')} · {plural(index.unassigned.length,'unassigned school')}</p>}
-  {cards.length>0&&<div className="md-cards">{cards.map(c=><button type="button" className="md-card" key={c.key} onClick={c.open}><b>{c.name}</b><small>{plural(c.schools,'school')}</small><div><span>Overdue <strong className={c.n.overdue?'red':''}>{c.n.overdue}</strong></span><span>Today <strong>{c.n.today}</strong></span><span>Calls <strong>{callsText(c.n.connected,c.n.target,'/')}</strong></span><span>Schools <strong>{c.n.schoolsConnected}/{c.n.schools}</strong></span></div>{c.p&&c.p.planned>0&&<small className="md-plan">Plan {c.p.planned} · minimum {c.p.minimum}</small>}</button>)}
+  {cards.length>0&&<div className="md-cards">{cards.map(c=><button type="button" className="md-card" key={c.key} onClick={c.open}><b>{c.name}</b><small>{plural(c.schools,'school')}</small><div><span>Overdue <strong className={c.n.overdue?'red':''}>{c.n.overdue}</strong></span><span>Today <strong>{c.n.today}</strong></span><span>Calls <strong>{callsText(c.n.connected,c.n.target,'/')}</strong></span><span>Tried <strong>{c.n.tried+c.n.connected}</strong></span><span>Schools <strong>{c.n.schoolsConnected}/{c.n.schools}</strong></span></div>{c.p&&c.p.planned>0&&<small className="md-plan">Plan {c.p.planned} · minimum {c.p.minimum}</small>}</button>)}
    {unassigned.length>0&&<button type="button" className="md-card none" onClick={()=>setWho(UNASSIGNED)}><b>Unassigned schools</b><small>No consultant allocated</small><div><span>Schools <strong>{unassigned.length}</strong></span><span>Calls <strong>{(n=>callsText(n.connected,n.target,'/'))(dayCounts(rows,unassigned,today,targetOf))}</strong></span></div></button>}
   </div>}
   {!scope.length?<section className="card"><h2>No schools yet</h2><p>{isSuper?'No schools match this filter.':'Add your schools in User management, or import your school data in Data & imports. Ask Super Admin to allocate schools to you.'}</p></section>:<>
-  <div className="md-stats">
+  <div className="md-stats five">
    <Stat label="Overdue" value={counts.overdue} note="past their date" tone={counts.overdue?'red':''}/>
    <Stat label="Due today" value={counts.today} note="calls, follow-ups and tickets"/>
    <Stat label="Open tickets" value={counts.openTickets} note={counts.highTickets?counts.highTickets+' high priority':'none high priority'}/>
    <Stat label="Connected calls this week" value={callsText(counts.connected,counts.target)} note={(counts.schoolsConnected+' of '+plural(counts.schools,'school')+' connected · ')+(counts.target>0?(counts.toConnect?plural(counts.toConnect,'more call')+' to reach the target':'target met'):'no weekly minimum set')}/>
+   <Stat label="Calls tried this week" value={attempts} note={triedNote} tone={counts.escalate?'red':''}/>
   </div>
   <div className="grid-main"><section className="card"><div className="card-head"><div><h2>{isSuper?'All actions':'My actions'}</h2><p>Every row can be done from here: call, WhatsApp, log the call, mark done or snooze.</p></div></div>
    <Group title="Overdue" bulk list={items.overdue} empty="Nothing overdue."/>

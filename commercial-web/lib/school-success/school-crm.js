@@ -6,7 +6,7 @@
 // Stored as the School Success setting crmSchool:<school>, changed only through applyChange below.
 import {z} from 'zod';
 import {connectDone,weeklyConnects} from './crm.js';
-import {actionItems} from './my-day.js';
+import {actionItems,weeklyReach} from './my-day.js';
 
 export const MAX_NOTES=300;
 export const schoolKey=school=>'crmSchool:'+school;
@@ -80,11 +80,11 @@ export function groupMessage({school,active,teachers,consultant}){
 // The school page header (1 December 2026): this week's connected calls against the target, open tickets, and
 // follow-ups due today or overdue.
 export function schoolCounts({entries,school,today,targetOf}){
- const w=weeklyConnects(entries,[school],today,targetOf)[0]||{completed:0,target:0,remaining:0};
+ const w=weeklyReach(entries,[school],today,targetOf)[0]||{completed:0,target:0,remaining:0,tried:0,attempts:0,notReached:false,escalate:false,tries:3};
  const tickets=entries.filter(r=>r.kind==='ticket'&&!r.archived&&r.school===school&&r.status!=='Resolved');
  const {overdue,today:dueToday}=actionItems(entries,[school],today);
  const next=[...overdue,...dueToday].sort((a,b)=>a.due.localeCompare(b.due))[0]||null;
- return {connected:w.completed,target:w.target,remaining:w.remaining,openTickets:tickets.length,ticketsDue:tickets.filter(r=>r.followup&&r.followup<=today).length,
+ return {connected:w.completed,target:w.target,remaining:w.remaining,tried:w.tried,attempts:w.attempts,notReached:w.notReached,escalate:w.escalate,tries:w.tries,openTickets:tickets.length,ticketsDue:tickets.filter(r=>r.followup&&r.followup<=today).length,
   due:overdue.length+dueToday.length,overdue:overdue.length,next};
 }
 // One row per call or ticket for the school's CSV export (the same columns as the former records export).

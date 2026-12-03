@@ -7,6 +7,9 @@ import {z} from 'zod';
 
 export const DEFAULT_MINIMUM=2; // the earlier fixed rule: two connected calls per school per week
 export const MAX_CALLS=10;
+// "Tried enough" (owner decision, 3 December 2026): unanswered attempts at a school in a week after which it shows as
+// "Tried, not reached" instead of below target, and leaves the To connect list. Set by Super Admin.
+export const DEFAULT_TRIES=3;
 export const SETTINGS_KEY='connectTargets';
 export const planKey=(week,userId)=>'callPlan:'+week+':'+userId;
 export const planPrefix=week=>'callPlan:'+week+':';
@@ -15,6 +18,7 @@ const day=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(s=>Number.isFinite(Date
 const calls=z.number().int().min(0).max(MAX_CALLS);
 export const targetSettingsSchema=z.object({
  minimum:calls,
+ tries:z.number().int().min(1).max(MAX_CALLS).default(DEFAULT_TRIES),
  special:z.array(z.object({school:z.string().trim().min(1).max(1000),minimum:calls,until:z.union([day,z.literal('')]).default('')}).strict()).max(300).default([])
 }).strict().superRefine((v,ctx)=>{
  const seen=new Set();
@@ -24,8 +28,8 @@ export const planInputSchema=z.object({week:day,schools:z.record(z.string().trim
  .refine(v=>Object.keys(v.schools).length<=500,'Too many schools');
 
 export function readSettings(value){
- try{const v=typeof value==='string'?JSON.parse(value):value;if(!v)return {minimum:DEFAULT_MINIMUM,special:[]};const {minimum,special}=targetSettingsSchema.parse({minimum:v.minimum,special:v.special||[]});return {minimum,special};}
- catch{return {minimum:DEFAULT_MINIMUM,special:[]};}
+ try{const v=typeof value==='string'?JSON.parse(value):value;if(!v)return {minimum:DEFAULT_MINIMUM,tries:DEFAULT_TRIES,special:[]};const {minimum,tries,special}=targetSettingsSchema.parse({minimum:v.minimum,tries:v.tries??DEFAULT_TRIES,special:v.special||[]});return {minimum,tries,special};}
+ catch{return {minimum:DEFAULT_MINIMUM,tries:DEFAULT_TRIES,special:[]};}
 }
 // A special school's minimum applies until (and including) its end date; after that the default applies again.
 export function minimumFor(school,settings,today){
@@ -36,7 +40,8 @@ export const specialFor=(school,settings,today)=>(settings?.special||[]).find(x=
 // plans: [{userId,schools:{school:n}}] for one week.
 export function plannedFor(school,plans){return Math.max(0,...(plans||[]).map(p=>Number(p.schools?.[school])||0));}
 export function targetFor(school,settings,plans,today){return Math.max(minimumFor(school,settings,today),plannedFor(school,plans));}
-export const targetFunction=(settings,plans,today)=>school=>targetFor(school,settings,plans,today);
+// The function also carries .tries, so every view that gets the targets gets the "tried enough" number with them.
+export const targetFunction=(settings,plans,today)=>Object.assign(school=>targetFor(school,settings,plans,today),{tries:settings?.tries||DEFAULT_TRIES});
 
 // A consultant's plan for the week: only their schools, never below a school's minimum. Returns the plan to store
 // (schools planned above the minimum only) or throws a message for the consultant.

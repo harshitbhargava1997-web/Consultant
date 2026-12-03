@@ -12,9 +12,9 @@ const TODAY='2026-12-02',WEEK='2026-11-30';
 const settings={minimum:1,special:[{school:'DPS Ajmer',minimum:3,until:'2026-12-31'},{school:'Vidya Bharti',minimum:0,until:''},{school:'Old Special',minimum:5,until:'2026-11-15'}]};
 
 test('settings: defaults, validation, special schools and end dates', () => {
- assert.deepEqual(readSettings(null),{minimum:DEFAULT_MINIMUM,special:[]},'no settings yet: two per school, as before');
- assert.deepEqual(readSettings('{bad'),{minimum:2,special:[]});
- assert.deepEqual(readSettings(JSON.stringify({...settings,updatedAt:'x',updatedBy:'y'})),settings);
+ assert.deepEqual(readSettings(null),{minimum:DEFAULT_MINIMUM,tries:3,special:[]},'no settings yet: two per school, as before');
+ assert.deepEqual(readSettings('{bad'),{minimum:2,tries:3,special:[]});
+ assert.deepEqual(readSettings(JSON.stringify({...settings,updatedAt:'x',updatedBy:'y'})),{...settings,tries:3});
  assert.equal(targetSettingsSchema.safeParse({minimum:11,special:[]}).success,false);
  assert.equal(targetSettingsSchema.safeParse({minimum:1.5,special:[]}).success,false);
  assert.equal(targetSettingsSchema.safeParse({minimum:1,special:[{school:'A',minimum:2,until:''},{school:'A',minimum:3,until:''}]}).success,false,'a school listed twice');
