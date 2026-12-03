@@ -6,10 +6,12 @@ import {bookGroups,SECTIONS,KINDS} from '@/lib/school-success/library';
 import './library.css';
 import {day,useChecks,ClassChip,LetterCheckSheet,GroupCheck,Recheck,ClassProgress,TeachMode} from './library-checks-ui';
 import {worst} from '@/lib/school-success/library-checks';
+import {lessonChecked} from '@/lib/school-success/library-lessons';
 import {usePlanLinks,ContinueBar,LessonCards,LessonPlanSheet,AddToPlan,PlanGroup} from './library-lessons-ui';
 
 // Library reader (owner decision, 30 November 2026). Teachers in the Library pilot, consultants and Super Admin.
-// Shelf → book → letter (Contents · Videos · Activities) → page. Pages are drawn from the book's section template.
+// Shelf → book → group → letter (Contents · Resources · Plan · Group check) → page. Wide screens show the groups
+// on the left and the group's letters as buttons; narrow screens use the letter drop-down (owner decision, 3 December 2026). Pages are drawn from the book's section template.
 // The teacher strip (story, rhyme, summary video, puppet and flashcards, activity, check) is teacher-only: it is not
 // drawn at all on the projector. `preview` shows one book (for example a draft) without the shelf.
 const LOOK={a:'aodq',b:'bdpq',c:'coea',d:'dbpq',e:'eoca',f:'ftlk',g:'gqpy',h:'hnbk',i:'iljt',j:'jigy',k:'khxl',l:'lIit',m:'mnwu',n:'nmhu',o:'ocae',p:'pqbd',q:'qpgd',r:'rnvt',s:'szce',t:'tfli',u:'unvw',v:'vwyu',w:'wvmn',x:'xkzy',y:'yvgj',z:'zsxn'};
@@ -17,6 +19,22 @@ function say(t){try{if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
 const Icon=({icon:I,label,onClick,small})=><button type="button" className={'lib-ic'+(small?' sm':'')} aria-label={label} title={label} onClick={e=>{e.stopPropagation();onClick();}}><I size={small?13:16}/></button>;
 const video=(href,label)=>href?<a className="lib-item" href={href} target="_blank" rel="noopener noreferrer"><span className="lib-thumb"><PlayCircle size={20}/></span><span><b>{label}</b><small>Opens the video</small></span><ExternalLink size={14}/></a>:null;
 function cards(l){return [{t:l.letter+' '+l.lo,k:'Letter',say:l.lo},...(l.action?[{t:l.action,k:'Action card',say:l.action}]:[]),...(l.words||[]).map(w=>({t:w,k:'Picture word',say:w})),...(l.blends||[]).map(b=>({t:b,k:'Blend',say:b}))];}
+
+// Resources tab (owner decision, 3 December 2026): everything for the letter in one place. The teacher strip on a
+// page still shows only that page's resources; both read the same letter data.
+function Resources({book,l,wp,onPage,onPop,onCards}){
+ const R=book.kind==='reading',v=R?[video(l.videos?.action,'Action video · '+(l.action||l.letter)),video(l.videos?.summary,'Summary video'),video(l.videos?.rhyme,'Rhyme sing-along')]:[video(l.videos?.big,'How to write big '+l.letter),video(l.videos?.small,'How to write small '+l.lo)];
+ const row=(key,thumb,title,sub,onClick)=><button type="button" key={key} className="lib-item" onClick={onClick}><span className="lib-thumb">{thumb}</span><span><b>{title}</b><small>{sub}</small></span><ChevronRight size={16}/></button>;
+ return <>
+  <div className="lib-gh">Videos</div>{v.some(Boolean)?v:<p className="hint">No videos for {l.letter} {l.lo} in this book yet.</p>}
+  {R&&<><div className="lib-gh">Flashcards</div>{row('fc',<Layers size={18}/>,'Flashcards · '+cards(l).length,'Letter, action, picture words and blends on screen',onCards)}</>}
+  {R&&(l.story?.length>0||l.rhyme?.length>0||l.puppet)&&<><div className="lib-gh">Story, rhyme and puppet</div>
+   {l.story?.length>0&&row('st',<BookOpen size={18}/>,'Story','Read it aloud or show it',()=>onPop('story'))}
+   {l.rhyme?.length>0&&row('rh',<Music size={18}/>,'Rhyme','Say or sing it together',()=>onPop('rhyme'))}
+   {l.puppet&&row('pp',<Layers size={18}/>,'Puppet · '+l.puppet,'How to use the puppet',()=>onPop('pf'))}</>}
+  {R&&<><div className="lib-gh">Writing pages</div>{['big','small'].filter(wp).map(k=>row(k,k==='big'?l.letter:l.lo,k==='big'?'Big '+l.letter:'Small '+l.lo,'For the Writing lesson',()=>onPage(k)))}</>}
+ </>;
+}
 
 // One page, drawn from the section template. Shared by the teacher view and the projector.
 export function PageBody({book,l,section}){
@@ -78,20 +96,29 @@ export default function LibraryReader({preview=null,onExit,onEvidence,planApi=nu
  if(page)return <div className="lib">{head}<div className="lib-page"><div className="lib-corner"><Icon icon={Maximize2} label="Projector view" onClick={()=>setProj(true)}/></div><div className="lib-ph">{wp(page)?'Writing page':KINDS[book.kind]} · Group {l.group} · {secs.find(s=>s[0]===page)[1]} · {l.letter} {l.lo}</div><PageBody key={l.lo+page} book={book} l={l} section={page}/>
   <div className="lib-strip"><span>Teacher strip · teacher only · hidden on the projector</span>{strip.map(([k,I,label])=><button type="button" key={k} className={k==='story'||k==='rhyme'?'sr':k==='pf'?'pf':''} onClick={()=>setPop(k)}><I size={14}/>{label}</button>)}</div></div>
   <div className="lib-pnav"><button type="button" disabled={pi<=0} onClick={()=>setPage(pages[pi-1])}>← Back</button><button type="button" disabled={pi>=pages.length-1} onClick={()=>setPage(pages[pi+1])}>Next page →</button></div>{overlay}</div>;
- return <div className="lib">{head}
+ const grp=groups.find(x=>x.n===l.group),dots=x=>book.kind==='reading'&&c.available?<span className="lib-dots" aria-hidden="true">{['read','write'].map(k=><i key={k} className={lessonChecked(c.checks,x.lo,k)?'on':''}/>)}</span>:null;
+ const gState=g=>c.checks?.groups?.[g.n]?'Group check done':g.letters.some(x=>lessonChecked(c.checks,x.lo,'read'))?'In progress':g.letters.length+' letters';
+ return <div className="lib lib-book">{head}
+  <div className="lib-split">
+  <nav className="lib-groups" aria-label="Groups"><span className="lib-gh">Groups</span>{groups.map(g=><button type="button" key={g.n} aria-current={g.n===l.group?'true':undefined} className={'lib-gbtn'+(g.n===l.group?' on':'')} onClick={()=>setCur(g.letters[0].i)}><b>{g.n} · {g.letters.map(x=>x.letter).join(' ')}</b><small>{gState(g)}</small></button>)}</nav>
+  <div className="lib-main">
+  <div className="lib-lrow"><b>Group {grp.n}</b>{grp.letters.map(x=><button type="button" key={x.lo} aria-pressed={x.i===cur} className={'lib-lchip'+(x.i===cur?' on':'')} onClick={()=>setCur(x.i)}><b>{x.letter} {x.lo}</b>{dots(x)}</button>)}</div>
   <button type="button" className="lib-picker" onClick={()=>setSheet(true)}><span><b>{l.letter} {l.lo}</b>Group {l.group}{l.action?' · '+l.action:''}</span><ChevronDown size={18}/></button>
   {c.available&&<ClassChip c={c}/>}
-  {book.kind==='reading'&&!book.draft&&<ContinueBar book={book} c={c} links={links} planApi={planApi} letters={letters} onGo={(x,next)=>{setCur(x.i);setTab('Activities');setTeach({lesson:next.lesson,part:next.days>1?next:null});}}/>}
+  {book.kind==='reading'&&!book.draft&&<ContinueBar book={book} c={c} links={links} planApi={planApi} letters={letters} onGo={(x,next)=>{setCur(x.i);setTab('Plan');setTeach({lesson:next.lesson,part:next.days>1?next:null});}}/>}
   {toast&&<div className="lib-toast" role="status"><Check2/>{toast}<button type="button" aria-label="Close" onClick={()=>setToast('')}>✕</button></div>}
-  <div className="lib-tabs" role="tablist">{['Contents','Videos','Activities',...(c.available?['Group check','Class progress']:[])].map(t=><button type="button" role="tab" aria-selected={tab===t} key={t} className={tab===t?'on':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
+  <div className="lib-tabs" role="tablist">{['Contents','Resources','Plan',...(c.available?['Group check']:[])].map(t=><button type="button" role="tab" aria-selected={tab===t||(t==='Group check'&&tab==='Class progress')} key={t} className={tab===t||(t==='Group check'&&tab==='Class progress')?'on':''} onClick={()=>setTab(t)}>{t}</button>)}</div>
   {tab==='Contents'&&secs.map(([k,title],j)=><button type="button" key={k} className="lib-item" onClick={()=>setPage(k)}><span className="lib-thumb">{k==='small'?l.lo:k==='big'?l.letter:l.letter+l.lo}</span><span><b>{title==='Big letter'?'Big '+l.letter:title==='Small letter'?'Small '+l.lo:title}</b><small>{wp(k)?'Writing page · for the Writing lesson':`${KINDS[book.kind]} p.${l.page+j}`}</small></span><ChevronRight size={16}/></button>)}
-  {tab==='Videos'&&(()=>{const v=book.kind==='reading'?[video(l.videos?.action,'Action video · '+(l.action||l.letter)),video(l.videos?.summary,'Summary video'),video(l.videos?.rhyme,'Rhyme sing-along')]:[video(l.videos?.big,'How to write big '+l.letter),video(l.videos?.small,'How to write small '+l.lo)];return v.some(Boolean)?v:<p className="hint">No videos for {l.letter} {l.lo} in this book yet.</p>;})()}
-  {tab==='Activities'&&(book.kind==='reading'?<LessonCards book={book} l={l} group={groups.find(x=>x.n===l.group)} c={c} canPlan={canPlan} onTeach={lesson=>setTeach({lesson})} onCheck={setLc} onOpen={setCard} onPlan={setAddCard} onPlanGroup={()=>setGroupPlan(true)}/>:<div className="lib-card"><h3>Write {l.letter} {l.lo}</h3><div className="lib-lbl">Activity</div><div>{l.activity||'—'}</div><div className="lib-lbl">Check</div><div>{l.check||'—'}</div><p className="hint">The Writing lesson for {l.letter} {l.lo} (six steps in copies, Add to plan and the writing check) is in the {book.grade} Reading Book → Activities.</p></div>)}
+  {tab==='Resources'&&<Resources book={book} l={l} wp={wp} onPage={setPage} onPop={setPop} onCards={()=>setFc(0)}/>}
+  {tab==='Plan'&&(book.kind==='reading'?<LessonCards book={book} l={l} group={groups.find(x=>x.n===l.group)} c={c} canPlan={canPlan} onTeach={lesson=>setTeach({lesson})} onCheck={setLc} onOpen={setCard} onPlan={setAddCard} onPlanGroup={()=>setGroupPlan(true)}/>:<div className="lib-card"><h3>Write {l.letter} {l.lo}</h3><div className="lib-lbl">Activity</div><div>{l.activity||'—'}</div><div className="lib-lbl">Check</div><div>{l.check||'—'}</div><p className="hint">The Writing lesson for {l.letter} {l.lo} (six steps in copies, Add to plan and the writing check) is in the {book.grade} Reading Book → Plan.</p></div>)}
   {tab==='Group check'&&c.available&&(()=>{const g=groups.find(x=>x.n===l.group),r=c.checks.groups[g.n],due=r?Object.keys(r.marks||{}).filter(id=>c.students?.some(s=>s.id===id)).length:0;return <><div className="lib-card"><h3>Group {g.n} check</h3><p className="hint">After the last letter of the group. Each child does the action, says the sound and reads one blend for every letter.</p><div className="lib-ltiles">{g.letters.map(x=><div key={x.lo} className="lib-lt"><b>{x.letter} {x.lo}</b><small>{x.blends.at(-1)}</small></div>)}</div></div>
    <div className="lib-card"><h3>Results{c.cls?' · '+c.cls:''}</h3>{r?<p className="hint">Recorded {day(r.at)}{r.recheckedAt?' · last re-check '+day(r.recheckedAt):''} · {(c.students||[]).filter(s=>!worst(r.marks?.[s.id])).length} secure · {due} to re-check</p>:<p className="hint">Not recorded yet. Everyone starts Secure; you tap only the children who are not there yet.</p>}
     <button type="button" className="button primary full" onClick={()=>setGc(true)}>📝 {r?'Edit results':'Record child by child'}</button>{due>0&&<button type="button" className="button full" onClick={()=>setRc({n:g.n})}>🔁 Re-check {due} {due===1?'child':'children'}</button>}<button type="button" className="button full" onClick={()=>setTab('Class progress')}>📊 Class progress & Student 360°</button></div></>;})()}
+  {tab==='Class progress'&&c.available&&<button type="button" className="lib-backlink" onClick={()=>setTab('Group check')}>‹ Group check</button>}
   {tab==='Class progress'&&c.available&&<ClassProgress c={c} groups={groups} group={groups.find(x=>x.n===l.group)} onRecheck={(n,only)=>setRc({n,only})}/>}
   {c.error&&tab!=='Contents'&&<div className="alert error" role="alert">{c.error}</div>}
+  </div></div>
+  {overlay}
   {teach&&<TeachMode book={book} l={l} lesson={teach.lesson} part={teach.part} c={c} onClose={()=>setTeach(null)} onEvidence={()=>{setTeach(null);onEvidence?.();}}/>}
   {lc&&<LetterCheckSheet c={c} l={l} lesson={lc} onClose={()=>setLc(null)}/>}
   {card&&<LessonPlanSheet card={card} canTeach={c.available} canPlan={canPlan} onTeach={()=>{setCard(null);setTeach({lesson:card.lesson});}} onPlan={()=>{setCard(null);setAddCard(card);}} onClose={()=>setCard(null)}/>}
