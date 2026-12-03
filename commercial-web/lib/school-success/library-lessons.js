@@ -16,10 +16,17 @@ import {parsePlanText} from './plan-text.js';
 import {NO_PLAN} from './day-status.js';
 import {nextSchoolDay,isSunday,addDays} from './planning-guide.js';
 import {EXTRA} from './period-number.js';
+import {readLayout,pagesFor,filled} from './library-layout.js';
 
 export const LESSONS=['read','write'];
 export const OLD_LESSONS=['learn','find'];
-export const ALL_LESSONS=[...LESSONS,...OLD_LESSONS];
+// A Chapter book (owner decision, 3 December 2026) has one lesson per item, drawn from its own pages and blocks,
+// with the item's objective and check from the book; its group check is the unit check ("Chapter 1 check").
+export const CHAPTER_LESSON='lesson';
+export const ALL_LESSONS=[...LESSONS,...OLD_LESSONS,CHAPTER_LESSON];
+export const isChapter=book=>book?.kind==='chapter';
+export const lessonsFor=book=>isChapter(book)?[CHAPTER_LESSON]:LESSONS;
+export const unitOf=book=>isChapter(book)?readLayout(book.layout,'chapter'):{unit:'Group',item:'Letter'};
 export const MAX_DAYS=3;
 export const LIBRARY_SUBJECT='Phonics / Literacy';
 export const PLAN_KEYS=reflectionPrompts.map(([k])=>k);
@@ -30,8 +37,44 @@ const list=(a,n=4)=>(a||[]).slice(0,n).join(', ');
 const sounds=w=>'/'+String(w||'').split('').join('/-/')+'/';
 const dot=s=>{s=String(s||'').trim();return !s||/[.!?…]["”]?$/.test(s)?s:s+'.';};
 
+// A Chapter book item: its pages that have something in them, each with only its filled blocks.
+function chapterPages(book,l){const lay=readLayout(book.layout,'chapter');return {lay,pages:pagesFor(lay,l).map(p=>({...p,blocks:p.blocks.filter(b=>filled(l.extra?.[b.id]))}))};}
+const short=(s,n=70)=>{s=String(s||'');return s.length>n?s.slice(0,n-1).trimEnd()+'…':s;};
+function blockLine(b,v){
+ const name=b.label.toLowerCase();
+ if(b.kind==='words')return `say the ${name} (${list(v,6)})`;
+ if(b.kind==='lines')return `read the ${name} together ("${short(v[0],50)}"${v.length>1?' …':''})`;
+ if(b.kind==='picture')return `talk about the ${name}`;
+ if(b.kind==='video')return `watch the ${name}`;
+ if(b.kind==='note')return `${b.label}: ${short(v,160).replace(/[.!?]+$/,'')}`;
+ return `${b.label}: "${short(v)}"`;
+}
+const mates=(book,l)=>book.letters.filter(x=>x.group===l.group);
+const nextInUnit=(book,l)=>{const m=mates(book,l);return m[m.findIndex(x=>x.lo===l.lo)+1]||null;};
+const chapterCheck=l=>dot(l.check||`Each child answers one question about ${l.title}`);
+function chapterSteps(book,l){
+ const {lay,pages}=chapterPages(book,l),m=mates(book,l),i=m.findIndex(x=>x.lo===l.lo),prev=m.slice(Math.max(0,i-3),i);
+ return [
+  {t:'Revision',m:3,what:prev.length?`Recall ${prev.map(x=>x.title).join(', ')}: children say one thing they remember.`:`First ${lay.item.toLowerCase()} of ${lay.unit} ${l.group}: ask children what they already know about ${l.title}.`,scr:'rev',prev},
+  ...pages.map(p=>({t:p.title,m:Math.min(10,Math.max(4,2+2*p.blocks.length)),what:p.blocks.length?`Show the "${p.title}" page: ${p.blocks.map(b=>blockLine(b,l.extra[b.id])).join('; ')}.`:`Show the "${p.title}" page and talk about it.`,scr:'page:'+p.id})),
+  {t:'Check',m:4,what:chapterCheck(l)+' Mark only children not yet secure.',scr:'check',check:true}];
+}
+function chapterPlan(book,l){
+ const {lay,pages}=chapterPages(book,l),bs=pages.flatMap(p=>p.blocks),of=k=>bs.filter(b=>b.kind===k),v=b=>l.extra[b.id],names=k=>of(k).map(b=>b.label.toLowerCase()).join(' and ');
+ const titles=pages.map(p=>p.title).join(', ')||l.title,next=nextInUnit(book,l),it=lay.item.toLowerCase();
+ const doing=[of('words').length&&'say and point to the '+names('words'),of('lines').length&&'read the '+names('lines')+' with the teacher',of('picture').length&&'talk about the pictures',of('video').length&&'watch and talk about the video'].filter(Boolean);
+ return {
+  objective:clip(l.objective||`Children explore ${l.title} (${lay.unit} ${l.group}) and show what they learnt in the lesson check.`),
+  materials:clip(`${book.title}: ${titles}${of('words').length?', word cards ('+of('words').map(b=>list(v(b),8)).join('; ')+')':''}${of('video').length?', video':''}.`),
+  teacher:clip(`Go through the pages in order: ${titles}. ${of('note').map(b=>dot(v(b))).join(' ')}`),
+  student:clip(doing.length?`Children ${doing.join(', ')}.`:`Children take part in ${l.title}.`),
+  practice:clip([...of('words').map(b=>`${b.label}: ${list(v(b),12)}.`),...of('lines').map(b=>`${b.label}: ${v(b).join(' ')}`)].join(' ')||`Children talk about ${l.title} with a partner.`),
+  review:clip(`Lesson check: ${chapterCheck(l)} Mark only the children who are not secure. ${next?`Next: ${next.title}.`:`After the last ${it} of ${lay.unit} ${l.group}: ${lay.unit} ${l.group} check.`}`)};
+}
+
 // Teach this lesson: the timed steps of one lesson.
 export function teachSteps(book,l,lesson){
+ if(isChapter(book))return chapterSteps(book,l);
  const all=book.letters,i=all.findIndex(x=>x.lo===l.lo),prev=all.slice(Math.max(0,i-8),i),w=l.blends?.at(-1)||l.lo;
  if(lesson==='read'){
   const last=prev.at(-1),two=(last?.blends||[]).slice(0,2);
@@ -75,14 +118,15 @@ function readCheck(l){
  return `Each child does the action and says /${l.lo}/, and reads one word (${w}).`;
 }
 
-const TITLES={read:l=>`Reading ${l.letter} ${l.lo}`,write:l=>`Writing ${l.letter} ${l.lo}`,learn:l=>`Learn ${l.letter} ${l.lo} + Big ${l.letter}`,find:l=>`Find and Read ${l.letter} ${l.lo} + Small ${l.lo}`};
+const TITLES={lesson:l=>l.title,read:l=>`Reading ${l.letter} ${l.lo}`,write:l=>`Writing ${l.letter} ${l.lo}`,learn:l=>`Learn ${l.letter} ${l.lo} + Big ${l.letter}`,find:l=>`Find and Read ${l.letter} ${l.lo} + Small ${l.lo}`};
 // "Reading E e", or "Reading E e · day 1 of 2" for one day of a lesson spread over several days.
 export const lessonTitle=(l,lesson,day=1,days=1)=>(TITLES[lesson]||TITLES.read)(l)+(days>1?` · day ${day} of ${days}`:'');
 // "Lesson number and topic" in the saved plan.
-export const lessonTopic=(l,lesson,day=1,days=1)=>`LP ${l.letter} · ${lessonTitle(l,lesson,day,days)}`;
-export const checkLabel=lesson=>({read:'Sound, Read',write:'Write',learn:'Sound',find:'Read, Write'})[lesson]||'';
+export const lessonTopic=(l,lesson,day=1,days=1)=>lesson===CHAPTER_LESSON?`LP · ${lessonTitle(l,lesson,day,days)}`:`LP ${l.letter} · ${lessonTitle(l,lesson,day,days)}`;
+export const checkLabel=lesson=>({read:'Sound, Read',write:'Write',learn:'Sound',find:'Read, Write',lesson:'Lesson check'})[lesson]||'';
 // Resources shown inside the plan and the Teach steps (not on the card).
-export function lessonResources(l,lesson){
+export function lessonResources(l,lesson,book){
+ if(lesson===CHAPTER_LESSON){const bs=chapterPages(book,l).pages.flatMap(p=>p.blocks),has=k=>bs.some(b=>b.kind===k);return ['Book pages',has('picture')&&'Pictures',has('video')&&'Video',has('words')&&'Word cards'].filter(Boolean);}
  if(lesson==='read')return [l.story?.length&&'Story',l.rhyme?.length&&'Rhyme',l.videos?.action&&'Action video',l.videos?.rhyme&&'Rhyme video','Flashcards','Blend cards',l.puppet&&'Puppet'].filter(Boolean);
  if(lesson==='write')return ['Writing pages','Sandpaper letters or sand tray','Copies with four lines','Board'];
  if(lesson==='learn')return [l.story?.length&&'Story',l.rhyme?.length&&'Rhyme',l.videos?.action&&'Action video',l.videos?.rhyme&&'Rhyme video','Flashcards',l.puppet&&'Puppet'].filter(Boolean);
@@ -90,6 +134,7 @@ export function lessonResources(l,lesson){
 }
 // The six plan fields for one lesson, from the letter's data.
 export function lessonPlan(book,l,lesson){
+ if(isChapter(book))return chapterPlan(book,l);
  const w=l.blends?.at(-1)||'';
  if(lesson==='read')return {
   objective:clip(`Children say /${l.lo}/ with its action (${l.action}), recognise ${l.letter} and ${l.lo}, and blend and read simple words with /${l.lo}/ (${list(l.blends)}).`),
@@ -151,11 +196,21 @@ export function dayPlan(book,l,lesson,{day=1,days=1,stepIdx}={}){
  const line=s=>`${s.t} (${s.m} min)`;
  return {...plan,
   teacher:clip(`Day ${day} of ${days}: ${mine.map(line).join(', ')}. ${plan.teacher}`),
-  review:day<days?clip(`Next day: ${rest.filter(s=>!s.check).map(s=>s.t).join(', ')||'the next steps'}${rest.some(s=>s.check)?', then the '+(lesson==='write'?'writing':'letter')+' check':''}. ${lesson==='write'?'Continue the rows in copies.':'Revise the sound and action first.'}`):plan.review};
+  review:day<days?clip(`Next day: ${rest.filter(s=>!s.check).map(s=>s.t).join(', ')||'the next steps'}${rest.some(s=>s.check)?', then the '+(lesson==='write'?'writing':lesson===CHAPTER_LESSON?'lesson':'letter')+' check':''}. ${lesson==='write'?'Continue the rows in copies.':lesson===CHAPTER_LESSON?'Recall the last day first.':'Revise the sound and action first.'}`):plan.review};
 }
 
 // The group check as the last class of a group plan.
-export function groupCheckPlan(group){
+export function groupCheckPlan(group,book){
+ if(isChapter(book)){
+  const {unit,item}=unitOf(book),U=`${unit} ${group.n}`,items=group.letters.map(l=>l.title).join(', ');
+  return {
+   objective:clip(`Check that each child is secure in ${U}: ${items}.`),
+   materials:clip(`${book.title} (${U} pages), word cards and pictures from ${U}.`),
+   teacher:clip(`Call each child in turn. Children not secure in a lesson check come first. For each ${item.toLowerCase()}, use its lesson check.`),
+   student:clip(`While the teacher checks, children revise ${U} with the word cards and the pages.`),
+   practice:clip(`Children talk about ${items} with a partner.`),
+   review:clip(`Record the ${U} check child by child in the Library. Re-check only the children not yet secure.`)};
+ }
  const letters=group.letters.map(l=>l.letter+' '+l.lo).join(', ');
  return {
   objective:clip(`Check that each child is secure in the sounds, actions, reading and writing of Group ${group.n}: ${letters}.`),
@@ -165,14 +220,14 @@ export function groupCheckPlan(group){
   practice:clip(`Children write the Group ${group.n} letters on the four lines and read the blends to a partner.`),
   review:clip(`Record the Group ${group.n} check child by child in the Library. Re-check only the children not yet secure.`)};
 }
-export const groupCheckTopic=group=>`LP Group ${group.n} · Group ${group.n} check`;
+export const groupCheckTopic=(group,book)=>{const U=unitOf(book).unit+' '+group.n;return `LP ${U} · ${U} check`;};
 
 // One card per lesson: the data the Activities tab, Teach and Add to plan need.
 export function lessonCard(book,l,lesson){
  const steps=teachSteps(book,l,lesson);
- return {key:l.lo+':'+lesson,letter:l.lo,lesson,title:lessonTitle(l,lesson),topic:lessonTopic(l,lesson),minutes:steps.reduce((t,s)=>t+s.m,0),steps,check:checkLabel(lesson),resources:lessonResources(l,lesson),plan:lessonPlan(book,l,lesson)};
+ return {key:l.lo+':'+lesson,letter:l.lo,lesson,title:lessonTitle(l,lesson),topic:lessonTopic(l,lesson),minutes:steps.reduce((t,s)=>t+s.m,0),steps,check:checkLabel(lesson),resources:lessonResources(l,lesson,book),plan:lessonPlan(book,l,lesson)};
 }
-export const lessonsOf=(book,l)=>LESSONS.map(k=>lessonCard(book,l,k));
+export const lessonsOf=(book,l)=>lessonsFor(book).map(k=>lessonCard(book,l,k));
 
 // Class "LKG A" → grade and section of the saved plan. The class comes from the Library's class picker.
 export function classParts(book,cls){
@@ -194,7 +249,7 @@ export function nextLesson(book,checks,{links=[],todayIds=[],dates=new Map(),tod
  const mine=links.filter(k=>k.book===book.id&&ALL_LESSONS.includes(k.lesson)&&book.letters.some(l=>l.lo===k.letter));
  const now=mine.filter(k=>todayIds.includes(k.submissionId)).sort((a,b)=>(a.day||1)-(b.day||1))[0];
  if(now)return {letter:now.letter,lesson:now.lesson,day:now.day||1,days:now.days||1,steps:now.steps?.length?now.steps:null,today:true};
- const order=book.letters.flatMap(l=>LESSONS.map(lesson=>({letter:l.lo,lesson})));
+ const order=book.letters.flatMap(l=>lessonsFor(book).map(lesson=>({letter:l.lo,lesson})));
  let last=-1;order.forEach((x,i)=>{if(lessonChecked(checks,x.letter,x.lesson))last=i;});
  const next=order[last+1];
  if(!next)return null;
@@ -216,7 +271,8 @@ export function nextLesson(book,checks,{links=[],todayIds=[],dates=new Map(),tod
 //   statuses: resolved day statuses [{date, status}] · taken(date) → Set of period numbers already planned
 export function groupSchedule(book,group,fromLetter,{start,readDays=1,writeDays=2,readPeriod=0,writePeriod=0,statuses=[],taken=()=>new Set(),limit=60}){
  const byDate=new Map(statuses.map(s=>[s.date,s]));
- const rd=Math.max(1,Math.min(MAX_DAYS,readDays|0)),wd=Math.max(0,Math.min(MAX_DAYS,writeDays|0));
+ // A Chapter book has one lesson per item, in the first ('read') period; no writing track.
+ const C=isChapter(book),L1=C?CHAPTER_LESSON:'read',rd=Math.max(1,Math.min(MAX_DAYS,readDays|0)),wd=C?0:Math.max(0,Math.min(MAX_DAYS,writeDays|0));
  const from=Math.max(0,group.letters.findIndex(l=>l.lo===fromLetter)),letters=group.letters.slice(from);
  // School days (index → date) and the no-plan days skipped on the way.
  const days=[],skipped=[];let d=start;while(isSunday(d))d=addDays(d,1);
@@ -224,15 +280,15 @@ export function groupSchedule(book,group,fromLetter,{start,readDays=1,writeDays=
  const rows=[],clash=(date,p)=>Boolean(p)&&p<EXTRA&&taken(date).has(p);
  let r=0,w=0;
  for(const l of letters){
-  const steps=teachSteps(book,l,'read'),split=splitSteps(steps,rd),readStart=r;
-  for(let k=1;k<=rd;k++){const date=dayAt(r++);rows.push({kind:'lesson',track:'read',letter:l.lo,lesson:'read',day:k,days:rd,steps:split.map((x,i)=>x===k?i:-1).filter(i=>i>=0),title:lessonTitle(l,'read',k,rd),date,period:readPeriod,clash:clash(date,readPeriod)});}
+  const steps=teachSteps(book,l,L1),split=splitSteps(steps,rd),readStart=r;
+  for(let k=1;k<=rd;k++){const date=dayAt(r++);rows.push({kind:'lesson',track:'read',letter:l.lo,lesson:L1,day:k,days:rd,steps:split.map((x,i)=>x===k?i:-1).filter(i=>i>=0),title:lessonTitle(l,L1,k,rd),date,period:readPeriod,clash:clash(date,readPeriod)});}
   if(wd){
    const ws=teachSteps(book,l,'write'),wsplit=splitSteps(ws,wd);w=Math.max(w,readStart);
    for(let k=1;k<=wd;k++){const date=dayAt(w++);rows.push({kind:'lesson',track:'write',letter:l.lo,lesson:'write',day:k,days:wd,steps:wsplit.map((x,i)=>x===k?i:-1).filter(i=>i>=0),title:lessonTitle(l,'write',k,wd),date,period:writePeriod,clash:clash(date,writePeriod)});}
   }
  }
  const cd=dayAt(Math.max(r,w));
- rows.push({kind:'check',track:'read',title:`Group ${group.n} check`,date:cd,period:readPeriod,clash:clash(cd,readPeriod)});
+ rows.push({kind:'check',track:'read',title:`${unitOf(book).unit} ${group.n} check`,date:cd,period:readPeriod,clash:clash(cd,readPeriod)});
  const last=rows.at(-1).date,ord=x=>x.track==='read'?0:1;
  const out=[...rows.slice(0,limit),...skipped.filter(s=>s.date<last)];
  return out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.skipped?-1:b.skipped?1:ord(a)-ord(b)));
@@ -253,7 +309,7 @@ export function parseLink(row){
  if(!p||typeof p.teacher!=='string'||typeof p.book!=='string'||!(ALL_LESSONS.includes(p.lesson)||p.lesson==='group-check'))return null;
  const submissionId=String(row.id||'').slice(LINK_KIND.length+1);
  if(!/^[0-9a-f-]{36}$/i.test(submissionId))return null;
- return {submissionId,teacher:p.teacher,book:p.book,version:Number(p.version)||0,letter:String(p.letter||''),group:Number(p.group)||0,lesson:p.lesson,...dayFields(p),title:String(p.title||'').slice(0,200),edited:!!p.edited,at:row.updated||''};
+ return {submissionId,teacher:p.teacher,book:p.book,version:Number(p.version)||0,letter:String(p.letter||''),group:Number(p.group)||0,lesson:p.lesson,...dayFields(p),...(typeof p.unit==='string'&&p.unit.trim()?{unit:p.unit.trim().slice(0,24)}:{}),title:String(p.title||'').slice(0,200),edited:!!p.edited,at:row.updated||''};
 }
 // Day d of n of a lesson spread over several days, and its step indices; a one-day plan is day 1 of 1.
 function dayFields(p){
@@ -277,7 +333,7 @@ export const libraryLinkOf=(lesson,index)=>index?.get(linkKey(lesson.school,less
 export function libraryLine(k){
  if(!k)return '';
  const book=[k.bookTitle||'Library book',k.version?`(v${k.version})`:''].filter(Boolean).join(' ');
- return [book,k.group?`Group ${k.group}`:'',k.title].filter(Boolean).join(' · ')+(k.edited?'. The teacher changed the plan before saving.':'. Saved as in the book.');
+ return [book,k.group?`${k.unit||'Group'} ${k.group}`:'',k.title].filter(Boolean).join(' · ')+(k.edited?'. The teacher changed the plan before saving.':'. Saved as in the book.');
 }
 export function librarySummary(lessons,index){
  let count=0,edited=0;

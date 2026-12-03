@@ -3,7 +3,7 @@ import {service} from '@/lib/school-success/database';
 import {configStore} from '@/lib/school-success/teacher-pin';
 import {PILOT_KEY,readPilot,pilotOpen} from '@/lib/school-success/library-pilot';
 import {INDEX_KEY,versionKey,readIndex,bookGroups} from '@/lib/school-success/library';
-import {ALL_LESSONS,LINK_KIND,linkId,dayPlan,lessonTitle,teachSteps,MAX_DAYS,groupCheckPlan,planEdited,parseLink} from '@/lib/school-success/library-lessons';
+import {ALL_LESSONS,CHAPTER_LESSON,LINK_KIND,linkId,dayPlan,lessonTitle,teachSteps,MAX_DAYS,groupCheckPlan,planEdited,parseLink,unitOf} from '@/lib/school-success/library-lessons';
 import {submissionPlans,appendLibraryLink,libraryLinkRows} from '@/lib/school-success/live';
 export const runtime='nodejs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
@@ -44,13 +44,15 @@ export async function POST(req){return withRequest(req,async()=>{try{
  let body;try{body=await req.json();}catch{throw Error('Invalid request');}
  const submissionId=String(body?.submissionId||'');if(!uuid.test(submissionId))throw Error('This plan could not be found');
  const index=readIndex((await store.get(INDEX_KEY))?.value),meta=index.books.find(b=>b.id===body.book&&b.current>0);
- if(!meta||meta.kind!=='reading')throw Error('This book is not published');
+ if(!meta||(meta.kind!=='reading'&&meta.kind!=='chapter'))throw Error('This book is not published');
  const version=Number(body.version);
  if(!Number.isInteger(version)||!meta.versions.some(v=>v.n===version))throw Error('This version of the book is not published');
  const book=(await store.get(versionKey(meta.id,version)))?.value;if(!book)throw Error('503:This book could not be loaded. Try again.');
  let plan,title,letter='',group=0,day=1,days=1,steps=[];
+ // A Chapter book's items have only the Chapter lesson; a Reading Book's letters never have it.
+ if(ALL_LESSONS.includes(body.lesson)&&(body.lesson===CHAPTER_LESSON)!==(book.kind==='chapter'))throw Error('Choose a lesson');
  if(ALL_LESSONS.includes(body.lesson)){
-  const l=book.letters.find(x=>x.lo===String(body.letter||'').toLowerCase());if(!l)throw Error('This letter is not in the book');
+  const l=book.letters.find(x=>x.lo===String(body.letter||'').toLowerCase());if(!l)throw Error(book.kind==='chapter'?'This lesson is not in the book':'This letter is not in the book');
   const page=bookGroups(book).flatMap(g=>g.letters).find(x=>x.lo===l.lo);
   days=body.days===undefined?1:Number(body.days);day=body.day===undefined?1:Number(body.day);
   if(!Number.isInteger(days)||days<1||days>MAX_DAYS)throw Error('Choose 1 to '+MAX_DAYS+' days');
@@ -62,13 +64,13 @@ export async function POST(req){return withRequest(req,async()=>{try{
   }else if(days!==1||day!==1)throw Error('Choose the days for this lesson');
   plan=dayPlan(book,page,body.lesson,{day,days,stepIdx:steps});title=lessonTitle(page,body.lesson,day,days);letter=l.lo;
  }else if(body.lesson==='group-check'){
-  const g=bookGroups(book).find(x=>x.n===Number(body.group));if(!g)throw Error('This group is not in the book');
-  plan=groupCheckPlan(g);title=`Group ${g.n} check`;group=g.n;
+  const g=bookGroups(book).find(x=>x.n===Number(body.group));if(!g)throw Error('This part of the book is not in the book');
+  plan=groupCheckPlan(g,book);title=`${unitOf(book).unit} ${g.n} check`;group=g.n;
  }else throw Error('Choose a lesson');
  const rows=await submissionPlans({school,teacher:name,submissionId});
  if(!rows.length)throw Error('409:Save the plan first, then try again.');
  const edited=rows.some(r=>planEdited(r.lesson_reflection,plan)),now=new Date().toISOString(),id=linkId(submissionId);
- const payload={teacher:name.slice(0,160),book:meta.id,version,letter,group,lesson:body.lesson,...(days>1?{day,days,steps}:{}),title,edited};
+ const payload={teacher:name.slice(0,160),book:meta.id,version,letter,group,lesson:body.lesson,...(days>1?{day,days,steps}:{}),title,edited,...(book.kind==='chapter'?{unit:unitOf(book).unit}:{})};
  const result=await appendLibraryLink({id,school,kind:LINK_KIND,owner:a.email,payload:JSON.stringify(payload),updated:now});
  if(!result.alreadySaved)await database().prepare('INSERT INTO portal_audit(id,actor,action,record,created) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),a.email,'library-plan-linked',id,now).run();
  const {teacher:_t,...link}=payload;
