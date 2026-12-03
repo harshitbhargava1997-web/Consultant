@@ -6,7 +6,7 @@
 //   Week overview  — every teacher's class-and-subject weeks in the school, reviewed or awaiting review.
 // The three share one selection, so the overview opens a teacher's day or a subject's week directly.
 import {Fragment,useEffect,useRef,useState} from 'react';
-import {ArrowUpRight,CircleCheck,ClipboardCheck,RefreshCw,ChevronLeft,ChevronRight,Pencil,Highlighter} from 'lucide-react';
+import {ArrowUpRight,CircleCheck,ClipboardCheck,RefreshCw,ChevronLeft,ChevronRight,Pencil,Highlighter,Download} from 'lucide-react';
 import {successFetch} from '@/lib/school-success/client';
 import {formatDay,formatStamp} from '@/lib/school-success/lesson-records';
 import {reviewCriteria,reviewLevels,weekLabel,reviewerLabel,mayEditReview} from '@/lib/school-success/lesson-reviews';
@@ -188,7 +188,29 @@ const timingLabel=x=>x.timing==='ahead'?'✓ ahead':x.timing==='same'?'= same da
 const typeName={remedial:'Remedial',substitute:'Substitute'};
 const shortTiming=x=>x.timing==='ahead'?'✓':x.timing==='same'?'=':x.timing==='late'?'+'+x.daysLate:'';
 const cellLabel=x=>(x.period?periodName(x.period,{short:true})+' ':'')+(x.periodType==='substitute'?'Substitute':x.periodType==='remedial'?('Remedial '+shortTiming(x)).trim():timingLabel(x));
-function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay}){
+// Lesson plan submissions PDF (owner decision, 3 December 2026): the date range of the filter bar at the top of the
+// page (or the shown week where there is no filter bar), every week in it loaded as the grid loads it, following the
+// Teacher and Subject filters: all teachers = school PDF, one teacher = teacher PDF.
+const pdfDay=day=>new Date(day+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'UTC'});
+const fileSafe=s=>String(s||'').normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,50)||'School';
+function SubmissionsPdf({school,teacher,subject,names,from,to}){
+ const [busy,setBusy]=useState(''),[error,setError]=useState('');
+ async function make(){
+  setError('');setBusy('Loading lessons');
+  try{
+   const [{pdfModel,createWeekOverviewPdf,rangeWeeks,MAX_PDF_DAYS},{canvasRaster,loadLessonFont}]=await Promise.all([import('@/lib/school-success/week-overview-pdf'),import('@/lib/school-success/lesson-pdf-assets')]);
+   if((Date.parse(to)-Date.parse(from))/86400000+1>MAX_PDF_DAYS)throw Error('Choose a period of up to 100 days for the PDF.');
+   const list=rangeWeeks(from,to),weeks=[];
+   for(const [i,w] of list.entries()){setBusy(list.length>1?`Loading week ${i+1} of ${list.length}`:'Loading lessons');weeks.push({week:w.week,view:await weeklyApi({action:'overview',school,week:w.week})});}
+   const statuses=(await dayApi({action:'read',school,from,to}).catch(()=>({statuses:[]}))).statuses||[];
+   setBusy('Laying out the PDF');try{await loadLessonFont();}catch{}
+   const doc=createWeekOverviewPdf(pdfModel({school,from,to,weeks,statuses,teacher,subject,roster:names}),{raster:canvasRaster()});
+   const url=URL.createObjectURL(doc.output('blob')),a=document.createElement('a');a.href=url;a.download=`Lesson_plan_submissions_${fileSafe(teacher||school)}_${from}_${to}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }catch(e){setError(e.message||'The PDF could not be made.');}finally{setBusy('');}
+ }
+ return <div className="wo-pdf"><button type="button" className="button" disabled={!!busy||!school} onClick={make}><Download size={15}/>{busy?busy+'…':(teacher?'Teacher PDF':'School PDF')+' · '+pdfDay(from)+' – '+pdfDay(to)}</button><small>{teacher?teacher:'All teachers'}{subject?' · '+subject:''} · period from the filter bar at the top</small>{error&&<p className="alert error" role="alert">{error}</p>}</div>;
+}
+function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,to}){
  const range=weekRange(sel.week),[view,setView]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[subject,setSubject]=useState(''),[show,setShow]=useState('all'),[who,setWho]=useState('');
  useEffect(()=>{setWho('');},[sel.school]);
  useEffect(()=>{if(!sel.school){setView(null);return;}let live=true;setLoading(true);setError('');
@@ -222,6 +244,7 @@ function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay}){
   <div className="ta-filters wr-weeks">{[[lastWeek,'Last week'],[thisWeek,'This week']].map(([w,l])=><button key={l} type="button" className={'ta-chip'+(range.from===w?' on':'')} onClick={()=>set({week:w})}>{l}</button>)}<button type="button" className="ta-chip" onClick={()=>set({week:addDays(range.from,-7)})}><ChevronLeft size={13}/>Earlier</button><button type="button" className="ta-chip" onClick={()=>set({week:addDays(range.from,7)})}>Later<ChevronRight size={13}/></button></div>
   {error&&<p className="alert error" role="alert">{error}</p>}
   {!sel.school?<p className="hint">Choose a school.</p>:loading&&!view?<p role="status">Opening the week…</p>:view&&<>
+   <SubmissionsPdf school={sel.school} teacher={who} subject={subject} names={names} from={from||range.from} to={to||range.to}/>
    <Stats items={[[lessons.length,'Lessons planned this week'+(substitutes?' (+'+substitutes+' substitute)':'')],[count('ahead'),'Planned ahead'],[count('same'),'Planned the same day'],[count('late'),'Written after the lesson'],...(remedial?[[remedial,'Remedial classes']]:[]),[lessons.filter(x=>x.reviewed).length+' of '+lessons.length,'Lessons reviewed']]}/>
    <div className="table-scroll"><table className="wo-grid"><thead><tr><th>Class · subject</th>{days.map(d=><th key={d}>{weekday(d)}</th>)}<th>This week</th><th>Weekly review</th></tr></thead><tbody>
     {rows.map(r=>{const gs=planned.get(r.name)||[];return <Fragment key={r.name}>
@@ -250,7 +273,7 @@ function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay}){
 // tab: 'day' | 'weekly' | 'overview'. compact: inside the principal's phone dashboard.
 // tab (optional): shown screen, chosen outside (the principal's bottom tabs) — the tab strip is then hidden.
 // initial: a starting teacher, date, week or subject group; onSelect: told of every change of selection.
-export default function ReviewScreens({data,school:initialSchool='',reloadKey=0,onSaved,compact=false,initialTab='overview',tab:shownTab,initial={},onSelect}){
+export default function ReviewScreens({data,school:initialSchool='',reloadKey=0,onSaved,compact=false,initialTab='overview',tab:shownTab,initial={},onSelect,from='',to=''}){
  const roster=data?.roster||[],schools=[...new Set(roster.map(r=>r.school))].filter(Boolean).sort();
  const [ownTab,setTab]=useState(initialTab),[notice,setNotice]=useState(''),tab=shownTab||ownTab;
  const [sel,setSel]=useState(()=>({school:initialSchool&&schools.includes(initialSchool)?initialSchool:schools.length===1?schools[0]:'',teacher:'',date:istToday(),week:weekRange(istToday()).from,group:'',
@@ -265,7 +288,7 @@ export default function ReviewScreens({data,school:initialSchool='',reloadKey=0,
   {notice&&<p className="alert success" role="status">{notice}</p>}
   {tab==='day'&&<DayWise {...common}/>}
   {tab==='weekly'&&<WeeklySubject {...common}/>}
-  {tab==='overview'&&<WeekOverview sel={sel} set={set} schools={schools} roster={roster} reloadKey={reloadKey}
+  {tab==='overview'&&<WeekOverview sel={sel} set={set} schools={schools} roster={roster} reloadKey={reloadKey} from={from} to={to}
    openWeekly={(teacher,group)=>{set({teacher,group});setTab('weekly');}} openDay={(teacher,date)=>{set({teacher,date:date||(sel.week<=istToday()&&istToday()<=addDays(sel.week,6)?istToday():sel.week)});setTab('day');}}/>}
  </section>;
 }
