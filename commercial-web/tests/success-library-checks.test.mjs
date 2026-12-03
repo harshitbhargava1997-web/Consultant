@@ -8,7 +8,7 @@ const ctx=(now,o={})=>({studentIds:['k1','k2','k3'],groupLetters:['e','f','g','h
 
 test('letter checks: only exceptions stored, other classes ignored, corrections keep the earlier marks', () => {
  assert.throws(()=>applyCheck(null,{kind:'letter',letter:'e',lesson:'learn',marks:{}},ctx('t1',{studentIds:[]})),/Add this class's children/);
- assert.throws(()=>applyCheck(null,{kind:'letter',letter:'e',lesson:'write',marks:{}},ctx('t1')),/Learn or Find/);
+ assert.throws(()=>applyCheck(null,{kind:'letter',letter:'e',lesson:'nope',marks:{}},ctx('t1')),/Reading or Writing/);
  let r=applyCheck(null,{kind:'letter',letter:'E',lesson:'learn',marks:{k1:{s:2,b:2},k2:{s:0},x9:{s:2}}},ctx('t1'));
  assert.deepEqual(r.record.letters.e.learn,{at:'t1',by:{name:'Asha',role:'Teacher'},marks:{k1:{s:2}}},'Read is not part of the Learn check; Secure and other children are not stored');
  assert.equal(r.audit,'library-letter-check');
@@ -51,6 +51,19 @@ test('route and screens: pilot gate, class children only, no names in the audit 
  assert.match(route,/filter\(s=>!s\.archived&&s\.grade===meta\.grade\)/);
  assert.match(route,/bind\(crypto\.randomUUID\(\),a\.email,audit,key,now\)/);
  const ui=readFileSync(new URL('../app/school-success/ui/library-checks-ui.jsx',import.meta.url),'utf8');
- assert.match(ui,/if\(c\.cls&&c\.students\?\.length&&!await c\.save\(\{kind:'letter',letter:l\.lo,lesson,marks\}\)\)return;setDone\(true\);/);
+ assert.match(ui,/if\(hasCheck&&c\.cls&&c\.students\?\.length&&!await c\.save\(\{kind:'letter',letter:l\.lo,lesson,marks\}\)\)return;setDone\(true\);/);
  assert.match(ui,/Class screen · step \{i\+1\}: \{s\.t\} · teacher notes hidden/);
+});
+
+test('Reading and Writing lesson checks (3 December 2026): Reading checks sound and read, Writing checks write; earlier checks still count', () => {
+ let r=applyCheck(null,{kind:'letter',letter:'e',lesson:'read',marks:{k1:{s:1,b:2,w:2}}},ctx('2026-12-04T09:00:00Z'));
+ assert.deepEqual(r.record.letters.e.read.marks,{k1:{s:1,b:2}},'Write is not part of the Reading check');
+ assert.deepEqual(letterMarks(r.record,'e','k1'),{s:1,b:2,w:0});assert.equal(letterScore(r.record,'e','k1'),25,'only Sound and Read checked so far');
+ r=applyCheck(r.record,{kind:'letter',letter:'e',lesson:'write',marks:{k1:{w:1,s:2}}},ctx('2026-12-05T09:00:00Z'));
+ assert.deepEqual(r.record.letters.e.write.marks,{k1:{w:1}});assert.equal(letterScore(r.record,'e','k1'),Math.round((50+0+50)/3));
+ // An earlier Find and Read check (read + write) and a later Reading check: the latest result per skill counts.
+ let o=applyCheck(null,{kind:'letter',letter:'f',lesson:'find',marks:{k2:{b:2,w:2}}},ctx('2026-12-01T09:00:00Z'));
+ o=applyCheck(o.record,{kind:'letter',letter:'f',lesson:'read',marks:{}},ctx('2026-12-06T09:00:00Z'));
+ assert.deepEqual(letterMarks(o.record,'f','k2'),{s:0,b:0,w:2},'Read is Secure now; Write keeps the earlier result');
+ assert.deepEqual(flaggedLetters(readChecks(o.record),['e','f'],'k2'),['f']);
 });

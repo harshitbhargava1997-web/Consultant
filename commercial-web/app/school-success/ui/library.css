@@ -161,3 +161,15 @@
 .lib .lib-day-d{flex:none;font-weight:800;color:var(--lg);font-size:12.5px;width:118px}.lib .lib-day-d input{width:100%;font:inherit;font-weight:800;color:var(--lg);border:1px solid var(--ll);border-radius:8px;padding:4px}
 .lib .lib-day.skip{background:#fff6e6}.lib .lib-day.bad{border-color:#e7a08f;background:#fdf1ee}.lib .lib-day.bad small{color:#a1461c;font-weight:700}.lib .lib-day.ok small{color:var(--lg);font-weight:700}
 .lib .lib-toast{display:flex;gap:8px;align-items:center;background:#20322e;color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px}.lib .lib-toast button{margin-left:auto;background:none;border:0;color:#fff;cursor:pointer}
+/* Reading and Writing reference lessons, lessons over several days (3 December 2026) */
+.lib .lib-lc.write{border-left-color:#b5651d}
+.lib .lib-stepday{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--ll)}
+.lib .lib-stepday:first-of-type{border-top:0}
+.lib .lib-stepday b{display:block;font-size:13.5px}.lib .lib-stepday small{display:block;color:#6d7a73;font-size:11.5px}
+.lib .lib-opt.sm{flex-wrap:nowrap;gap:4px;margin:0}.lib .lib-opt.sm button{padding:5px 8px;font-size:12px;min-height:32px}
+.lib .lib-opt button:disabled{opacity:.4;cursor:not-allowed}
+.lib .lib-dayh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.lib .lib-dayh b{font-size:15px}.lib .lib-dayh small{color:#6d7a73;font-size:12px}
+.lib .lib-card.ok .lib-dayh small{color:var(--lg);font-weight:700}
+.lib .lib-daysteps{margin:8px 0 0;font-size:12.5px;color:#41504a;background:#f3f7f4;border-radius:8px;padding:6px 8px}
+.lib .lib-trackh{font-weight:800;font-size:14px;margin-bottom:6px}
+.lib .lib-day.read{border-left:4px solid var(--lg)}.lib .lib-day.write{border-left:4px solid #b5651d}.lib .lib-day.check{border-left:4px solid #6b5bd2}

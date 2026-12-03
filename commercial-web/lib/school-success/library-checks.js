@@ -7,8 +7,11 @@ export const SK=['s','b','w'];
 export const SKILL_NAMES={s:'Sound',b:'Read',w:'Write'};
 export const SKILL_WORDS={s:'sound & action',b:'blending & reading',w:'writing'};
 export const MARK_NAMES=['Secure','Developing','Needs help'];
-// Which skills each check covers: the Learn class checks the sound, the Find and Read class reading and writing.
-export const LESSON_SKILLS={learn:['s'],find:['b','w']};
+// Which skills each check covers: the Reading lesson checks sound and reading, the Writing lesson writing
+// (owner decision, 3 December 2026). Checks saved with the earlier classes stay: Learn checked the sound, Find and Read
+// reading and writing.
+export const LESSON_SKILLS={read:['s','b'],write:['w'],learn:['s'],find:['b','w']};
+const LESSON_ORDER=['learn','find','read','write'];
 const EDIT_LIMIT=5,HIST_LIMIT=12;
 const Z=()=>({s:0,b:0,w:0});
 export const worst=x=>x?Math.max(x.s||0,x.b||0,x.w||0):0;
@@ -36,7 +39,7 @@ function cleanUnsure(unsure,ids,letters){
  for(const [id,l] of Object.entries(unsure))if(ids.has(id)&&Array.isArray(l)){const v=[...new Set(l.filter(c=>letters.includes(c)))];if(v.length)out[id]=v;}
  return out;
 }
-// One change. input: {kind:'letter', letter, lesson:'learn'|'find', marks} | {kind:'group', group, marks, unsure}
+// One change. input: {kind:'letter', letter, lesson:'read'|'write' (or the earlier 'learn'|'find'), marks} | {kind:'group', group, marks, unsure}
 // | {kind:'recheck', group, marks, unsure}. ctx: {studentIds (active children of the class), groupLetters (the
 // group's letters, for group checks), by, now}. Returns {record, audit}.
 export function applyCheck(prev,input,{studentIds,groupLetters=[],by,now}){
@@ -46,7 +49,7 @@ export function applyCheck(prev,input,{studentIds,groupLetters=[],by,now}){
  if(input?.kind==='letter'){
   const lo=typeof input.letter==='string'?input.letter.toLowerCase():'',lesson=input.lesson;
   if(!/^[a-z]{1,2}$/.test(lo))throw Error('Choose a letter');
-  if(!LESSON_SKILLS[lesson])throw Error('Choose the Learn or Find and Read class');
+  if(!LESSON_SKILLS[lesson])throw Error('Choose the Reading or Writing lesson');
   const before=letters[lo]?.[lesson];
   const next={at:now,by,marks:cleanMarks(input.marks,ids,LESSON_SKILLS[lesson]),...(before?{edits:[...(before.edits||[]),{at:before.at,by:before.by,marks:before.marks}].slice(-EDIT_LIMIT)}:{})};
   letters[lo]={...(letters[lo]||{}),[lesson]:next};
@@ -83,8 +86,14 @@ export function applyCheck(prev,input,{studentIds,groupLetters=[],by,now}){
 }
 
 // Scores, out of 100: Secure 100, Developing 50, Needs help 0, averaged over the skills checked.
-export function letterSkills(rec,lo){const l=rec.letters[lo]||{};return [...(l.learn?LESSON_SKILLS.learn:[]),...(l.find?LESSON_SKILLS.find:[])];}
-export function letterMarks(rec,lo,id){const l=rec.letters[lo]||{};return {...Z(),...(l.learn?.marks?.[id]||{}),...(l.find?.marks?.[id]||{})};}
+// A skill checked in more than one lesson (an earlier class and the new lesson) counts the latest check.
+const latest=l=>LESSON_ORDER.filter(k=>l[k]).sort((a,b)=>String(l[a].at||'').localeCompare(String(l[b].at||''))||LESSON_ORDER.indexOf(a)-LESSON_ORDER.indexOf(b));
+export function letterSkills(rec,lo){const l=rec.letters[lo]||{};return SK.filter(k=>latest(l).some(x=>LESSON_SKILLS[x].includes(k)));}
+export function letterMarks(rec,lo,id){
+ const l=rec.letters[lo]||{},out=Z();
+ for(const x of latest(l))for(const k of LESSON_SKILLS[x])out[k]=l[x].marks?.[id]?.[k]||0;
+ return out;
+}
 export function letterScore(rec,lo,id){const sk=letterSkills(rec,lo);return sk.length?score(letterMarks(rec,lo,id),sk):null;}
 export function groupMarks(rec,n,id){const g=rec.groups[n];return g?{...Z(),...(g.marks?.[id]||{})}:null;}
 export function groupScore(rec,n,id){const x=groupMarks(rec,n,id);return x?score(x):null;}
