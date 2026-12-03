@@ -30,11 +30,19 @@ async function copy(text){try{await navigator.clipboard.writeText(text);return t
 function Chips({options,value,onChange,label}){
  return <div className="sc-chips" role="radiogroup" aria-label={label}>{options.map(([v,l])=><button type="button" key={v} role="radio" aria-checked={value===v} className={value===v?'on':''} onClick={()=>onChange(value===v?'':v)}>{l}</button>)}</div>;
 }
-function FollowUp({value,onChange,today}){
- const quick=WHEN.find(([n])=>addDays(today,Number(n))===value)?.[0]||'';
- return <div><Chips label="Follow up" options={[...WHEN,['pick','Pick date']]} value={value&&!quick?'pick':quick} onChange={v=>onChange(v==='pick'?(value||addDays(today,1)):v?addDays(today,Number(v)):'')}/>
-  {value&&!quick&&<input type="date" aria-label="Follow-up date" min={today} value={value} onChange={e=>onChange(e.target.value)}/>}</div>;
+// Follow-up date (3 December 2026): "Pick date" opens the calendar and stays open, even when the date picked is
+// tomorrow (it used to switch straight back to "Tomorrow"). An optional time, when onTime is given.
+function FollowUp({value,onChange,today,time,onTime}){
+ const [picking,setPicking]=useState(false);
+ useEffect(()=>{if(!value)setPicking(false);},[value]);
+ const quick=picking?'':WHEN.find(([n])=>addDays(today,Number(n))===value)?.[0]||'';
+ const showDate=picking||(value&&!quick);
+ return <div className="sc-followup"><Chips label="Follow up" options={[...WHEN,['pick','Pick date']]} value={showDate?'pick':quick} onChange={v=>{setPicking(v==='pick');onChange(v==='pick'?(value||addDays(today,1)):v?addDays(today,Number(v)):'');if(!v&&onTime)onTime('');}}/>
+  {(showDate||(onTime&&value))&&<div className="sc-when">{showDate&&<label>Date<input type="date" aria-label="Follow-up date" min={today} value={value} onChange={e=>onChange(e.target.value)}/></label>}
+   {onTime&&value&&<label>Time (optional)<input type="time" aria-label="Follow-up time" value={time||''} onChange={e=>onTime(e.target.value)}/></label>}
+   {onTime&&time&&<button type="button" className="sc-btn ghost" onClick={()=>onTime('')}>No time</button>}</div>}</div>;
 }
+const clock=t=>{if(!t)return '';const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' am':' pm');};
 
 // ---- WhatsApp group card ----
 function WhatsAppGroup({school,info,busy,onChange,message}){
@@ -65,7 +73,7 @@ function WhatsAppGroup({school,info,busy,onChange,message}){
 
 // ---- Quick "Log a call" ----
 function LogCall({school,contacts,actorName,today,onSaved,focusKey}){
- const blank=()=>({entity:'Principal',name:'',outcome:'',notes:'',nextAction:'',followup:''});
+ const blank=()=>({entity:'Principal',name:'',outcome:'',notes:'',nextAction:'',followup:'',followupTime:''});
  const [f,setF]=useState(blank),[busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{setF(blank());setError('');},[school]);
  useEffect(()=>{if(focusKey)document.getElementById('sc-log')?.scrollIntoView({behavior:'smooth',block:'center'});},[focusKey]);
@@ -80,7 +88,7 @@ function LogCall({school,contacts,actorName,today,onSaved,focusKey}){
   if(f.nextAction.trim()&&!f.followup)return setError('Choose a follow-up date for the next action.');
   setBusy(true);
   try{
-   await post('/api/school-success/portal',{kind:'call',data:{school,entity:f.entity,name:name.trim(),module:'School CRM',date:today,followup:f.followup,notes:f.notes.trim(),outcome:f.outcome,nextAction:f.nextAction.trim(),actionOwner:f.nextAction.trim()?actorName:'',actionDone:false,status:'Open Action Item',recordType:'Connect call',ticketId:''}});
+   await post('/api/school-success/portal',{kind:'call',data:{school,entity:f.entity,name:name.trim(),module:'School CRM',date:today,followup:f.followup,followupTime:f.followup?f.followupTime:'',notes:f.notes.trim(),outcome:f.outcome,nextAction:f.nextAction.trim(),actionOwner:f.nextAction.trim()?actorName:'',actionDone:false,status:'Open Action Item',recordType:'Connect call',ticketId:''}});
    setF(blank());await onSaved('Call saved.');
   }catch(err){setError(err.message);}finally{setBusy(false);}
  }
@@ -90,7 +98,7 @@ function LogCall({school,contacts,actorName,today,onSaved,focusKey}){
   <span className="sc-label">Outcome</span><Chips label="Outcome" options={OUTCOMES} value={f.outcome} onChange={v=>setF(x=>({...x,outcome:v}))}/>
   <label className="sc-label">Note<textarea rows={3} maxLength={1000} value={f.notes} placeholder="What was discussed…" onChange={e=>setF(x=>({...x,notes:e.target.value}))}/></label>
   <label className="sc-label">Next action (optional)<input maxLength={1000} value={f.nextAction} placeholder="e.g. Share Teacher 360° PDF" onChange={e=>setF(x=>({...x,nextAction:e.target.value}))}/></label>
-  <span className="sc-label">Follow up{f.outcome&&f.outcome!=='Connected'?' (needed)':''}</span><FollowUp value={f.followup} today={today} onChange={v=>setF(x=>({...x,followup:v}))}/>
+  <span className="sc-label">Follow up{f.outcome&&f.outcome!=='Connected'?' (needed)':''}</span><FollowUp value={f.followup} today={today} onChange={v=>setF(x=>({...x,followup:v}))} time={f.followupTime} onTime={v=>setF(x=>({...x,followupTime:v}))}/>
   {error&&<p role="alert" className="sc-error">{error}</p>}
   <div className="sc-row end"><button className="sc-btn primary" disabled={busy}>{busy?'Saving…':'Save'}</button></div>
  </form></section>;
@@ -140,7 +148,7 @@ function TicketEdit({r,today,onSaved,onCancel}){
  </form>;
 }
 function CallEdit({r,today,onSaved,onCancel}){
- const [f,setF]=useState({outcome:r.outcome||'',notes:r.notes||'',nextAction:r.nextAction||'',actionOwner:r.actionOwner||'',actionDone:Boolean(r.actionDone),followup:r.followup&&r.followup>=today?r.followup:''}),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [f,setF]=useState({outcome:r.outcome||'',notes:r.notes||'',nextAction:r.nextAction||'',actionOwner:r.actionOwner||'',actionDone:Boolean(r.actionDone),followup:r.followup&&r.followup>=today?r.followup:'',followupTime:r.followup&&r.followup>=today?r.followupTime||'':''}),[busy,setBusy]=useState(false),[error,setError]=useState('');
  async function save(e){
   e.preventDefault();setError('');
   if(!f.outcome)return setError('Choose how the call went.');
@@ -149,7 +157,7 @@ function CallEdit({r,today,onSaved,onCancel}){
   if(f.nextAction.trim()&&!f.followup)return setError('Choose a follow-up date for the next action.');
   const done=f.outcome==='Connected';
   setBusy(true);
-  try{await post('/api/school-success/portal',{kind:'call',id:r.id,version:r.version,data:{school:r.school,entity:r.entity,name:r.name,module:r.module||'School CRM',date:done&&r.date>today?today:r.date,followup:f.followup,notes:f.notes.trim(),outcome:f.outcome,nextAction:f.nextAction.trim(),actionOwner:f.nextAction.trim()?f.actionOwner.trim():'',actionDone:Boolean(f.nextAction.trim())&&f.actionDone,status:done?'Successfully Resolved':'Open Action Item',archived:false,recordType:r.recordType||'Connect call',ticketId:r.ticketId||''}});await onSaved('Call updated.');}
+  try{await post('/api/school-success/portal',{kind:'call',id:r.id,version:r.version,data:{school:r.school,entity:r.entity,name:r.name,module:r.module||'School CRM',date:done&&r.date>today?today:r.date,followup:f.followup,followupTime:f.followup?f.followupTime:'',notes:f.notes.trim(),outcome:f.outcome,nextAction:f.nextAction.trim(),actionOwner:f.nextAction.trim()?f.actionOwner.trim():'',actionDone:Boolean(f.nextAction.trim())&&f.actionDone,status:done?'Successfully Resolved':'Open Action Item',archived:false,recordType:r.recordType||'Connect call',ticketId:r.ticketId||''}});await onSaved('Call updated.');}
   catch(err){setError(err.message);setBusy(false);}
  }
  return <form className="sc-edit" onSubmit={save}><div className="sc-edit-head"><b>Update call</b><small className="sc-muted">{[r.name,r.entity].filter(Boolean).join(', ')} · {short(r.date)}</small></div>
@@ -157,7 +165,7 @@ function CallEdit({r,today,onSaved,onCancel}){
   <label className="sc-label">Note<textarea rows={2} maxLength={1000} value={f.notes} onChange={e=>setF(x=>({...x,notes:e.target.value}))}/></label>
   <label className="sc-label">Next action (optional)<input maxLength={1000} value={f.nextAction} onChange={e=>setF(x=>({...x,nextAction:e.target.value}))}/></label>
   {f.nextAction.trim()&&<><label className="sc-label">Responsible person<input maxLength={200} value={f.actionOwner} onChange={e=>setF(x=>({...x,actionOwner:e.target.value}))}/></label><label className="sc-check"><input type="checkbox" checked={f.actionDone} onChange={e=>setF(x=>({...x,actionDone:e.target.checked}))}/> Next action done</label></>}
-  <span className="sc-label">Follow up{f.outcome&&f.outcome!=='Connected'?' (needed)':''}</span><FollowUp value={f.followup} today={today} onChange={v=>setF(x=>({...x,followup:v}))}/>
+  <span className="sc-label">Follow up{f.outcome&&f.outcome!=='Connected'?' (needed)':''}</span><FollowUp value={f.followup} today={today} onChange={v=>setF(x=>({...x,followup:v}))} time={f.followupTime} onTime={v=>setF(x=>({...x,followupTime:v}))}/>
   {error&&<p role="alert" className="sc-error">{error}</p>}
   <div className="sc-row"><button className="sc-btn primary" disabled={busy}>{busy?'Saving…':'Save update'}</button><button type="button" className="sc-btn" disabled={busy} onClick={onCancel}>Cancel</button></div>
  </form>;
@@ -249,8 +257,8 @@ export default function SchoolCRMPage({data,from='',to='',schools,school,setScho
   if(i.type==='archived')return <li className="sc-item archived"><span className="sc-tag old">Archived · {r.kind==='ticket'?'Ticket':r.kind==='note'?'Note':'Call'}</span><div><b>{r.kind==='ticket'?r.title:r.kind==='note'?r.text:[r.name,r.entity].filter(Boolean).join(', ')}</b> <small>{short(r.date||String(r.at||'').slice(0,10))}{r.kind==='ticket'?' · '+r.status:r.outcome?' · '+r.outcome:''}</small>{(r.description||r.notes)&&<p>{r.description||r.notes}</p>}{r.resolution&&<p className="sc-muted">Resolution: {r.resolution}</p>}<div className="sc-ro">Read-only history</div></div></li>;
   const key=r.kind+':'+r.id,isEditing=editing===key;
   if(i.type==='ticket')return <li className="sc-item" id={'sc-item-ticket-'+r.id}><span className={'sc-tag ticket'+(['High','Urgent'].includes(r.priority)?' high':'')}>Ticket · {r.priority} · {r.status}</span><div><b>{r.title}</b> <small>{short(r.date)}{r.status!=='Resolved'&&r.followup?' · next action '+short(r.followup):''}</small><p>{r.description}</p>{r.resolution&&<p className="sc-muted">{r.status==='Resolved'?'Resolution':'Update'}: {r.resolution}</p>}{isEditing?<TicketEdit r={r} today={today} onSaved={saved} onCancel={()=>setEditing('')}/>:<button type="button" className="sc-btn" onClick={()=>setEditing(key)}>Update</button>}</div></li>;
-  if(i.type==='call')return <li className="sc-item" id={'sc-item-call-'+r.id}><span className={'sc-tag call'+(r.outcome==='Connected'||connectDone(r)?' ok':'')}>Call · {r.outcome||(connectDone(r)?'Completed':'Pending')}</span>{r.closed&&<span className="sc-tag old">Closed</span>}<div><b>{[r.name,r.entity].filter(Boolean).join(', ')}</b> <small>{short(r.date)}{callOpen(r)&&r.followup?' · call again '+short(r.followup):''}</small>{r.notes&&<p>{r.notes}</p>}
-   {r.nextAction&&<div className="sc-follow"><span className="sc-tag follow">Follow-up</span> {r.nextAction}{r.actionOwner?' · '+r.actionOwner:''}{r.followup?' · due '+short(r.followup):''} {r.actionDone?<span className="sc-done">✓ Done</span>:r.closed?null:<button type="button" className="sc-btn" disabled={busy} onClick={()=>act(async()=>{await post('/api/school-success/portal',{kind:'call',id:r.id,version:r.version,data:{...r,actionDone:true}});await refresh();},'Follow-up marked done.')}>✓ Done</button>}</div>}
+  if(i.type==='call')return <li className="sc-item" id={'sc-item-call-'+r.id}><span className={'sc-tag call'+(r.outcome==='Connected'||connectDone(r)?' ok':'')}>Call · {r.outcome||(connectDone(r)?'Completed':'Pending')}</span>{r.closed&&<span className="sc-tag old">Closed</span>}<div><b>{[r.name,r.entity].filter(Boolean).join(', ')}</b> <small>{short(r.date)}{callOpen(r)&&r.followup?' · call again '+short(r.followup)+(r.followupTime?', '+clock(r.followupTime):''):''}</small>{r.notes&&<p>{r.notes}</p>}
+   {r.nextAction&&<div className="sc-follow"><span className="sc-tag follow">Follow-up</span> {r.nextAction}{r.actionOwner?' · '+r.actionOwner:''}{r.followup?' · due '+short(r.followup)+(r.followupTime?', '+clock(r.followupTime):''):''} {r.actionDone?<span className="sc-done">✓ Done</span>:r.closed?null:<button type="button" className="sc-btn" disabled={busy} onClick={()=>act(async()=>{await post('/api/school-success/portal',{kind:'call',id:r.id,version:r.version,data:{...r,actionDone:true}});await refresh();},'Follow-up marked done.')}>✓ Done</button>}</div>}
    {isEditing?<CallEdit r={r} today={today} onSaved={saved} onCancel={()=>setEditing('')}/>:<div className="sc-row"><button type="button" className="sc-btn ghost" onClick={()=>setEditing(key)}>Edit</button>
     {r.closed?<button type="button" className="sc-btn ghost" disabled={busy} onClick={()=>act(async()=>{await post('/api/school-success/portal',{kind:'call',id:r.id,version:r.version,data:closedCall(r,false)});await refresh();},'Reopened: it is back in the Overview list.')}>Reopen</button>
     :(callOpen(r)||r.nextAction&&!r.actionDone)&&<button type="button" className="sc-btn ghost" disabled={busy} title="No longer needed: remove from the Overview list (kept here)" onClick={()=>act(async()=>{await post('/api/school-success/portal',{kind:'call',id:r.id,version:r.version,data:closedCall(r,true)});await refresh();},'Closed. It stays here in the history.')}>✕ Close</button>}</div>}</div></li>;
