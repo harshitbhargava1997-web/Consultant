@@ -37,7 +37,7 @@ test('what changed between versions, and what is still empty', () => {
  const b=[{...a[0],words:['apple','ant','axe'],videos:{}},{...a[1],letter:'C',lo:'c'}];
  assert.deepEqual(diffLetters(a,b),[{letter:'A',lo:'a',kind:'changed',fields:['Picture words','Videos']},{letter:'C',lo:'c',kind:'added',fields:[]},{letter:'B',lo:'b',kind:'removed',fields:[]}]);
  assert.deepEqual(diffLetters(a,a),[]);
- assert.deepEqual(missingParts(a,'reading'),[{letter:'B',lo:'b',missing:['story','rhyme','action video']}]);
+ assert.deepEqual(missingParts(a,'reading'),[{letter:'A',lo:'a',missing:['word pictures']},{letter:'B',lo:'b',missing:['story','rhyme','action video','word pictures']}]);
 });
 
 test('the editor never overwrites a draft saved after it opened', () => {
