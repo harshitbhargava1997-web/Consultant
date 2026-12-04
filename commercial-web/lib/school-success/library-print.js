@@ -33,10 +33,10 @@ function learnPage(book,l,n,taught){
  <div class="wg">${(l.words||[]).slice(0,4).map(w=>`<div class="wc">${pic(src(l.pictures?.words?.[w]),w)}${word(w,taught,true)}</div>`).join('')}</div>
  <div class="rw"><span class="qr">QR</span><span><b>Read with your child:</b> point to the letter, do the action, say ${esc(s)}. Then name each picture together. Portal code G${l.group}-${esc(l.letter)}-R</span></div></section>`;
 }
-function findPage(book,l,n,i,taught,prev){
+function findPage(book,l,n,i,taught,prev,mix=false){
  const v=isVowel(l.lo),p={bg:v?C.vBg:C.cBg,fg:v?C.v:C.c},s=printSound(l),grid=findGrid(l,i),hits=grid.filter(c=>c.toLowerCase()===l.lo).length;
  const col=c=>isVowel(c.toLowerCase())?C.v:C.c;
- const blends=(l.blends||[]).filter(b=>b.length>1);
+ const blends=mix?mixBlends(l):[];
  const row=blends.length?[l.lo,l.letter,...prev.slice(-2).map(x=>x.lo),l.lo,l.letter]:[l.letter,l.lo,l.lo,l.letter,l.lo,l.lo,l.letter,l.letter];
  const sizes=[1,.7,.85,1,.75,.9,.7,1];
  const read=blends.length?`<div class="lbl">Do the action for each letter:</div><div class="row">${row.slice(0,6).map(c=>`<span style="color:${col(c)}">${esc(c)}</span>`).join('')}</div><hr><div class="lbl">Mix the actions, touch each dot, and read:</div><div class="row bl">${blends.slice(0,4).map(b=>word(b,taught,false)).join('')}</div>`
@@ -83,9 +83,14 @@ h4{margin:1mm 0 0;font-size:14pt;display:flex;gap:3mm;align-items:center}.nb{bac
 .own{font-weight:700;font-size:14pt;display:flex;gap:3mm;margin-top:auto}.own i{flex:1;border-bottom:1.5px solid ${C.ink}}.key{font-size:10pt;display:flex;gap:2mm;align-items:center}.key span{width:4mm;height:4mm;border-radius:1mm;display:inline-block;margin-left:3mm}
 @media screen{body{background:#e9e6de}.pg{margin:8mm auto;box-shadow:0 2px 10px #0002}}`;
 // book: {title, grade, kind:'reading', letters, pics}. only: a letter's lo to print just that letter (no cover).
+// Blends (two or more letters) go on a third page, Mix and Read (owner, 4 December 2026).
+const mixBlends=l=>(l.blends||[]).filter(b=>b.length>1);
+function mixPage(book,l,n,i,taught,prev){
+ return findPage(book,l,n,i,taught,prev,true).replace(/Find and Read/g,'Mix and Read').replace(/<h4><span class="nb">1<\/span>[\s\S]*?<h4><span class="nb">2<\/span>/,'<h4><span class="nb">1</span>').replace(/-F<\/div><\/section>$/,'-M</div></section>').replace(/Find [^<]* then read with the actions\./,'Do the actions, mix them, and read.').replace(/Answers: \d+ letters to circle\. /,'');
+}
 export function printBookHtml(book,{only=null,auto=false}={}){
  const letters=book?.letters||[],out=[];let n=2;
  letters.forEach((l,i)=>{const taught=new Set(letters.slice(0,i+1).flatMap(x=>[...String(x.lo||'').toLowerCase()]));
-  if(!only||only===l.lo)out.push(learnPage(book,l,n,taught),findPage(book,l,n+1,i,taught,letters.slice(0,i)));n+=2;});
+  if(!only||only===l.lo)out.push(learnPage(book,l,n,taught),findPage(book,l,n+1,i,taught,letters.slice(0,i)),...(mixBlends(l).length?[mixPage(book,l,n+2,i,taught,letters.slice(0,i))]:[]));n+=mixBlends(l).length?3:2;});
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(book?.title||'Book')}</title><style>${CSS}</style></head><body>${only?'':cover(book,letters)}${out.join('')}${auto?'<script>window.onload=()=>setTimeout(()=>print(),300)</script>':''}</body></html>`;
 }

@@ -16,7 +16,7 @@ test('print sound: plain letters from the IPA, else the letter (for parents)', (
 
 test('the print book: a cover, then Learn and Find and Read for each letter, only the print parts', () => {
  const h=printBookHtml(book);
- assert.equal((h.match(/<section class="pg/g)||[]).length,7,'cover + 2 pages × 3 letters');
+ assert.equal((h.match(/<section class="pg/g)||[]).length,9,'cover + A: 2 pages, B and C: 3 pages');assert.match(h,/Mix and Read B b/);
  assert.match(h,/Group 1: a b c/);assert.match(h,/says \/a\//);assert.match(h,/says \/k\//);assert.doesNotMatch(h,/æ/,'parents see /a/, not the IPA');
  assert.match(h,/Page 2[\s\S]*Page 3[\s\S]*Page 4/);
  assert.doesNotMatch(h,/secret script|Chiti story|Little ant|Sleepy after lunch/,'story, rhyme and experience stay in the app');
@@ -24,11 +24,11 @@ test('the print book: a cover, then Learn and Find and Read for each letter, onl
  assert.match(h,/Hide &lt;b&gt; cards/,'text is escaped');
  assert.match(h,/src="https:\/\/signed\.example\/bat\.webp\?sig=1"/,'pictures come from the signed links');
  assert.match(h,/Mix the actions/,'B has blends to read');assert.match(h,/Action and read: do the action and say \/a\//,'A has none: letter rows instead');
- assert.match(h,/Portal code G1-B-R/);
+ assert.match(h,/Portal code G1-B-M/);
 });
 
 test('one letter only (the editor preview), and auto print', () => {
- const one=printBookHtml(book,{only:'b'});assert.equal((one.match(/<section class="pg/g)||[]).length,2);assert.doesNotMatch(one,/class="pg cover"/);
+ const one=printBookHtml(book,{only:'b'});assert.equal((one.match(/<section class="pg/g)||[]).length,3);assert.doesNotMatch(one,/class="pg cover"/);
  assert.doesNotMatch(printBookHtml(book),/window\.onload/);assert.match(printBookHtml(book,{auto:true}),/print\(\)/);
 });
 
