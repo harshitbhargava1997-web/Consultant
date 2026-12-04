@@ -23,7 +23,7 @@ test('the print book: a cover, then Learn and Find and Read for each letter, onl
  assert.doesNotMatch(h,/alligator/,'only the first four picture words are printed');
  assert.match(h,/Hide &lt;b&gt; cards/,'text is escaped');
  assert.match(h,/src="https:\/\/signed\.example\/bat\.webp\?sig=1"/,'pictures come from the signed links');
- assert.match(h,/Slide the sounds together/,'B has blends to read');assert.match(h,/Vowel first[\s\S]*Consonant first/,'VC and CV blends');assert.match(h,/Action and read: do the action and say \/a\//,'A has none: letter rows instead');
+ assert.match(h,/Slide the sounds together/,'B has blends to read');assert.match(h,/Vowel first[\s\S]*Consonant first/,'VC and CV blends');assert.match(h,/Listen and circle[\s\S]*start with \/a\//,'listen and circle for every letter');assert.match(h,/Sounds I know/);assert.doesNotMatch(h,/Try it!|I can read!/,'no Try it or word page unless written');
  assert.match(h,/Portal code G1-B-M/);
 });
 
@@ -38,8 +38,17 @@ test('find-it grid: 12 letters with the letter and its look-alikes', () => {
 
 test('Simple mode: needs the Experiential phonics sections, and labels print and app parts', async () => {
  const src=readFileSync(new URL('../app/school-success/ui/library-simple.jsx',import.meta.url),'utf8');
- for(const t of ['Experience','Story','Sound and action','Picture words','Rhyme','Find and Read'])assert.ok(src.includes(`title="${t}"`),t);
+ for(const t of ['Experience','Story','Sound and action','Picture words','Rhyme','Find, Mix and Read'])assert.ok(src.includes(`title="${t}"`),t);
  assert.equal((src.match(/ print>/g)||[]).length,3,'three steps are Print + App');
  const ids=addPhonicsLayout(null).layout.pages.flatMap(p=>p.blocks.map(b=>b.id));
  for(const id of ['experience','experience_picture','say_it_right','story_script','rhyme_moves'])assert.ok(ids.includes(id),id);
+});
+
+test('Try it box on Mix and Read, and the word page after the last letter of a group', () => {
+ const E={group:2,letter:'E',lo:'e',ipa:'/e/',action:'Wobbly egg',words:['egg'],blends:['eb','be'],extra:{try_it:['bed']}};
+ const D={group:1,letter:'D',lo:'d',ipa:'/d/',action:'Drum',words:['dog'],blends:['ad','da'],extra:{word_page:['bad','dad']}};
+ const h=printBookHtml({title:'B',letters:[{group:1,letter:'A',lo:'a',words:['ant']},{group:1,letter:'B',lo:'b',words:['bat'],blends:['ab']},D,E]});
+ assert.match(h,/Try it![\s\S]*b<i class="dot">/,'Try it words are read with dots');
+ assert.match(h,/I can read![\s\S]*Group 1 words/);assert.match(h,/Word page<\/span>/,'the word page names the group, not a letter');
+ assert.equal((h.match(/<section class="pg/g)||[]).length,1+2+3+4+3,'cover, A 2, B 3, D 3 + word page, E 3');
 });

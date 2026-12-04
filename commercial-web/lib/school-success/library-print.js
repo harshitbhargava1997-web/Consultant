@@ -36,20 +36,23 @@ function learnPage(book,l,n,taught){
 function findPage(book,l,n,i,taught,prev,mix=false){
  const v=isVowel(l.lo),p={bg:v?C.vBg:C.cBg,fg:v?C.v:C.c},s=printSound(l),grid=findGrid(l,i),hits=grid.filter(c=>c.toLowerCase()===l.lo).length;
  const col=c=>isVowel(c.toLowerCase())?C.v:C.c;
- const blends=mix?mixBlends(l):[];
- const row=blends.length?[l.lo,l.letter,...prev.slice(-2).map(x=>x.lo),l.lo,l.letter]:[l.letter,l.lo,l.lo,l.letter,l.lo,l.lo,l.letter,l.letter];
- const sizes=[1,.7,.85,1,.75,.9,.7,1];
- const read=blends.length?`<div class="lbl">Do the action for each letter:</div><div class="row">${row.slice(0,6).map(c=>`<span style="color:${col(c)}">${esc(c)}</span>`).join('')}</div><hr><div class="lbl">Mix the actions, touch each dot, and read:</div><div class="row bl">${blends.slice(0,4).map(b=>word(b,taught,false)).join('')}</div>`
-  :`<div class="row many">${[...row,...row.slice().reverse()].map((c,j)=>`<span style="color:${p.fg};font-size:${sizes[j%8]*64}px">${esc(c)}</span>`).join('')}</div>`;
+ const src=k=>book.pics?.[k]||'',all=book.letters||[];
+ // Listen and circle: up to 3 of this letter's picture words and 3 from other letters (earlier ones first).
+ const mine=(l.words||[]).slice(0,3).map(w=>({w,k:l.pictures?.words?.[w],yes:true}));
+ const others=[...prev.slice().reverse(),...all.slice(i+1)].flatMap(x=>(x.words||[]).slice(0,2).map(w=>({w,k:x.pictures?.words?.[w],yes:false}))).slice(0,6-mine.length);
+ const cards=[];mine.forEach((m,j)=>{cards.push(m);if(others[j])cards.push(others[j]);});others.slice(mine.length).forEach(o=>cards.push(o));
+ // Sounds I know: every letter taught so far, the new one most often.
+ const known=[...prev.map(x=>x.lo),l.lo];const seq=Array.from({length:10},(_,j)=>j%3===0||known.length===1?l.lo:known[(j*7)%known.length]);
  return `<section class="pg">${head(l,'Find and Read',n,l.group,p)}
  <div class="ft"><span class="fl" style="background:${p.bg};color:${p.fg}">${esc(l.letter)} <i>${esc(l.lo)}</i></span><div><h2>Find and Read ${esc(l.letter)} ${esc(l.lo)}</h2><small>Find ${esc(l.letter)} and ${esc(l.lo)}, then read with the actions.</small></div></div>
  <h4><span class="nb">1</span>Find it: circle every ${esc(l.letter)} and ${esc(l.lo)}.</h4>
  <div class="grid">${grid.map(c=>`<span>${esc(c)}</span>`).join('')}</div>
  <div class="two"><div class="ca"><b>Class activity:</b> ${esc(l.activity||'find '+l.letter+' and '+l.lo+' cards around the room and do the action.')}</div><div class="gm"><b>Game:</b> ${esc(l.game||'say '+s+'; children jump onto the '+l.letter+' or '+l.lo+' card.')}</div></div>
- <h4><span class="nb">2</span>${blends.length?'Action and read: do the actions, then mix and read.':'Action and read: do the action and say '+esc(s)+' for every letter.'}</h4>
- <div class="rd">${read}</div>
- <div class="two"><div class="ca"><b>Class activity:</b> ${blends.length?'children hold letter cards, step together, and read the blend they make.':'point and read: one child points, the class does the action and reads.'}</div><div class="gm"><b>Game:</b> ${blends.length?'Mix it! Do the two actions slowly, then fast, then say the word.':'Train reading. Read the rows slowly, then fast like a train.'}</div></div>
- <div class="tl"><b>Teacher:</b> each activity works three ways: on the worksheet, as a class activity, or as a game. Answers: ${hits} letters to circle. Portal code G${l.group}-${esc(l.letter)}-F</div></section>`;
+ <h4><span class="nb">2</span>Listen and circle: say each picture. Circle the ones that start with ${esc(s)}.</h4>
+ <div class="lis">${cards.map(c=>`<div class="lc2">${pic(src(c.k),c.w)}<small>${esc(c.w)}</small></div>`).join('')}</div>
+ <h4><span class="nb">3</span>Sounds I know: say the sound of each letter.</h4>
+ <div class="know">${seq.map(c=>`<span style="color:${col(c)}">${esc(c)}</span>`).join('')}</div>
+ <div class="tl"><b>Teacher:</b> each activity works three ways: on the worksheet, as a class activity, or as a game. Answers: ${hits} letters to circle; pictures that start with ${esc(s)}: ${cards.filter(c=>c.yes).map(c=>esc(c.w)).join(', ')}. Portal code G${l.group}-${esc(l.letter)}-F</div></section>`;
 }
 function cover(book,letters){
  const groups=[];letters.forEach(l=>{let g=groups.find(x=>x.n===l.group);if(!g){g={n:l.group,ls:[]};groups.push(g);}g.ls.push(l.lo);});
@@ -94,7 +97,13 @@ h4{margin:1mm 0 0;font-size:14pt;display:flex;gap:3mm;align-items:center}.nb{bac
 .eng{background:#f5c542;min-width:36mm;height:36mm;border-radius:4mm 10mm 4mm 4mm}.eng b{font-size:20pt}.chim{position:absolute;top:-7mm;left:5mm;width:6mm;height:8mm;background:#444;border-radius:1mm}
 .wag{background:#fff;border:2.5px solid #7bc67e}.wag:nth-child(odd){border-color:#f39c6b}.wag .w{font-size:34pt}
 .wh{position:absolute;bottom:-4mm;width:7mm;height:7mm;border-radius:50%;background:#444;border:1.5mm solid #999}.wh:nth-last-of-type(2){left:3mm}.wh:last-of-type{right:3mm}
-.track{height:2mm;background:repeating-linear-gradient(90deg,#8b5e3c 0 6mm,transparent 6mm 9mm);border-top:1mm solid #666;margin:2mm 6mm 0}`;
+.track{height:2mm;background:repeating-linear-gradient(90deg,#8b5e3c 0 6mm,transparent 6mm 9mm);border-top:1mm solid #666;margin:2mm 6mm 0}
+.lis{display:grid;grid-template-columns:repeat(6,1fr);gap:2.5mm}.lc2{border:2px solid #dfe3ea;border-radius:4mm;height:44mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;padding:1.5mm}.lc2 img{max-height:32mm;max-width:90%}.lc2 .nopic{width:90%;height:32mm}.lc2 small{font-size:8pt;color:#888}
+.know{display:flex;justify-content:space-around;background:#fdf5d8;border-radius:5mm;padding:6mm 3mm;font-size:44pt;font-weight:800}
+.try{border:3px dashed #f5a623;border-radius:6mm;background:#fff9ec;padding:3mm 4mm}.tryh{font-weight:800;font-size:16pt;color:#a15c00}.tryh small{font-weight:400;font-size:10pt;color:#555;margin-left:2mm}.tryw{display:flex;justify-content:space-around;margin-top:2mm}.tw{display:flex;align-items:center;gap:3mm}.tw img{max-height:20mm}.tw .nopic{width:24mm;height:20mm}
+.wp{background:#fffdf5}.wph{display:flex;gap:4mm;align-items:center;background:linear-gradient(90deg,#ffe07a,#fff3c4);border-radius:6mm;padding:5mm 6mm}.wstar{font-size:40pt}.wph h2{margin:0;font-size:32pt}.wph small{font-size:12pt;color:#5a4a20}
+.wpg{display:grid;grid-template-columns:1fr 1fr;gap:5mm;flex:1}.wpc{border:2.5px solid #f2d27a;border-radius:6mm;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3mm}.wpc img{max-height:38mm;max-width:80%}.wpc .nopic{width:44mm;height:34mm}.wpc .w{font-size:40pt}
+.stars{font-size:12pt;text-align:center}.stars span{font-size:22pt;color:#f5a623;margin:0 1mm}`;
 // book: {title, grade, kind:'reading', letters, pics}. only: a letter's lo to print just that letter (no cover).
 // Blends (two or more letters) go on a third page, Mix and Read (owner, 4 December 2026).
 const mixBlends=l=>(l.blends||[]).filter(b=>b.length>1);
@@ -107,7 +116,7 @@ function mixPage(book,l,n,i,taught,prev){
  const slide=b=>`<div class="sl"><div class="balls">${[...b].map(ball).join('<span class="plus">+</span>')}</div>
   <svg class="arw" viewBox="0 0 200 26" preserveAspectRatio="none"><path d="M8 6 Q100 30 186 8" fill="none" stroke="#f5a623" stroke-width="3" stroke-dasharray="6 5"/><path d="M178 2 L192 8 L180 16" fill="none" stroke="#f5a623" stroke-width="3" stroke-linecap="round"/></svg>
   <div class="mw">${word(b,taught,false)}</div></div>`;
- const card=(list,title,sub,col,bg)=>list.length?`<div class="mc" style="border-color:${col};background:${bg}"><div class="mt" style="background:${col}">${title}</div><small>${sub}</small>${list.slice(0,3).map(slide).join('')}</div>`:'';
+ const card=(list,title,sub,col,bg)=>list.length?`<div class="mc" style="border-color:${col};background:${bg}"><div class="mt" style="background:${col}">${title}</div><small>${sub}</small>${list.slice(0,listOf(l,'try_it').length?1:2).map(slide).join('')}</div>`:'';
  const train=`<div class="train"><span class="eng"><i class="chim"></i><b>${esc(l.letter)}${esc(l.lo)}</b><i class="wh"></i><i class="wh"></i></span>${all.map(b=>`<span class="wag">${word(b,taught,false)}<i class="wh"></i><i class="wh"></i></span>`).join('')}</div><div class="track"></div>`;
  return `<section class="pg mix">${head(l,'Mix and Read',n,l.group,p)}
  <div class="sky"><i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><div><h2>Mix and Read <span style="color:${p.fg}">${esc(l.letter)} ${esc(l.lo)}</span></h2><small>Do the actions, slide the sounds together, and read!</small></div></div>
@@ -116,11 +125,23 @@ function mixPage(book,l,n,i,taught,prev){
  <h4><span class="nb">2</span>All aboard! Touch each dot and read the train.</h4>
  ${train}
  <div class="two"><div class="ca"><b>Class activity:</b> two children hold letter cards, walk towards each other doing the actions, and read the blend when they meet.</div><div class="gm"><b>Game:</b> Train reading. Read the wagons slowly, then fast like a train: choo-choo!</div></div>
+ ${tryIt(book,l,taught)}
  <div class="tl"><b>Teacher:</b> VC (vowel first) and CV (consonant first) blends use only letters taught so far. Say each sound with its action, slide, then say the blend. Portal code G${l.group}-${esc(l.letter)}-M</div></section>`;
 }
+const listOf=(l,id)=>(l.extra?.[id]||[]).filter(Boolean);
+function tryIt(book,l,taught){const ws=listOf(l,'try_it').slice(0,3);if(!ws.length)return '';
+ return `<div class="try"><div class="tryh">⭐ Try it! <small>Read together: touch each dot, then point to the picture.</small></div><div class="tryw">${ws.map(w=>`<div class="tw">${pic(book.pics?.[l.pictures?.words?.[w]]||'',w)}${word(w,taught,false)}</div>`).join('')}</div></div>`;}
+// The word page closes a group: 5 or 6 CVC words with pictures, a celebration ("I can read!").
+function wordPage(book,l,n,taught){const ws=listOf(l,'word_page').slice(0,6);
+ const p={bg:'#fff3c4',fg:'#a15c00'};
+ return `<section class="pg wp">${head(l,'Word page',n,l.group,p).replace(/ · Word page · [^<]*/,' · Word page')}
+ <div class="wph"><span class="wstar">⭐</span><div><h2>I can read!</h2><small>Group ${l.group} words. Touch each dot, say the sounds, then read the word.</small></div></div>
+ <div class="wpg">${ws.map(w=>`<div class="wpc">${pic(book.pics?.[l.pictures?.words?.[w]]||'',w)}${word(w,taught,false)}</div>`).join('')}</div>
+ <div class="stars"><b>I can read these words!</b> Colour a star for each word: ${ws.map(()=>'<span>☆</span>').join('')}</div>
+ <div class="tl"><b>Teacher:</b> read together first; children who are not blending yet can name the picture. Only letters taught so far. Portal code G${l.group}-W</div></section>`;}
 export function printBookHtml(book,{only=null,auto=false}={}){
  const letters=book?.letters||[],out=[];let n=2;
  letters.forEach((l,i)=>{const taught=new Set(letters.slice(0,i+1).flatMap(x=>[...String(x.lo||'').toLowerCase()]));
-  if(!only||only===l.lo)out.push(learnPage(book,l,n,taught),findPage(book,l,n+1,i,taught,letters.slice(0,i)),...(mixBlends(l).length?[mixPage(book,l,n+2,i,taught,letters.slice(0,i))]:[]));n+=mixBlends(l).length?3:2;});
+  if(!only||only===l.lo)out.push(learnPage(book,l,n,taught),findPage(book,l,n+1,i,taught,letters.slice(0,i)),...(mixBlends(l).length?[mixPage(book,l,n+2,i,taught,letters.slice(0,i))]:[]),...(listOf(l,'word_page').length?[wordPage(book,l,n+(mixBlends(l).length?3:2),taught)]:[]));n+=(mixBlends(l).length?3:2)+(listOf(l,'word_page').length?1:0);});
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(book?.title||'Book')}</title><style>${CSS}</style></head><body>${only?'':cover(book,letters)}${out.join('')}${auto?'<script>window.onload=()=>setTimeout(()=>print(),300)</script>':''}</body></html>`;
 }
