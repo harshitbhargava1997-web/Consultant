@@ -7,7 +7,7 @@ Owner decisions of 4 December 2026. This is for the **School Success Library onl
 - The owner's Nursery Phonics Book (PDF) is the source of the approved actions and vocabulary until they are entered in the Library; after that the Library is the master.
 - Content follows the owner's framework "Experiential Phonics and Integrated Content Development": ELPS (Experience → Language → Pictures → Symbols), **one story per phoneme** that starts from a familiar experience and brings in every picture word (owner, 4 December: one story, not two), a teacher–child script, chant and rhyme with movements, lesson plan with remediation, resources, animation storyboards and assessment.
 
-## What the editor has (PR "phoneme master in the Library editor")
+## What the editor has (PR 96, released 4 December 2026)
 | Part | What it does | Code |
 |---|---|---|
 | Sound (IPA) | Per letter, between slashes, for example `/æ/`. Column `ipa` | `lib/school-success/library.js` (`MASTER_COLS`) |
