@@ -18,7 +18,7 @@ const lines=v=>String(v||'').split(/\s*(?:\n|\/\/|\|)\s*/).map(text).filter(Bool
 const url=v=>{const s=text(v);if(!s)return '';try{const u=new URL(s);return u.protocol==='https:'?u.href:null;}catch{return null;}};
 
 export const COLUMNS={
- reading:['group','letter','action','words','blends','story','rhyme','activity','game','check_learn','check_find','puppet','action_video','summary_video','rhyme_video','action_picture','story_picture','word_pictures'],
+ reading:['group','letter','action','words','blends','story','rhyme','activity','game','check_learn','check_find','puppet','action_video','summary_video','rhyme_video','action_picture','story_picture','word_pictures','ipa','status'],
  writing:['group','letter','activity','check','big_video','small_video'],
  chapter:['group','title','objective','check']
 };
@@ -32,6 +32,13 @@ export const TEMPLATES={
 // action_picture, story_picture, and word_pictures as "apple=library/…|ant=library/…". Teachers see them through
 // short-lived signed links added when a book is read (route.js), only with Library access.
 export const PIC_COLS=['action_picture','story_picture','word_pictures'];
+// Phoneme master (owner decision, 4 December 2026; docs/school-success-library-phonics.md): each letter of a Reading
+// Book is its phoneme's master record. ipa: the sound between slashes (/æ/). status: draft, review or approved. An
+// approved letter is locked: a draft save that changes it is refused until its status is set back (lockedChange).
+// Like pictures, a sheet without these columns keeps what the book has.
+export const MASTER_COLS=['ipa','status'];
+export const STATUSES={draft:'Draft',review:'Ready for review',approved:'Approved · locked'};
+const IPA_RE=/^\/[^\s\/]{1,8}\/$/;
 export const PICTURE_TYPES={'image/webp':'webp','image/jpeg':'jpg','image/png':'png'},PICTURE_MAX=2*1024*1024;
 export function pictureKey(book,sha,type){
  if(!/^[a-z0-9-]{1,60}$/.test(String(book||'')))throw Error('This book is no longer in the Library');
@@ -56,7 +63,7 @@ export function parseBookText(raw,kind,layout){
  const C=kind==='chapter',head=rows[0].map(h=>h.trim().toLowerCase().replace(/[^a-z0-9_]/g,'')).map(h=>C&&['chapter','unit','theme'].includes(h)?'group':h);
  if(!head.includes('group')||!head.includes(C?'title':'letter'))return {rows:[],error:C?'Use the headings from the template (group or chapter, title, …)':'Use the headings from the template (group, letter, …)'};
  // A sheet without the picture columns or a block's column leaves those keys out, so saving it keeps what the book has.
- const cols=columnsFor(kind,layout),keep=new Set([...PIC_COLS,...layoutColumns(hasLayout(kind)?layout:null)]);
+ const cols=columnsFor(kind,layout),keep=new Set([...PIC_COLS,...MASTER_COLS,...layoutColumns(hasLayout(kind)?layout:null)]);
  return {rows:rows.slice(1).map((r,i)=>{const o={line:i+2};cols.forEach(k=>{const j=head.indexOf(k);if(j<0&&keep.has(k))return;o[k]=j<0?'':r[j]||'';});return o;})};
 }
 // Rows → {letters, problems:[{line, note}]}. Every row is checked; letters keep the file's order.
@@ -93,6 +100,10 @@ export function checkBookRows(rows,kind,layout){
     if(!m||!isPictureKey(m[2])){badPic=true;break;}if(w)words[w]=m[2];}// a picture for a word no longer in the list is dropped
    if(badPic){bad('A picture for '+letter+' is not a Library picture. Add pictures in the editor.');continue;}
    const P={...(ap?{action:ap}:{}),...(sp?{story:sp}:{}),...(Object.keys(words).length?{words}:{})};if(Object.keys(P).length)L.pictures=P;
+   const ipa=text(r.ipa),status=text(r.status).toLowerCase();
+   if(ipa&&!IPA_RE.test(ipa)){bad('Write the sound for '+letter+' between slashes, for example /æ/');continue;}
+   if(status&&!Object.hasOwn(STATUSES,status)){bad('Status for '+letter+' must be draft, review or approved');continue;}
+   if(ipa)L.ipa=ipa;if(status)L.status=status;
    const err=addBlocks(L,r,blocks,letter);if(err){bad(err);continue;}
   }else{
    L.activity=text(r.activity);L.check=text(r.check);L.videos={big:url(r.big_video),small:url(r.small_video)};
@@ -149,6 +160,7 @@ export function applyLibraryChange(prev,input,{actor,now,draft,previous,previous
   const rows=carryPictures(Array.isArray(input.rows)?input.rows:[],lettersToRows(previous||[],book.kind,readLayout(previousLayout,book.kind)),book.kind,layout);
   const {letters,problems}=checkBookRows(rows,book.kind,layout);
   if(problems.length)throw Error((problems[0].line?'Row '+problems[0].line+': ':'')+problems[0].note);
+  const locked=lockedChange(previous,letters);if(locked)throw Error(locked);
   if(!letters.length)throw Error(book.kind==='chapter'?'Add at least one '+layout.item.toLowerCase():'Add at least one letter');
   book.draft={at:now,by:actor.email||'',letters:letters.length,...(layout?{item:layout.item}:{})};
   return {index:{books},write:{key:draftKey(book.id),value:{id:book.id,title:book.title,grade:book.grade,kind:book.kind,letters,...(layout?{layout}:{}),savedAt:now}},audit:'library-draft-saved',book};
@@ -184,12 +196,13 @@ export const lettersToRows=(letters,kind,layout)=>(letters||[]).map((L,i)=>({...
 export const blankRow=(kind,group=1,layout)=>({...Object.fromEntries(columnsFor(kind,layout).map(k=>[k,''])),group:String(group)});
 // Rows → spreadsheet text in the template's columns. Starts with a byte-order mark so Excel opens Hindi correctly.
 export function rowsToCsv(rows,kind,layout){
- const cols=columnsFor(kind,layout),lineCols=new Set([...LINE_COLS,...customBlocks(hasLayout(kind)?layout:null).filter(b=>b.kind==='lines').map(blockCol)]);
+ const added=customBlocks(hasLayout(kind)?layout:null),lineCols=new Set([...LINE_COLS,...added.filter(b=>b.kind==='lines').map(blockCol)]),scriptCols=new Set(added.filter(b=>b.kind==='script').map(blockCol)),cols=columnsFor(kind,layout);
  const cell=v=>{const s=String(v??'');return /[",\n\t]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
- const out=rows.map(r=>cols.map(k=>cell(lineCols.has(k)?lines(r[k]).join(' // '):r[k])).join(','));
+ const scriptLines=v=>String(v||'').split(/\s*(?:\n|\/\/)\s*/).map(text).filter(Boolean);
+ const out=rows.map(r=>cols.map(k=>cell(lineCols.has(k)?lines(r[k]).join(' // '):scriptCols.has(k)?scriptLines(r[k]).join(' // '):r[k])).join(','));
  return '\ufeff'+[cols.join(','),...out].join('\n')+'\n';
 }
-export const FIELD_LABELS={group:'Group',letter:'Letter',action:'Action',words:'Picture words',blends:'Blends',story:'Story',rhyme:'Rhyme',activity:'Activity',game:'Game',checkLearn:'Learn check',checkFind:'Find and Read check',puppet:'Puppet',check:'Check',objective:'Objective',videos:'Videos',pictures:'Pictures',title:'Title',extra:'Your own blocks'};
+export const FIELD_LABELS={ipa:'Sound (IPA)',status:'Review status',group:'Group',letter:'Letter',action:'Action',words:'Picture words',blends:'Blends',story:'Story',rhyme:'Rhyme',activity:'Activity',game:'Game',checkLearn:'Learn check',checkFind:'Find and Read check',puppet:'Puppet',check:'Check',objective:'Objective',videos:'Videos',pictures:'Pictures',title:'Title',extra:'Your own blocks'};
 // What changed between two versions of a book's letters: [{letter, lo, kind:'added'|'removed'|'changed', fields}].
 export function diffLetters(before,after){
  const prev=new Map((before||[]).map(l=>[l.lo,l])),next=new Set((after||[]).map(l=>l.lo)),out=[];
@@ -207,7 +220,7 @@ export function missingParts(letters,kind){
 // Rows from a sheet without the picture columns or a block's column keep those cells from oldRows (matched by letter,
 // or a Chapter book's title).
 export function carryPictures(rows,oldRows,kind,layout){
- const cols=[...(kind==='reading'?PIC_COLS:[]),...(hasLayout(kind)?layoutColumns(layout):[])];if(!cols.length)return rows;
+ const cols=[...(kind==='reading'?[...PIC_COLS,...MASTER_COLS]:[]),...(hasLayout(kind)?layoutColumns(layout):[])];if(!cols.length)return rows;
  const id=r=>kind==='chapter'?slug(r.title):text(r.letter).toLowerCase(),old=new Map((oldRows||[]).map(r=>[id(r),r]));
  return rows.map(r=>cols.every(k=>k in r)?r:{...Object.fromEntries(cols.map(k=>[k,old.get(id(r))?.[k]||''])),...r});
 }
@@ -223,3 +236,17 @@ export function nameTarget(name){
 }
 export const wordPics=r=>Object.fromEntries(String(r?.word_pictures||'').split(/\s*[|;]\s*/).map(e=>e.match(/^(.+?)\s*=\s*(\S+)$/)).filter(Boolean).map(m=>[m[1].toLowerCase(),m[2]]));
 export const wordPicsText=m=>Object.entries(m).filter(([,k])=>k).map(([w,k])=>w+'='+k).join('|');
+
+// An approved letter is locked (phoneme master, 4 December 2026). Returns why a draft save is refused, or ''.
+// before: the letters of the draft (or else the published version) before this save. A locked letter may only have
+// its status changed (to draft or review, which unlocks it); it cannot be edited or deleted while approved.
+const stable=v=>Array.isArray(v)?'['+v.map(stable).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}':JSON.stringify(v??null);
+export function lockedChange(before,after){
+ const next=new Map((after||[]).map(l=>[l.lo,l]));
+ for(const p of before||[]){if(p.status!=='approved')continue;const n=next.get(p.lo),name=p.letter+' '+p.lo;
+  if(!n)return 'Letter '+name+' is approved and locked. Set its status back to Draft before deleting it.';
+  if(n.status!=='approved')continue;
+  const {status:_a,...x}=p,{status:_b,...y}=n;
+  if(stable(x)!==stable(y))return 'Letter '+name+' is approved and locked. Set its status back to Draft to change it.';}
+ return '';
+}

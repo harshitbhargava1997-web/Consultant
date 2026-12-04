@@ -3,6 +3,7 @@ import {service} from '@/lib/school-success/database';
 import {configStore} from '@/lib/school-success/teacher-pin';
 import {PILOT_KEY,readPilot,pilotOpen} from '@/lib/school-success/library-pilot';
 import {INDEX_KEY,draftKey,versionKey,readIndex,applyLibraryChange,publishedBooks,bookPictures} from '@/lib/school-success/library';
+import {stripAdmin} from '@/lib/school-success/library-layout';
 import {env} from '@/lib/school-success/environment';
 import {loadR2Config} from '@/lib/school-success/r2-evidence';
 import {presignDownload} from '@/lib/school-success/r2-upload';
@@ -14,7 +15,8 @@ const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 //   GET ?book=id      → {book}          the current published version (Super Admin: &draft=1 for the draft, &v=n for
 //                                       an older version to restore into the editor)
 //   POST {action:'create'|'draft'|'publish', …} → Super Admin only (the editor sends draft with base and layout: see library.js)
-// School leaders do not use the Library.
+// School leaders do not use the Library. Super Admin only blocks (phoneme master, 4 December 2026) are taken out of
+// the published book for everyone else, before pictures are signed, so their text and pictures never leave the server.
 // The book's pictures as short-lived signed links (12 hours), only for a reader who was allowed the book. Without media
 // storage the book still opens, without pictures.
 async function withPictures(book){
@@ -52,7 +54,7 @@ export async function GET(req){return withRequest(req,async()=>{try{
  }
  if(!book.current)throw Error('This book is not published yet');
  const saved=(await store.get(versionKey(id,book.current)))?.value;if(!saved)throw Error('503:This book could not be loaded. Try again.');
- return Response.json({book:await withPictures(saved)},{headers});
+ return Response.json({book:await withPictures(a.isSuperAdmin?saved:stripAdmin(saved))},{headers});
 }catch(e){return failure(e);}});}
 export async function POST(req){return withRequest(req,async()=>{try{
  checkOrigin(req);

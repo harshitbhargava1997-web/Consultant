@@ -38,7 +38,9 @@ const sounds=w=>'/'+String(w||'').split('').join('/-/')+'/';
 const dot=s=>{s=String(s||'').trim();return !s||/[.!?…]["”]?$/.test(s)?s:s+'.';};
 
 // A Chapter book item: its pages that have something in them, each with only its filled blocks.
-function chapterPages(book,l){const lay=readLayout(book.layout,'chapter');return {lay,pages:pagesFor(lay,l).map(p=>({...p,blocks:p.blocks.filter(b=>filled(l.extra?.[b.id]))}))};}
+// Super Admin only blocks (phoneme master, 4 December 2026) and pages made only of them are never part of a lesson.
+const adminPage=p=>p.blocks.length>0&&p.blocks.every(b=>b.admin);
+function chapterPages(book,l){const lay=readLayout(book.layout,'chapter');return {lay,pages:pagesFor(lay,l).filter(p=>!adminPage(p)).map(p=>({...p,blocks:p.blocks.filter(b=>!b.admin&&filled(l.extra?.[b.id]))}))};}
 const short=(s,n=70)=>{s=String(s||'');return s.length>n?s.slice(0,n-1).trimEnd()+'…':s;};
 function blockLine(b,v){
  const name=b.label.toLowerCase();
@@ -46,6 +48,7 @@ function blockLine(b,v){
  if(b.kind==='lines')return `read the ${name} together ("${short(v[0],50)}"${v.length>1?' …':''})`;
  if(b.kind==='picture')return `talk about the ${name}`;
  if(b.kind==='video')return `watch the ${name}`;
+ if(b.kind==='script')return `follow the ${name} (${v.length} lines)`;
  if(b.kind==='note')return `${b.label}: ${short(v,160).replace(/[.!?]+$/,'')}`;
  return `${b.label}: "${short(v)}"`;
 }

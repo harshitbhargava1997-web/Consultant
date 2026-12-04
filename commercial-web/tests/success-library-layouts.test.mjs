@@ -15,7 +15,7 @@ const ROW={group:'1',letter:'a',action:'Cry like a baby',words:'ant|apple',blend
 test('readLayout: Reading Books keep their built-in pages and blocks; unknown parts are dropped', () => {
  assert.deepEqual(readLayout(null,'reading'),DEFAULT_LAYOUTS.reading);
  assert.equal(readLayout(null,'writing'),null,'Writing Books have no layout');
- const L=readLayout({unit:'Theme',item:'Topic',pages:[{id:'p_read_it',title:'Read it',blocks:[{id:'sight_words',kind:'words',label:'Sight words'},{id:'action',kind:'text'},{id:'Bad id',kind:'text'},{id:'x',kind:'script'},{id:'sight_words',kind:'text'}]},{id:'evil',title:'x',blocks:[]},{id:'learn',title:'Learn it',blocks:[{id:'blends',kind:'builtin'}]}]},'reading');
+ const L=readLayout({unit:'Theme',item:'Topic',pages:[{id:'p_read_it',title:'Read it',blocks:[{id:'sight_words',kind:'words',label:'Sight words'},{id:'action',kind:'text'},{id:'Bad id',kind:'text'},{id:'x',kind:'gallery'},{id:'sight_words',kind:'text'}]},{id:'evil',title:'x',blocks:[]},{id:'learn',title:'Learn it',blocks:[{id:'blends',kind:'builtin'}]}]},'reading');
  assert.equal(L.unit,'Group');assert.equal(L.item,'Letter','a Reading Book is always Group / Letter');
  assert.ok(L.pages.some(p=>p.id==='learn')&&L.pages.some(p=>p.id==='find'),'Learn and Find always there');
  const learn=L.pages.find(p=>p.id==='learn');assert.equal(learn.title,'Learn it');

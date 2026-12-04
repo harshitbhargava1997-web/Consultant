@@ -49,5 +49,8 @@ Helpers every route uses: `assertSchool(a, school)` (school in the actor's scope
 - Tests: `node --test tests/*.test.mjs tests/*.cjs`.
 - Release only on the owner's "release PR N": merge the PR into `commercial-staging`, then a Vercel production deployment of that commit; check it is READY on schoolsuccess.in.
 
+## 7b. Library phoneme master (built, 4 December 2026)
+Each Reading Book letter is its phoneme's master record, in the same settings rows (`libraryBook:*`): `ipa` and `status` on the letter, teacher scripts and Super Admin only blocks in the book's layout. Super Admin only blocks are removed on the server (`stripAdmin`) before a published book reaches teachers or consultants. Approved letters are locked by the draft step (`lockedChange`). No new tables. See `school-success-library-phonics.md`.
+
 ## 8. Library: planned architecture (not built yet)
 Pre-primary first. Book → Chapter (named per book) → optional Topic → Sections → ordered content blocks, each with on/off, who sees it, and curriculum tags; chapter tabs (Videos, Activities, Quiz) built from the blocks; Excel bulk upload and a Super Admin editor both write to a draft; published versions never change. Today's pilot stores books in settings rows; growing it needs new tables (`library_books`, `library_nodes`, `library_blocks`, `library_questions`, `library_tags`, `library_versions`, `library_media`): a **migration that needs the owner's approval first**. Prototype: `prototypes/library-v2.html`.

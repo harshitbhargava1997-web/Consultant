@@ -30,6 +30,7 @@ Short paths: `ui/…` = `app/school-success/ui/…`, `api/…` = `app/api/school
 | Lesson PDFs | Lesson documentation PDF by planned day with index; written reflections as text | `lib/lesson-report-pdf.js`, `ui/leader-lesson-pdf.jsx` | `school-success-direct-lesson-pdfs.md` |
 | Student 360° (pilot) | Library pilot overview, class view, child panel; opens on This month | `ui/student360-admin.jsx`, `lib/student360.js`, `api/student360` | `school-success-library-pilot.md` |
 | Library admin (pilot) | New book, spreadsheet upload (checked before saving), preview draft, publish versions | `ui/library-admin.jsx`, `lib/library.js` | `school-success-library-pilot.md` |
+| Library phoneme master | Each Reading Book letter is its phoneme's master record: sound (IPA), review status, lock on approved letters, teacher scripts, Super Admin only blocks, Experiential phonics pages, quality checks while editing | `ui/library-editor.jsx`, `lib/library.js`, `lib/library-layout.js`, `lib/library-phonics.js` | `school-success-library-phonics.md` |
 | Data & imports | Usage import (app time) in batches | `ui/usage-import.jsx`, `lib/usage-import.js`, `lib/usage-import-batches.js` | `school-success-import-batches.md` |
 | Media settings | Media domain and upload settings | `ui/media-settings.jsx`, `api/media-settings` | `school-success-media-domain.md` |
 

@@ -51,13 +51,20 @@ function Resources({book,l,wp,onPage,onPop,onCards}){
 // A block Super Admin added: drawn only when it holds something. Teacher-only blocks are hidden on the projector.
 function Added({b,v,book}){
  if(!filled(v))return null;const t=b.teacher?' lib-tonly':'';
+ if(b.admin&&b.kind!=='script')return <div className="lib-xnote lib-tonly"><b>Super Admin only · {b.label}</b>{b.kind==='picture'?(picOf(book,v)?<img className="lib-xpic" src={picOf(book,v)} alt={b.label}/>:null):<div>{Array.isArray(v)?v.map((x,i)=><div key={i}>{x}</div>):b.kind==='video'?video(v,b.label):v}</div>}</div>;
  if(b.kind==='text')return <div className={'lib-xtext'+t}>{v}</div>;
  if(b.kind==='lines')return <div className={'lib-xblock'+t}><div className="lib-sh">{b.label}</div><div className="lib-xlines">{v.map((x,i)=><div key={i}><Icon small icon={Volume2} label={'Say: '+x} onClick={()=>say(x)}/><span>{x}</span></div>)}</div></div>;
  if(b.kind==='words')return <div className={'lib-xblock'+t}><div className="lib-sh">{b.label}</div><div className="lib-blends">{v.map(w=><span key={w} className="lib-blend">{w}<Icon small icon={Volume2} label={'Say '+w} onClick={()=>say(w)}/></span>)}</div></div>;
  if(b.kind==='picture'){const src=picOf(book,v);return src?<img className={'lib-xpic'+t} src={src} alt={b.label}/>:null;}
  if(b.kind==='video')return <div className={'lib-xblock'+t}>{video(v,b.label)}</div>;
- return <div className="lib-xnote lib-tonly"><b>For the teacher · {b.label}</b><div>{v}</div></div>;
+ // A teacher script (phoneme master, 4 December 2026): T:, C:, P: lines with the speaker in bold, actions in italics.
+ // Super Admin only blocks reach the browser only for Super Admin (the Library route strips them for everyone else).
+ const who=b.admin?'Super Admin only':'For the teacher';
+ if(b.kind==='script')return <div className="lib-xnote lib-script lib-tonly"><b>{who} · {b.label}</b>{v.map((x,i)=>{const m=x.match(/^([A-Za-z][A-Za-z .'-]{0,24}):\s*(.*)$/),sp=m&&(SPEAKER[m[1].toUpperCase()]||m[1]);
+  return /^\(/.test(x)?<div key={i} className="lib-sa">{x}</div>:<div key={i}>{sp?<><b>{sp}:</b> {m[2]}</>:x}</div>;})}</div>;
+ return <div className="lib-xnote lib-tonly"><b>{who} · {b.label}</b><div>{Array.isArray(v)?v.map((x,i)=><div key={i}>{x}</div>):v}</div></div>;
 }
+const SPEAKER={T:'Teacher',C:'Children',P:'Puppet'};
 // One page, drawn from the book's layout: its blocks in order. Shared by the teacher view and the projector.
 export function PageBody({book,l,section}){
  const [hit,setHit]=useState({});
