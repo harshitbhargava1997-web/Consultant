@@ -16,7 +16,7 @@ test('print sound: plain letters from the IPA, else the letter (for parents)', (
 
 test('the print book: a cover, then Learn and Find and Read for each letter, only the print parts', () => {
  const h=printBookHtml(book);
- assert.equal((h.match(/<section class="pg/g)||[]).length,9,'cover + A: 2 pages, B and C: 3 pages');assert.match(h,/Mix and Read B b/);
+ assert.equal((h.match(/<section class="pg/g)||[]).length,9,'cover + A: 2 pages, B and C: 3 pages');assert.match(h,/Mix and Read · B b/);
  assert.match(h,/Group 1: a b c/);assert.match(h,/says \/a\//);assert.match(h,/says \/k\//);assert.doesNotMatch(h,/æ/,'parents see /a/, not the IPA');
  assert.match(h,/Page 2[\s\S]*Page 3[\s\S]*Page 4/);
  assert.doesNotMatch(h,/secret script|Chiti story|Little ant|Sleepy after lunch/,'story, rhyme and experience stay in the app');
