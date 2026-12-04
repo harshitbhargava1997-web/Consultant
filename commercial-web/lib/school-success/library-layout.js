@@ -97,9 +97,6 @@ export const PHONICS_PAGES=[
   block('experience_picture','picture','Experience picture',{help:'The everyday experience the story starts from'}),
   block('say_it_right','note','Say it right',{teacher:true,help:'How to say the sound, and what to avoid'}),
   block('story_script','script','Story · teacher script',{teacher:true,help:'One line each: T: teacher, C: children, P: puppet, (action)'})]},
- {id:'p_words',title:'Try it and word page',before:'p_master',blocks:[
-  block('try_it','words','Try it! words',{help:'From group 2: 1 to 3 CVC words using only letters taught so far, read together with pictures'}),
-  block('word_page','words','Word page (last letter of a group)',{help:'5 or 6 CVC words for the whole group, printed after this letter'})]},
  {id:'learn',blocks:[block('rhyme_moves','note','Rhyme movements',{teacher:true,help:'What the teacher and children do on each line'})]},
  {id:'p_master',title:'Phoneme master',blocks:[
   block('picture_briefs','lines','Picture briefs',{admin:true,teacher:true,help:'One picture each: what it shows and why'}),
