@@ -6,6 +6,8 @@ import {isSnapshotId} from '@/lib/school-success/report-snapshots';
 import {isShareId,ACCESS_MODES,MAX_EVIDENCE_PER_REPORT,isEvidenceKey,evidenceKeyInScope,evidenceKeyFromUrl,sharePagePath,securePagePath} from '@/lib/school-success/report-shares';
 import {publicBase,reportLessonRows} from '@/lib/school-success/live';
 import {mapLive} from '@/lib/school-success/live-mapping';
+// Teachers' plan edits are shown, cancelled plans leave the lists (plan-changes.js, 4 December 2026).
+import {loadPlanChanges} from '@/lib/school-success/plan-change-store';
 import {buildLessonRecords,lessonEvidenceFiles,MAX_LESSONS_PER_PDF} from '@/lib/school-success/lesson-records';
 import {loadSnapshotObject,createAccessRecord} from '@/lib/school-success/snapshot-storage';
 export const runtime='nodejs';
@@ -37,7 +39,7 @@ async function handlePOST(req){
   if (input.evidence.length) {
    const records = await reportLessonRows(meta, input.recordIds);
    const base = publicBase();
-   const {entries} = await mapLive({records}, base);
+   const {entries} = await mapLive({records: (await loadPlanChanges(records)).records}, base);
    const selected = entries.filter(row => row.kind === 'submission' && row.school === meta.school &&
     row.teacher === meta.teacher && row.grade === meta.grade && row.section === meta.section && row.subject === meta.subject);
    // Reports list lessons planned for these dates (whole record); reports exported before 28 November 2026 used

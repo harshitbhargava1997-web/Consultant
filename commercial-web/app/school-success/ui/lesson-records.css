@@ -191,3 +191,10 @@
 .review-screens .wo-pdf-reviews{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
 .review-screens .wo-pdf-reviews{flex-direction:row;font-weight:500;color:var(--ink,#16323c);margin:0}
 .review-screens .wo-pdf-reviews input[type=checkbox]{width:16px;height:16px;min-height:0;padding:0;margin:0;flex:none;box-shadow:none}
+/* Teacher plan changes seen by reviewers (4 December 2026) */
+.success-app .wr-plan-change{margin:8px 0}.success-app .wr-plan-change .hint{margin:0 0 8px}
+.success-app .wr-plan-change details summary{cursor:pointer;color:var(--green);font-size:12px;font-weight:600}
+.success-app .wr-orig{white-space:pre-wrap;font:inherit;font-size:12px;background:#f6f8f4;border-radius:7px;padding:10px;margin:6px 0 0;max-height:320px;overflow:auto}
+.success-app .wo-ed{font-style:normal;margin-left:3px;color:#7087a1}
+.success-app .wo-cancelled{margin:14px 0}.success-app .wo-cancelled summary{cursor:pointer;font-weight:600;font-size:12px}
+.success-app .wo-cancelled ul{margin:6px 0 0;padding-left:18px}.success-app .wo-cancelled li{margin:6px 0;font-size:12px}
