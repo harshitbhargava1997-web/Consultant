@@ -81,12 +81,42 @@ h4{margin:1mm 0 0;font-size:14pt;display:flex;gap:3mm;align-items:center}.nb{bac
 .cg{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.cg div{background:#fff;border-radius:6mm;height:52mm;display:flex;flex-direction:column;align-items:center;justify-content:center}.cg .big{font-size:58pt}.cg b{font-size:14pt}
 .tags{display:flex;gap:3mm}.tags span{background:${C.ink};color:#fff;border-radius:99px;padding:2.5mm 5mm;font-weight:700}
 .own{font-weight:700;font-size:14pt;display:flex;gap:3mm;margin-top:auto}.own i{flex:1;border-bottom:1.5px solid ${C.ink}}.key{font-size:10pt;display:flex;gap:2mm;align-items:center}.key span{width:4mm;height:4mm;border-radius:1mm;display:inline-block;margin-left:3mm}
-@media screen{body{background:#e9e6de}.pg{margin:8mm auto;box-shadow:0 2px 10px #0002}}`;
+@media screen{body{background:#e9e6de}.pg{margin:8mm auto;box-shadow:0 2px 10px #0002}}
+.mix .sky{position:relative;border-radius:6mm;background:linear-gradient(#cfeaff,#eef8ff);padding:6mm 7mm 6mm 34mm;min-height:30mm;overflow:hidden}.mix .sky h2{margin:0;font-size:26pt}.mix .sky small{font-size:12pt;color:#41536b}
+.sun{position:absolute;left:7mm;top:5mm;width:20mm;height:20mm;border-radius:50%;background:#ffd23f;box-shadow:0 0 0 3mm #ffe98a}
+.cloud{position:absolute;background:#fff;border-radius:99px;height:7mm}.cloud:before{content:"";position:absolute;background:#fff;border-radius:50%;width:9mm;height:9mm;left:4mm;top:-4mm}.c1{width:24mm;right:10mm;top:6mm}.c2{width:16mm;right:4mm;bottom:5mm}
+.mcs{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.mc{border:2.5px solid;border-radius:6mm;padding:5mm 4mm 7mm;display:flex;flex-direction:column;align-items:center;gap:2mm}.mc small{font-size:11pt;color:#555}
+.mt{color:#fff;font-weight:800;border-radius:99px;padding:1mm 5mm;font-size:13pt}
+.sl{display:flex;flex-direction:column;align-items:center;width:100%;margin-top:2mm}.balls{display:flex;align-items:center;gap:3mm}.plus{font-size:20pt;font-weight:800;color:#f5a623}
+.ball{width:17mm;height:17mm;border-radius:50%;color:#fff;font-size:28pt;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -2mm 0 rgba(0,0,0,.18)}
+.arw{width:60%;height:7mm}.mw .w{font-size:38pt}
+.train{display:flex;align-items:flex-end;gap:2mm;justify-content:center;flex-wrap:wrap;margin-top:2mm}.eng,.wag{position:relative;border-radius:4mm;padding:3mm 4mm 6mm;display:flex;align-items:center;justify-content:center;min-width:32mm;height:32mm}
+.eng{background:#f5c542;min-width:36mm;height:36mm;border-radius:4mm 10mm 4mm 4mm}.eng b{font-size:20pt}.chim{position:absolute;top:-7mm;left:5mm;width:6mm;height:8mm;background:#444;border-radius:1mm}
+.wag{background:#fff;border:2.5px solid #7bc67e}.wag:nth-child(odd){border-color:#f39c6b}.wag .w{font-size:34pt}
+.wh{position:absolute;bottom:-4mm;width:7mm;height:7mm;border-radius:50%;background:#444;border:1.5mm solid #999}.wh:nth-last-of-type(2){left:3mm}.wh:last-of-type{right:3mm}
+.track{height:2mm;background:repeating-linear-gradient(90deg,#8b5e3c 0 6mm,transparent 6mm 9mm);border-top:1mm solid #666;margin:2mm 6mm 0}`;
 // book: {title, grade, kind:'reading', letters, pics}. only: a letter's lo to print just that letter (no cover).
 // Blends (two or more letters) go on a third page, Mix and Read (owner, 4 December 2026).
 const mixBlends=l=>(l.blends||[]).filter(b=>b.length>1);
+// The Mix and Read page: VC blends (vowel first, "at") and CV blends (consonant first, "ta"), shown as letter balls
+// that slide together along an arrow, then all the blends as a train to read. Bright and simple for 3-4 year olds.
 function mixPage(book,l,n,i,taught,prev){
- return findPage(book,l,n,i,taught,prev,true).replace(/Find and Read/g,'Mix and Read').replace(/<h4><span class="nb">1<\/span>[\s\S]*?<h4><span class="nb">2<\/span>/,'<h4><span class="nb">1</span>').replace(/-F<\/div><\/section>$/,'-M</div></section>').replace(/Find [^<]* then read with the actions\./,'Do the actions, mix them, and read.').replace(/Answers: \d+ letters to circle\. /,'');
+ const v=isVowel(l.lo),p={bg:v?C.vBg:C.cBg,fg:v?C.v:C.c};
+ const all=mixBlends(l).slice(0,8),vc=all.filter(b=>isVowel(b[0].toLowerCase())),cv=all.filter(b=>!isVowel(b[0].toLowerCase()));
+ const ball=c=>`<span class="ball" style="background:${isVowel(c.toLowerCase())?C.v:C.c}">${esc(c)}</span>`;
+ const slide=b=>`<div class="sl"><div class="balls">${[...b].map(ball).join('<span class="plus">+</span>')}</div>
+  <svg class="arw" viewBox="0 0 200 26" preserveAspectRatio="none"><path d="M8 6 Q100 30 186 8" fill="none" stroke="#f5a623" stroke-width="3" stroke-dasharray="6 5"/><path d="M178 2 L192 8 L180 16" fill="none" stroke="#f5a623" stroke-width="3" stroke-linecap="round"/></svg>
+  <div class="mw">${word(b,taught,false)}</div></div>`;
+ const card=(list,title,sub,col,bg)=>list.length?`<div class="mc" style="border-color:${col};background:${bg}"><div class="mt" style="background:${col}">${title}</div><small>${sub}</small>${list.slice(0,3).map(slide).join('')}</div>`:'';
+ const train=`<div class="train"><span class="eng"><i class="chim"></i><b>${esc(l.letter)}${esc(l.lo)}</b><i class="wh"></i><i class="wh"></i></span>${all.map(b=>`<span class="wag">${word(b,taught,false)}<i class="wh"></i><i class="wh"></i></span>`).join('')}</div><div class="track"></div>`;
+ return `<section class="pg mix">${head(l,'Mix and Read',n,l.group,p)}
+ <div class="sky"><i class="sun"></i><i class="cloud c1"></i><i class="cloud c2"></i><div><h2>Mix and Read <span style="color:${p.fg}">${esc(l.letter)} ${esc(l.lo)}</span></h2><small>Do the actions, slide the sounds together, and read!</small></div></div>
+ <h4><span class="nb">1</span>Slide the sounds together.</h4>
+ <div class="mcs">${card(vc,'Vowel first','a vowel, then a consonant',C.v,'#fff4f5')}${card(cv,'Consonant first','a consonant, then a vowel',C.c,'#f2f7fd')}</div>
+ <h4><span class="nb">2</span>All aboard! Touch each dot and read the train.</h4>
+ ${train}
+ <div class="two"><div class="ca"><b>Class activity:</b> two children hold letter cards, walk towards each other doing the actions, and read the blend when they meet.</div><div class="gm"><b>Game:</b> Train reading. Read the wagons slowly, then fast like a train: choo-choo!</div></div>
+ <div class="tl"><b>Teacher:</b> VC (vowel first) and CV (consonant first) blends use only letters taught so far. Say each sound with its action, slide, then say the blend. Portal code G${l.group}-${esc(l.letter)}-M</div></section>`;
 }
 export function printBookHtml(book,{only=null,auto=false}={}){
  const letters=book?.letters||[],out=[];let n=2;
