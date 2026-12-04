@@ -21,6 +21,7 @@ import { ensureShortLink, shortUrl } from '@/lib/school-success/short-link';
 import {loadPlanChanges} from '@/lib/school-success/plan-change-store';
 // Saved lesson plans are kept for the period they are planned for, even when saved earlier (1 December 2026).
 import { inReportPeriod } from '@/lib/school-success/lesson-plan-items';
+import { assertMemberEmailFree } from '@/lib/school-success/module-access';
 async function hash(s) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(x => x.toString(16).padStart(2, '0')).join(''); }
 async function handlerGET(req) {
     try {
@@ -121,6 +122,10 @@ async function handlerPOST(req) {
             const { email, name, school } = b.data;
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !name?.trim() || !school?.trim())
                 throw Error('Valid email, name and school are required');
+            // Teachers are stored by email: a new teacher must not silently replace another teacher who has the same email
+            // (that teacher would vanish from the school link). Only Super Admin editing this teacher may change them.
+            const existing = await db.prepare('SELECT * FROM portal_members WHERE email=?').bind(email.toLowerCase().trim()).first();
+            assertMemberEmailFree(existing, { name, school, originalEmail: b.data.originalEmail }, a);
             await db.prepare("INSERT INTO portal_members(email,role,school,name) VALUES(?,'teacher',?,?) ON CONFLICT(email) DO UPDATE SET school=excluded.school,name=excluded.name").bind(email.toLowerCase().trim(), school.trim(), name.trim()).run();
             return Response.json({ ok: true });
         }

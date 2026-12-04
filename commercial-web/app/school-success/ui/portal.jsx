@@ -1,7 +1,7 @@
 'use client';
 import {requestJson} from '@/lib/school-success/request-json';
 import {successFetch} from '@/lib/school-success/client';
-import {teacherSession,clearTeacherSession} from '@/lib/school-success/teacher-session';
+import {teacherSession,clearTeacherSession,staleTeacher} from '@/lib/school-success/teacher-session';
 import {linkParams,setShortLink} from '@/lib/school-success/link-params';
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -69,7 +69,9 @@ export default function Portal({ shortLink = null } = {}) {
         if (params.has('access')) query.set('view', 'teacher');
         let d;
         try { d = await requestJson(() => successFetch('/api/school-success/portal?' + query)); }
-        catch (e) { if (!(params.has('access') && e.status === 401 && teacherSession())) throw e; clearTeacherSession(); d = await requestJson(() => successFetch('/api/school-success/portal?' + query)); }
+        // The saved teacher is forgotten (back to choosing a name) when the PIN session ended, or when that name is no
+        // longer on the school's teacher list (renamed, archived or replaced); otherwise the phone would be stuck.
+        catch (e) { if (!(params.has('access') && teacherSession() && (e.status === 401 || staleTeacher(e)))) throw e; clearTeacherSession(); d = await requestJson(() => successFetch('/api/school-success/portal?' + query)); }
         setData(d);
         if (d.actor.role !== 'admin' || (params.get('view') === 'teacher' && !d.actor.leader)) {setPage('Teacher portal');setSchool(d.actor.school);}
         else if (d.actor.leader) setPage(p => LEADER_PAGES.includes(p) ? p : 'School 360°');
@@ -133,7 +135,7 @@ export default function Portal({ shortLink = null } = {}) {
     } }
     async function api(body) { const r = await successFetch('/api/school-success/portal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const d = await r.json(); if (!r.ok)
         throw Error(d.error); return d; }
-    function open(kind, r) { setError(''); setModal(kind); setFiles([]); setForm(r ? { ...r } : { school: selected, recordType: 'Connect call', date: today(), followup: today(), entity, name: contact?.name || '', status: statuses[0], rubrics: Object.fromEntries(rubricNames.map(n => [n, 'B'])), teacher: data?.actor.role === 'teacher' ? data.actor.name : '', module: modules[0], minutes: 0 }); }
+    function open(kind, r) { setError(''); setModal(kind); setFiles([]); setForm(r ? { ...r, ...(kind === 'member' ? { originalEmail: r.email } : {}) } : { school: selected, recordType: 'Connect call', date: today(), followup: today(), entity, name: contact?.name || '', status: statuses[0], rubrics: Object.fromEntries(rubricNames.map(n => [n, 'B'])), teacher: data?.actor.role === 'teacher' ? data.actor.name : '', module: modules[0], minutes: 0 }); }
     function update(k, v) { setForm(p => ({ ...p, [k]: v })); }
     async function save(e) { e.preventDefault(); await run(async () => { if (modal === 'submission') {
         const fd = new FormData();

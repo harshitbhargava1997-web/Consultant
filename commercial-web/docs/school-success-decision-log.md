@@ -115,3 +115,8 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - The saved lesson record is never changed. Each change is its own School Success setting (`planChange:<record id>`) with an audit row, applied when plans are read. No database migration.
 - Released as PR 92 (merged and deployed to schoolsuccess.in on 4 December).
 - **ChatGPT Codex is no longer used** (owner, 3 December): it could confuse the system and the portal. PR 75 (Codex Library proposal) was closed unmerged. Work continues in Claude only (either account).
+
+## 4 December: teacher stuck on "Choose a teacher from this school"
+- Owner report: a manually added teacher opening the school link saw "Choose a teacher from this school" with only "Try again". Cause: the teacher name saved on the phone was no longer on the school's teacher list (imported and manual teachers are both on it), and the app only forgot the saved name when the PIN session ended, so "Try again" repeated the error.
+- Fix 1: when the saved name is not on the school's list, the phone forgets it and shows "Choose your name" again.
+- Fix 2: manual teachers are stored by email, and adding a teacher with an email that already belonged to another teacher silently replaced that teacher. Now this is refused with a message naming the teacher who has the email. Super Admin editing that same teacher can still rename them.
