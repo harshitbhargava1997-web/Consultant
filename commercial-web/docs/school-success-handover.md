@@ -30,5 +30,8 @@ Recorded sentence by sentence so voice and screen stay in sync: one Sarvam TTS c
 - Prototypes: `docs/prototypes/library-lessons.html` (current teacher direction: first prototype's flow + Activities as ready lesson plans with Teach this lesson / Use in my plan), `docs/prototypes/library-v2.html` (admin and data model), `docs/prototypes/library-v1-switches.html` (on/off switches). Owner's earlier teacher prototype: https://claude.ai/artifact/RGDBXA3LsyRhcdbHkd6bFk. Use other publishers' books only as UX reference, never their content.
 - Open questions to confirm with the owner: optional Topic level enough?; first activity types; quizzes teacher-led only?; load NCF/NCERT code list?; approve migration proposal; Hindi versions of text; "Continue" follows today's lesson plan, then where the class stopped.
 
+## In review (not merged)
+- Teacher edit / cancel / note on a saved lesson plan (decision log, 4 December), branch `feature/plan-edit-cancel`. Merge and deploy only on "release PR N".
+
 ## Suggested next step
 Architecture note + migration proposal for the pre-primary Library (structure, blocks, on/off, teacher strip, Excel upload, editor), for owner approval. No code until approved.

@@ -106,3 +106,10 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - **Plan whole group**: one class per school day, skipping holidays and exams from day status.
 - Prototype saved: `docs/prototypes/library-lessons.html` (sample content; Contents and Videos tabs are simplified there, the real ones are in the first prototype).
 - Open: whether an edited Library plan keeps its "From Library" tag (suggested: yes, marked "edited").
+
+## 4 December: teachers edit, cancel or add a note to a saved plan
+- Owner question: should a teacher be able to edit or delete a lesson plan she has submitted? Decision: **edit until the lesson day, cancel instead of delete, notes always**. Mock-up first, then built (branch `feature/plan-edit-cancel`).
+- **Edit**: allowed up to and including the planned day, while the plan has no review and no evidence. **After the lesson day but before review: blocked** (owner's answer). The first submission time is kept, so "ahead / same day / late" stays true; reviewers see "Edited", the teacher's notes and "View changes" (the first submitted plan).
+- **Cancel, never delete**: one tap on a required reason (wrong day or period, wrong class or subject, made twice, class not held, other). Allowed until the plan is reviewed or has evidence. A cancelled plan leaves the teacher's Home and every count; reviewers see it in "Plans cancelled by teachers this week". Real deletion stays a Super Admin matter (not built).
+- **Note**: always allowed (also after review), for example "Used the fruit chart instead".
+- The saved lesson record is never changed. Each change is its own School Success setting (`planChange:<record id>`) with an audit row, applied when plans are read. No database migration.

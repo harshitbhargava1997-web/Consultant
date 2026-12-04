@@ -916,3 +916,21 @@
 .success-app .my-day .md-tag.tried{background:#eceff0;color:#4f5b60}
 .success-app .my-day .md-tag.escalate{background:#fbe6e2;color:#a33a2b}
 .success-app .my-day .md-group h3.md-sub{margin-top:18px}
+/* Teacher plan changes: edit, cancel, note (4 December 2026) */
+.success-app .pc-bar{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.success-app .pc-bar .button{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:13px}
+.success-app .pc-bar .ghost-danger{color:#b42318;border-color:#f2c4bf;background:#fff}
+.success-app .pc-tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:#fff4d6;color:#8a5a00;font-size:12px;font-weight:600;vertical-align:middle}
+.success-app .pc-lock{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#f3f6f5;color:#40514b;font-size:14px}
+.success-app .pc-notes ul{margin:0;padding-left:18px}.success-app .pc-notes li{margin:4px 0}.success-app .pc-notes small{color:#64746e;margin-right:4px}
+.success-app .pc-sheet{max-height:88vh;overflow:auto}
+.success-app .pc-sheet h3{margin:6px 0 8px;font-size:18px}
+.success-app .pc-info{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#eef6f3;color:#24423a;font-size:14px}
+.success-app .pc-field{display:grid;gap:4px;margin:0 0 10px}.success-app .pc-field span{font-weight:600;font-size:14px}
+.success-app .pc-field input,.success-app .pc-field textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #cfd9d5;border-radius:10px}
+.success-app .pc-label{margin:0 0 6px;font-weight:600}
+.success-app .pc-reasons{display:grid;gap:8px;margin:0 0 12px}
+.success-app .pc-reason{text-align:left;min-height:44px;padding:10px 12px;border:1px solid #cfd9d5;border-radius:12px;background:#fff;font:inherit}
+.success-app .pc-reason.on{border-color:#1f6f5c;background:#e7f3ef;font-weight:600}
+.success-app .pc-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.success-app .pc-actions .button{font-size:13px;min-height:42px}.success-app .pc-actions .button.danger{background:#b42318;border-color:#b42318;color:#fff}

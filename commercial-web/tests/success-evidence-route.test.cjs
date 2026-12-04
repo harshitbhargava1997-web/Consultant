@@ -50,12 +50,12 @@ function harness({periods=1,plan='Why — learning objective\nRead CVC words',sc
  const mocks={
   '@/lib/school-success/server':{withRequest:(req,fn)=>fn(),actor:async()=>state.actor,assertConsultant:a=>{if(a?.leader)throw Error('403:This part of School Success is available to consultants only.');},database:()=>({}),checkOrigin(){},failure:e=>{const message=String(e.message||e),status=Number(message.match(/^(401|403|409|413|503):/)?.[1]||400);return Response.json({error:message.replace(/^\d+:/,'')},{status});}}, // same as server.js failure()
   '@/lib/school-success/environment':{env:{}},
-  '@/lib/school-success/live':{gateway,publicBase:()=>storageConfig.R2_PUBLIC_BASE_URL},
+  '@/lib/school-success/live':{gateway,reviewedRecordIds:async()=>new Set(),publicBase:()=>storageConfig.R2_PUBLIC_BASE_URL},
   '@/lib/school-success/r2-evidence':{...real,r2Request:storageRequest||r2Request,loadR2Config:async()=>storageConfig}
  };
  const filename=path.join(root,'app/api/school-success/evidence/route.js'),out=transformSync(fs.readFileSync(filename,'utf8'),{filename,jsc:{parser:{syntax:'ecmascript'}},module:{type:'commonjs'}}),m=new Module(filename,module);
  m.paths=Module._nodeModulePaths(path.dirname(filename));const normal=m.require.bind(m);
- m.require=name=>mocks[name]||normal(name.startsWith('@/')?path.join(root,name.slice(2)):name);
+ m.require=name=>mocks[name]||(name==="@/lib/school-success/plan-change-store"?{loadPlanChanges:async records=>({records:records||[],cancelled:[]}),readPlanChanges:async()=>({})}:null)||normal(name.startsWith('@/')?path.join(root,name.slice(2)):name);
  m._compile(out.code,filename);
  const call=async body=>{const res=await m.exports.POST(new Request('http://app.test/api/school-success/evidence',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}));return {status:res.status,body:await res.json()};};
  const resume=()=>real.seal({kind:'lesson-resume',id:submissionId,school,teacher,email:EMAIL,exp:Date.now()+86400000},SECRET);

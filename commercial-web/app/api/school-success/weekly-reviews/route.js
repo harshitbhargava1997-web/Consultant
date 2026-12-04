@@ -8,6 +8,8 @@ import {weeklyRequest} from '@/lib/school-success/lesson-reviews';
 import {buildLessonRecords} from '@/lib/school-success/lesson-records';
 import {weekGroups,weekOverview} from '@/lib/school-success/weekly-review';
 import {weekRange} from '@/lib/school-success/day-periods';
+// Teachers' plan edits are shown, cancelled plans leave the lists (plan-changes.js, 4 December 2026).
+import {loadPlanChanges} from '@/lib/school-success/plan-change-store';
 export const runtime='nodejs';
 // Weekly review (owner decision, 26 November 2026). School Success staff, principals and coordinators, for their
 // own schools:
@@ -20,8 +22,8 @@ async function withReflectionText(entries){
 }
 async function readWeek(school,teacher,week){
  const {from,to}=weekRange(week);
- const raw=await weekLessonRows({school,teacher,from,to});
- const {entries}=await mapLive({records:raw.records,reviews:raw.reviews,notes:raw.notes},publicBase());
+ const raw=await weekLessonRows({school,teacher,from,to}),plans=await loadPlanChanges(raw.records);
+ const {entries}=await mapLive({records:plans.records,reviews:raw.reviews,notes:raw.notes},publicBase());
  // Written after-class reflections are small saved documents: show the teacher's answers, not the file.
  await withReflectionText(entries);
  const lessons=buildLessonRecords(entries,'0001-01-01','9999-12-31',{scope:'all'});
@@ -37,9 +39,10 @@ export async function POST(req){
    assertSchool(a,input.school);
    const headers={'Cache-Control':'no-store'};
    if(input.action==='overview'){
-    const {from,to}=weekRange(input.week),raw=await weekLessonRows({school:input.school,from,to});
-    const {entries}=await mapLive({records:raw.records,reviews:raw.reviews,notes:raw.notes},publicBase());
-    return Response.json(weekOverview(buildLessonRecords(entries,'0001-01-01','9999-12-31',{scope:'all'}),raw.reviews,input.week),{headers});
+    const {from,to}=weekRange(input.week),raw=await weekLessonRows({school:input.school,from,to}),plans=await loadPlanChanges(raw.records);
+    const {entries}=await mapLive({records:plans.records,reviews:raw.reviews,notes:raw.notes},publicBase());
+    const cancelled=plans.cancelled.map(r=>({teacher:r.FullName,plannedOn:r.planned_lesson_on,grade:r.Grade||'',section:r.Section||'',subject:r.Subject||'',topic:r.Book||'',reason:r.plan_change.cancelled.reason,other:r.plan_change.cancelled.other||'',at:r.plan_change.cancelled.at}));
+    return Response.json({...weekOverview(buildLessonRecords(entries,'0001-01-01','9999-12-31',{scope:'all'}),raw.reviews,input.week),cancelled},{headers});
    }
    const week=await readWeek(input.school,input.teacher,input.week);
    if(input.action==='week')return Response.json(week,{headers});

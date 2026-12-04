@@ -7,7 +7,7 @@ function load(file,mocks){
  const filename=path.join(root,file),mod=new Module(filename,module);
  mod.filename=filename;mod.paths=Module._nodeModulePaths(path.dirname(filename));
  const normal=mod.require.bind(mod);
- mod.require=name=>mocks[name]||normal(name.startsWith('@/')?path.join(root,name.slice(2)):name);
+ mod.require=name=>mocks[name]||(name==="@/lib/school-success/plan-change-store"?{loadPlanChanges:async records=>({records:records||[],cancelled:[]}),readPlanChanges:async()=>({})}:null)||normal(name.startsWith('@/')?path.join(root,name.slice(2)):name);
  mod._compile(transformSync(fs.readFileSync(filename,'utf8'),{filename,jsc:{parser:{syntax:'ecmascript'}},module:{type:'commonjs'}}).code,filename);
  return mod.exports;
 }

@@ -39,7 +39,7 @@ const istDay=iso=>{const t=Date.parse(iso);return Number.isFinite(t)?new Date(t+
 export function planningOf(l){
  const submitted=istDay(l.submittedAt),day=l.plannedDate;
  const gap=submitted&&day?Math.round((Date.parse(submitted+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/86400000):null;
- return {recordId:l.recordId,day,period:l.dayNumber||0,topic:l.topic,submittedAt:l.submittedAt||'',timing:gap===null?null:gap<0?'ahead':gap===0?'same':'late',daysLate:gap>0?gap:0,
+ return {recordId:l.recordId,day,period:l.dayNumber||0,topic:l.topic,...(l.planChange?.edits?{edited:true}:{}),submittedAt:l.submittedAt||'',timing:gap===null?null:gap<0?'ahead':gap===0?'same':'late',daysLate:gap>0?gap:0,
   reviewed:Boolean(l.feedback),weekly:Boolean(l.feedback?.weekly)||(l.reviews||[]).some(r=>r.weekly),periodType:l.periodType||'regular'};
 }
 

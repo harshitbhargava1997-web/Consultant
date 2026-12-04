@@ -14,6 +14,7 @@ import {parsePlanText,planSectionTitles} from '@/lib/school-success/plan-text';
 import {sentences} from '@/lib/school-success/highlights';
 import {periodNumberOf,periodName as periodLabelOf} from '@/lib/school-success/period-number';
 import {planDays,periodsOn,planFilterOptions,filterPlanDays,chipRange,classOf} from '@/lib/school-success/day-periods';
+import {editableSections,CANCEL_REASONS,LIMITS} from '@/lib/school-success/plan-changes';
 
 const addDays=(day,n)=>new Date(Date.parse(day+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
 // Monday of the week containing `day` (school weeks run Monday to Saturday).
@@ -135,31 +136,90 @@ function Marked({text,marked}){
  if(!marked.size)return text;
  const list=sentences(text);return list.map((s,i)=><span key={i}>{marked.has(s)?<mark className="ta-hl">{s}</mark>:s}{i<list.length-1?' ':''}</span>);
 }
-export function PlanReader({token,periodIndex=0,match,request,language,today,onBack,onEvidence,marks=[]}){
+// Teachers' changes to a saved plan (owner decision, 4 December 2026): edit up to the lesson day while it has no review
+// or evidence, cancel with a one-tap reason, and add notes at any time. The server checks every rule again.
+const shortDay=(iso,language)=>iso?new Date(iso).toLocaleDateString(language==='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'}):'';
+function PlanChangeSheet({kind,period,language,onClose,onSave}){
+ const t=(en,hi)=>language==='hi'?hi:en;
+ const [topic,setTopic]=useState(period.topic||''),[sections,setSections]=useState(()=>editableSections(period.reflection));
+ const [reason,setReason]=useState(''),[other,setOther]=useState(''),[text,setText]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [noteId]=useState(()=>typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():String(Date.now()));
+ useEffect(()=>{const k=e=>{if(e.key==='Escape'&&!busy)onClose();};addEventListener('keydown',k);return()=>removeEventListener('keydown',k);},[busy]);
+ async function save(){
+  setBusy(true);setError('');
+  try{await onSave(kind==='edit'?{action:'edit',topic,sections:Object.fromEntries(sections.map(x=>[x.key,x.text]))}:kind==='cancel'?{action:'cancel',reason,other}:{action:'note',text,id:noteId});}
+  catch(e){setError(e.message||t('This could not be saved. Try again.','सहेजा नहीं जा सका। फिर कोशिश करें।'));setBusy(false);}
+ }
+ const title=kind==='edit'?t('Edit plan','योजना बदलें'):kind==='cancel'?t('Cancel this plan','यह योजना रद्द करें'):t('Add a note','नोट जोड़ें');
+ const ready=kind==='edit'?topic.trim():kind==='cancel'?reason&&(reason!=='other'||other.trim()):text.trim();
+ return <><div className="ta-sheet-bg" onClick={()=>!busy&&onClose()}/><div className="ta-sheet pc-sheet" role="dialog" aria-modal="true" aria-label={title}>
+  <div className="ta-grab"/><button type="button" className="ta-sheet-x icon" aria-label={t('Close','बंद करें')} disabled={busy} onClick={onClose}><X size={18}/></button>
+  <h3>{title}</h3>
+  {kind==='edit'&&<>
+   <p className="pc-info">{t('Your first submission time stays the same. Reviewers will see that you edited this plan.','पहली बार जमा करने का समय वही रहेगा। समीक्षक देखेंगे कि आपने योजना बदली है।')}</p>
+   <label className="pc-field"><span>{t('Topic','विषय-वस्तु')}</span><input value={topic} maxLength={LIMITS.topic} onChange={e=>setTopic(e.target.value)}/></label>
+   {sections.map((x,i)=><label className="pc-field" key={x.key}><span>{(planSectionTitles[x.key]||planSectionTitles.notes)[language==='hi'?1:0]}</span><textarea rows={3} value={x.text} maxLength={LIMITS.section} onChange={e=>setSections(list=>list.map((y,j)=>j===i?{...y,text:e.target.value}:y))}/></label>)}
+  </>}
+  {kind==='cancel'&&<>
+   <p className="pc-info">{t('The plan leaves your Home and every count. Reviewers still see that you cancelled it, and why. It is not deleted.','योजना आपके मुख्य पेज और गिनती से हट जाएगी। समीक्षक देखेंगे कि आपने इसे क्यों रद्द किया। यह मिटाई नहीं जाती।')}</p>
+   <p className="pc-label">{t('Why are you cancelling it?','आप इसे क्यों रद्द कर रहे हैं?')}</p>
+   <div className="pc-reasons" role="radiogroup">{CANCEL_REASONS.map(([k,en,hi])=><button type="button" role="radio" aria-checked={reason===k} key={k} className={'pc-reason'+(reason===k?' on':'')} onClick={()=>setReason(k)}>{language==='hi'?hi:en}</button>)}</div>
+   {reason==='other'&&<label className="pc-field"><span>{t('Reason','कारण')}</span><input value={other} maxLength={LIMITS.note} onChange={e=>setOther(e.target.value)}/></label>}
+  </>}
+  {kind==='note'&&<>
+   <p className="pc-info">{t('Your reviewer will see this note with the plan. The plan itself does not change.','आपके समीक्षक यह नोट योजना के साथ देखेंगे। योजना नहीं बदलती।')}</p>
+   <label className="pc-field"><span>{t('Note','नोट')}</span><textarea rows={4} value={text} maxLength={LIMITS.note} placeholder={t('For example: Used the fruit chart instead of flash cards.','जैसे: फ़्लैश कार्ड की जगह फल चार्ट का उपयोग किया।')} onChange={e=>setText(e.target.value)}/></label>
+  </>}
+  {error&&<div className="alert error" role="alert">{error}</div>}
+  <div className="pc-actions"><button type="button" className="button" disabled={busy} onClick={onClose}>{t('Back','वापस')}</button>
+   <button type="button" className={'button '+(kind==='cancel'?'danger':'primary')} disabled={busy||!ready} onClick={()=>void save()}>{busy?t('Saving…','सहेजा जा रहा है…'):kind==='edit'?t('Save changes','बदलाव सहेजें'):kind==='cancel'?t('Cancel plan','योजना रद्द करें'):t('Save note','नोट सहेजें')}</button></div>
+ </div></>;
+}
+const lockText={reviewed:['This plan has been reviewed, so it cannot be changed. You can still add a note.','इस योजना की समीक्षा हो चुकी है, इसलिए इसे बदला नहीं जा सकता। आप नोट जोड़ सकते हैं।'],
+ evidence:['Evidence has been added, so this plan cannot be changed. You can still add a note.','प्रमाण जोड़ा जा चुका है, इसलिए योजना बदली नहीं जा सकती। आप नोट जोड़ सकते हैं।'],
+ 'day-passed':['The lesson day has passed, so the plan can no longer be edited. You can add a note, or cancel it until it is reviewed.','पाठ का दिन बीत चुका है, इसलिए योजना बदली नहीं जा सकती। आप नोट जोड़ सकते हैं, या समीक्षा से पहले इसे रद्द कर सकते हैं।']};
+// The saved periods as the teacher sees them now: her edits applied, cancelled periods left out. `at` is the period's
+// place in the saved lesson, which the evidence screen uses.
+const shownPeriods=lesson=>(lesson?.submission?.periods||[]).map((q,at)=>{const c=lesson.planChanges?.[q.id]||null;return {...q,...(c?{topic:c.topic||q.topic,reflection:c.reflection||q.reflection}:{}),change:c,at};}).filter(q=>!q.change?.cancelled);
+export function PlanReader({token,periodIndex=0,match,request,language,today,onBack,onEvidence,marks=[],planApi=null,onChanged}){
  const t=(en,hi)=>language==='hi'?hi:en,o=v=>language==='hi'?(hindiOptions[v]||String(v).replace('Grade ','कक्षा ')):v;
  const [lesson,setLesson]=useState(null),[error,setError]=useState(''),[index,setIndex]=useState(periodIndex);
  const [large,setLarge]=useState(()=>{try{return localStorage.getItem('school-success:plan-large')==='1';}catch{return false;}});
  async function load(){setError('');setLesson(null);try{const d=await request({action:'resume',resume:token});setLesson(d);
   // The home list and the saved lesson can order periods differently; open the period the teacher tapped.
-  const ps=d.submission.periods,hit=match?ps.findIndex(p=>p.grade===match.grade&&p.subject===match.subject&&p.topic===match.topic&&(p.section||'')===(match.section||'')):-1;
-  setIndex(hit>=0?hit:Math.min(periodIndex,ps.length-1));}catch(e){setError(e.message||t('The plan could not be opened.','योजना नहीं खुल सकी।'));}}
+  const ps=shownPeriods(d),hit=match?ps.findIndex(p=>p.grade===match.grade&&p.subject===match.subject&&p.topic===match.topic&&(p.section||'')===(match.section||'')):-1;
+  setIndex(hit>=0?hit:Math.max(0,Math.min(periodIndex,ps.length-1)));}catch(e){setError(e.message||t('The plan could not be opened.','योजना नहीं खुल सकी।'));}}
  useEffect(()=>{void load();},[token]);
  function toggleLarge(){setLarge(v=>{try{localStorage.setItem('school-success:plan-large',v?'0':'1');}catch{}return !v;});}
- const ps=lesson?.submission?.periods||[],p=ps[index],sections=p?parsePlanText(p.reflection):[];
+ const ps=shownPeriods(lesson),p=ps[index],sections=p?parsePlanText(p.reflection):[];
+ const [sheet,setSheet]=useState(''),[saved,setSaved]=useState('');
+ const change=p?.change,perm=planApi&&change?.permissions;
+ async function savePlanChange(body){await planApi({resume:token,periodId:p.id,...body});const kind=sheet;setSheet('');
+  setSaved(kind==='edit'?t('Plan updated.','योजना अपडेट हो गई।'):kind==='cancel'?t('Plan cancelled.','योजना रद्द हो गई।'):t('Note saved.','नोट सहेजा गया।'));onChanged?.();await load();}
  const marked=new Set(p?marks.filter(m=>m.periodId&&m.periodId===p.id).map(m=>String(m.text).trim()):[]);
  const date=lesson?.submission?.date,when=date===today?t('Today','आज'):date===addDays(today,1)?t('Tomorrow','कल'):dayLabel(date,language);
  return <div className={'ta-reader'+(large?' large':'')}>
   <div className="ta-title"><button type="button" className="ta-back" aria-label={t('Back','वापस')} onClick={onBack}><ArrowLeft size={18}/></button><h2>{t('Lesson plan','पाठ योजना')}</h2><button type="button" className={'ta-chip'+(large?' on':'')} aria-pressed={large} onClick={toggleLarge}><Type size={13}/>A+</button></div>
   {error&&<div className="alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>void load()}>{t('Try again','फिर कोशिश करें')}</button></div>}
   {!lesson&&!error&&<div className="ts-skeleton" aria-busy="true"><span/><span/></div>}
+  {saved&&<div className="alert success" role="status">{saved}</div>}
+  {lesson&&!p&&<div className="ta-empty"><p>{t('This plan was cancelled. It no longer shows on your Home.','यह योजना रद्द कर दी गई है। यह अब आपके मुख्य पेज पर नहीं दिखती।')}</p><button type="button" className="button" onClick={onBack}>{t('Back to Home','मुख्य पेज पर जाएँ')}</button></div>}
   {p&&<>
    {ps.length>1&&<div className="ev-periods" role="tablist">{ps.map((q,i)=><button type="button" role="tab" aria-selected={i===index} key={q.id} className={'ev-period-chip'+(i===index?' on':'')} onClick={()=>setIndex(i)}><b>{periodLabelOf(periodNumberOf(q.reflection),{hi:language==='hi',choice:true})||t('Period','कालांश')+' '+(i+1)}</b><small>{classLabel(q,o)}</small></button>)}</div>}
    {marked.size>0&&<p className="ta-hl-note"><mark className="ta-hl">{t('Yellow lines','पीली पंक्तियाँ')}</mark> {t('were highlighted by your reviewer. See the Feedback tab.','आपके समीक्षक ने चिह्नित की हैं। प्रतिक्रिया टैब देखें।')}</p>}
-   <div className="ta-plan-head"><span className="ta-day"><CalendarDays size={12}/>{when}{ps.length>1||periodNumberOf(p.reflection)?' · '+(periodLabelOf(periodNumberOf(p.reflection),{hi:language==='hi',choice:true})||t('Period','कालांश')+' '+(index+1)):''}</span><h2>{p.topic||t('Lesson','पाठ')}</h2><p>{classLabel(p,o)}</p></div>
+   <div className="ta-plan-head"><span className="ta-day"><CalendarDays size={12}/>{when}{ps.length>1||periodNumberOf(p.reflection)?' · '+(periodLabelOf(periodNumberOf(p.reflection),{hi:language==='hi',choice:true})||t('Period','कालांश')+' '+(index+1)):''}</span><h2>{p.topic||t('Lesson','पाठ')}</h2><p>{classLabel(p,o)}{change?.edits>0&&<span className="pc-tag">{t('Edited','बदला गया')} {shortDay(change.editedAt,language)}</span>}</p></div>
+   {perm&&<div className="pc-bar">
+    {perm.canEdit&&<button type="button" className="button" onClick={()=>{setSaved('');setSheet('edit');}}><PencilLine size={16}/>{t('Edit plan','योजना बदलें')}</button>}
+    {perm.canNote&&<button type="button" className="button" onClick={()=>{setSaved('');setSheet('note');}}><StickyNote size={16}/>{t('Add a note','नोट जोड़ें')}</button>}
+    {perm.canCancel&&<button type="button" className="button ghost-danger" onClick={()=>{setSaved('');setSheet('cancel');}}><X size={16}/>{t('Cancel plan','योजना रद्द करें')}</button>}
+   </div>}
+   {perm&&perm.reason&&lockText[perm.reason]&&<p className="pc-lock">{lockText[perm.reason][language==='hi'?1:0]}</p>}
    {sections.length?sections.map(s=>{const [Icon,c]=sectionIcons[s.key]||sectionIcons.notes;return <section className="ta-sec" key={s.key}><h4><span className={'ta-sec-icon '+c}><Icon size={14}/></span>{planSectionTitles[s.key][language==='hi'?1:0]}</h4><p><Marked text={s.text} marked={marked}/></p></section>;})
    :<div className="ta-empty"><p>{t('No plan details were written for this period.','इस कालांश के लिए योजना का विवरण नहीं लिखा गया।')}</p></div>}
-   {date<=today?<div className="ev-submit-bar"><button type="button" className="button primary ev-submit" onClick={()=>onEvidence(token,index)}><Camera size={18}/>{t('After class: add evidence','कक्षा के बाद: प्रमाण जोड़ें')}</button></div>
+   {change?.notes?.length>0&&<section className="ta-sec pc-notes"><h4><span className="ta-sec-icon c1"><StickyNote size={14}/></span>{t('Notes you added','आपके जोड़े गए नोट')}</h4><ul>{change.notes.map((n,i)=><li key={i}><small>{shortDay(n.at,language)}</small> {n.text}</li>)}</ul></section>}
+   {date<=today?<div className="ev-submit-bar"><button type="button" className="button primary ev-submit" onClick={()=>onEvidence(token,p.at)}><Camera size={18}/>{t('After class: add evidence','कक्षा के बाद: प्रमाण जोड़ें')}</button></div>
    :<p className="ta-note center">{t('You can add evidence after you teach this lesson.','यह पाठ पढ़ाने के बाद प्रमाण जोड़ सकते हैं।')}</p>}
+   {sheet&&<PlanChangeSheet key={sheet+p.id} kind={sheet} period={p} language={language} onClose={()=>setSheet('')} onSave={savePlanChange}/>}
   </>}
  </div>;
 }

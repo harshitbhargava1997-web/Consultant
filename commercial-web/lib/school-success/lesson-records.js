@@ -155,6 +155,8 @@ function lessonFromEntries(rows,{from,to,scope='period'}){
  return {
   key:lessonKeyOf(first),recordId:clean(first.recordId||first.id),submissionId:clean(first.submissionId),periodId:clean(first.periodId),
   school:first.school,teacher:first.teacher,teacherKey:teacherKey(first.school,first.teacher),
+  // The teacher's own edits and notes on this plan (plan-changes.js, 4 December 2026).
+  planChange:rows.find(r=>r.planChange)?.planChange||null,
   grade:clean(first.grade),section:clean(first.section),subject:clean(first.subject),topic:clean(first.topic)||'Classroom practice',
   plannedDate:clean(first.plannedDate),conductedOn:conducted,submittedAt:prepared||submitted,firstDate,
   hasPreparation:rows.some(r=>r.stage==='preparation_saved'||r.feedStage==='Lesson preparation'),

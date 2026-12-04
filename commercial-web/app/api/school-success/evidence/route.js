@@ -1,7 +1,9 @@
 import {withRequest} from '@/lib/school-success/server';
 import { env } from '@/lib/school-success/environment';
 import { actor, database, checkOrigin, failure, assertConsultant } from '@/lib/school-success/server';
-import { gateway, publicBase } from '@/lib/school-success/live';
+import { gateway, publicBase, reviewedRecordIds } from '@/lib/school-success/live';
+import { readPlanChanges } from '@/lib/school-success/plan-change-store';
+import { overlayRow, periodPlanView } from '@/lib/school-success/plan-changes';
 import { currentMediaUrl } from '@/lib/school-success/live-mapping';
 import { feedbackKey } from '@/lib/school-success/feedback-notes';
 import { periodNumberOf } from '@/lib/school-success/period-number';
@@ -35,8 +37,13 @@ async function handlerPOST(req, timing = {}) {
             if (!school || !teacher || typeof body.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.date) || !Number.isFinite(Date.parse(body.date)) || new Date(body.date).toISOString().slice(0, 10) !== body.date)
                 throw Error('Select a teacher and valid planned lesson date');
             const data = await gateway({ action: 'findLessons', school, teacher, date: body.date, actor: a.email });
+            // Teachers' plan edits are shown and cancelled plans left out (plan-changes.js).
+            const changes = await readPlanChanges(data.rows.map(r => r.id));
             const grouped = new Map();
-            for (const row of data.rows) {
+            for (const saved of data.rows) {
+                const { row, change } = overlayRow(saved, changes[String(saved.id)]);
+                if (change?.cancelled)
+                    continue;
                 if (row.Center !== school || row.FullName !== teacher || row.Uploaded_By !== a.email || row.planned_lesson_on !== body.date || !row.lesson_stage)
                     continue;
                 let lesson = grouped.get(row.submission_id);
@@ -56,8 +63,12 @@ async function handlerPOST(req, timing = {}) {
                 throw Error('Select a teacher');
             const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }), shift = n => new Date(Date.parse(today + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
             const data = await gateway({ action: 'teacherLessons', school, teacher, from: shift(-60), to: shift(30), actor: a.email });
+            const changes = await readPlanChanges(data.rows.map(r => r.id));
             const grouped = new Map(), byRecord = new Map();
-            for (const row of data.rows) {
+            for (const saved of data.rows) {
+                const { row, change } = overlayRow(saved, changes[String(saved.id)]);
+                if (change?.cancelled)
+                    continue;
                 if (row.Center !== school || row.FullName !== teacher || row.Uploaded_By !== a.email || !row.lesson_stage || !row.submission_id)
                     continue;
                 let lesson = grouped.get(row.submission_id);
@@ -66,7 +77,7 @@ async function handlerPOST(req, timing = {}) {
                     lesson = { id: row.submission_id, plannedOn: row.planned_lesson_on, order: Number(row.id) || 0, periods: [], resumeToken: await seal({ kind: 'lesson-resume', id: row.submission_id, school, teacher, email: a.email, exp: Date.now() + 365 * 86400000 }, signer) };
                     grouped.set(row.submission_id, lesson);
                 }
-                const period = { id: row.lesson_period_id || '', grade: row.Grade || '', section: row.Section || '', subject: row.Subject || '', topic: row.Book || '', number: periodNumberOf(row.lesson_reflection), evidence: row.lesson_stage === 'evidence_submitted' };
+                const period = { id: row.lesson_period_id || '', grade: row.Grade || '', section: row.Section || '', subject: row.Subject || '', topic: row.Book || '', number: periodNumberOf(row.lesson_reflection), evidence: row.lesson_stage === 'evidence_submitted', ...(change?.edits ? { edited: true } : {}), ...(change?.notes.length ? { notes: change.notes.length } : {}) };
                 lesson.periods.push(period);
                 byRecord.set(String(row.id), { lesson, period });
             }
@@ -97,6 +108,12 @@ async function handlerPOST(req, timing = {}) {
             const grant = await resumeGrant(body.resume);
             const data = await gateway({ action: 'readLesson', id: grant.id, school: grant.school, teacher: grant.teacher, actor: a.email });
             const lesson = lessonFromRows(data.rows);
+            // The saved record stays as first submitted (evidence updates are checked against it); the teacher's later
+            // edits, notes, cancellations and what she may change now travel beside it, per period.
+            const changes = await readPlanChanges(data.rows.map(r => r.id)), reviewed = await reviewedRecordIds(data.rows.map(r => r.id), grant.school);
+            const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+            lesson.today = today;
+            lesson.planChanges = Object.fromEntries(data.rows.map(r => [r.lesson_period_id, periodPlanView(r, changes[String(r.id)], { today, reviewed: reviewed.has(String(r.id)) })]));
             lesson.files = lesson.files.map(f => ({ ...f, url: currentMediaUrl(f.url, publicBase()) }));
             // Show saved written reflections as text in the selected lesson (never raw JSON).
             await attachReflectionText([{ kind: 'submission', files: lesson.files }], reflectionFetcher({ base: publicBase(), get: (key, url) => r2UploadsConfigured(config) ? r2Request(config, key, 'GET') : fetch(url, { signal: AbortSignal.timeout(8000) }) }));
@@ -131,6 +148,9 @@ async function handlerPOST(req, timing = {}) {
                     throw Error('403:Lesson access denied');
                 const raw = await gateway({ action: 'readLesson', id: grant.id, school: grant.school, teacher: grant.teacher, actor: a.email }), saved = lessonFromRows(raw.rows);
                 assertEvidenceMatches(saved.submission, submission);
+                const changes = await readPlanChanges(raw.rows.map(r => r.id));
+                if (raw.rows.every(r => overlayRow(r, changes[String(r.id)]).change?.cancelled))
+                    throw Error('This plan was cancelled, so evidence cannot be added to it.');
                 if (!/^[a-f0-9-]{36}$/i.test(body.updateId) || !Number.isInteger(body.version))
                     throw Error('Invalid classroom update');
                 if (saved.lastUpdateId === body.updateId)

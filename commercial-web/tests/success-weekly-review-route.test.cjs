@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),Module=require('node:module');
 const {transformSync}=require('next/dist/build/swc'),root=path.resolve(__dirname,'..');
 function load(file,mocks={}){const filename=path.join(root,file),mod=new Module(filename,module);mod.filename=filename;mod.paths=Module._nodeModulePaths(path.dirname(filename));
- const normal=mod.require.bind(mod);mod.require=name=>mocks[name]||normal(name.startsWith('@/')?path.join(root,name.slice(2)):name);
+ const normal=mod.require.bind(mod);mod.require=name=>mocks[name]||(name==="@/lib/school-success/plan-change-store"?{loadPlanChanges:async records=>({records:records||[],cancelled:[]}),readPlanChanges:async()=>({})}:null)||normal(name.startsWith('@/')?path.join(root,name.slice(2)):name);
  mod._compile(transformSync(fs.readFileSync(filename,'utf8'),{filename,jsc:{parser:{syntax:'ecmascript'}},module:{type:'commonjs'}}).code,filename);return mod.exports;}
 const S='Sunrise Public School',RID='11111111-1111-4111-8111-111111111111';
 const rec=(id,date,subject)=>({id,Type:'Classroom Reflection',Center:S,FullName:'Asha Verma',Grade:'Grade 2',Section:'A',Subject:subject,Book:'T'+id,submission_id:'s'+id,lesson_period_id:'p'+id,planned_lesson_on:date,preparation_saved_at:date+'T03:00:00',lesson_stage:'preparation_saved',lesson_reflection:'Why — learning objective\nx',StartTime:date+'T00:00:00'});

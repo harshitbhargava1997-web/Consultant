@@ -17,6 +17,8 @@ import { r2Request } from '@/lib/school-success/r2-evidence';
 import { service } from '@/lib/school-success/database';
 import { configStore } from '@/lib/school-success/teacher-pin';
 import { ensureShortLink, shortUrl } from '@/lib/school-success/short-link';
+// Teachers' plan edits are shown, cancelled plans leave the lists (plan-changes.js, 4 December 2026).
+import {loadPlanChanges} from '@/lib/school-success/plan-change-store';
 // Saved lesson plans are kept for the period they are planned for, even when saved earlier (1 December 2026).
 import { inReportPeriod } from '@/lib/school-success/lesson-plan-items';
 async function hash(s) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -33,7 +35,7 @@ async function handlerGET(req) {
                 teacherSubmissionsEnabled: true, importsEnabled: false
             }, {headers: {'Server-Timing': `auth;dur=${(authDone-started).toFixed(1)}, total;dur=${(performance.now()-started).toFixed(1)}`}});
         }
-        const rawTask=gateway({action:'read',from,to}),mappedTask=rawTask.then(raw=>mapLive(raw,publicBase()));
+        const rawTask=gateway({action:'read',from,to}),mappedTask=rawTask.then(async raw=>mapLive({...raw,records:(await loadPlanChanges(raw.records)).records},publicBase()));
         const [mapped,localRows,saved,allMemberRows,archiveRows,config,crmArchive]=await Promise.all([
          mappedTask,admin?db.prepare("SELECT * FROM portal_entries WHERE kind='school'").all():{results:[]},
          admin?db.prepare("SELECT value FROM portal_config WHERE key='reportSettings'").first():null,

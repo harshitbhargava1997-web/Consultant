@@ -13,6 +13,7 @@ import {reviewCriteria,reviewLevels,weekLabel,reviewerLabel,mayEditReview} from 
 import {sentences,markKey,toggleMark,lessonMarks} from '@/lib/school-success/highlights';
 import {weekRange} from '@/lib/school-success/day-periods';
 import {periodName} from '@/lib/school-success/period-number';
+import {cancelReasonLabel} from '@/lib/school-success/plan-changes';
 import {shortLabel,statusLabel} from '@/lib/school-success/day-status';
 import DayStatus from './day-status';
 import './lesson-records.css';
@@ -59,6 +60,16 @@ const reviewLabel=r=>(r.weekly?'Weekly review':'Review')+(r.date?' · '+formatDa
 // One period: plan, evidence, reflection, its saved reviews (each editable by those allowed), and (on request) its
 // review form. Sentences of the plan and written reflection can be tapped to highlight them while a review of this
 // period is open; "outside" lets the weekly review use those taps when no period review is open.
+// A teacher's edits and notes on her saved plan (owner decision, 4 December 2026): when, her notes, and what she
+// first submitted. The first submission time (ahead / same day / late) never changes.
+function PlanChangeNote({change,teacher}){
+ if(!change||(!change.edits&&!change.notes?.length))return null;
+ return <div className="wr-plan-change">
+  {change.edits>0&&<p className="hint">{teacher||'The teacher'} edited this plan {formatStamp(change.editedAt)}{change.edits>1?' ('+change.edits+' edits)':''}. The time it was first submitted is kept.</p>}
+  {(change.notes||[]).map((n,i)=><div className="review-note" key={i}><b>Teacher's note · {formatStamp(n.at)}</b><p>{n.text}</p></div>)}
+  {change.original&&<details><summary>View changes · first submitted plan</summary><p><b>Topic:</b> {change.original.topic||'—'}</p><pre className="wr-orig">{change.original.reflection}</pre></details>}
+ </div>;
+}
 function PeriodCard({l,showClass,open,onOpen,onClose,onSaved,actor,outside,onEditWeekly}){
  const d=useDraft(),[saving,setSaving]=useState(false),[error,setError]=useState(''),[editing,setEditing]=useState(null);
  const formOpen=open||Boolean(editing);
@@ -73,13 +84,14 @@ function PeriodCard({l,showClass,open,onOpen,onClose,onSaved,actor,outside,onEdi
    else await lessonApi({action:'save',recordId:l.recordId,requestId:d.requestId.current,review});
    const was=editing;d.reset();setEditing(null);onSaved?.(was?'updated':'saved');}catch(e){setError(e.message);}finally{setSaving(false);}}
  return <article className={'wr-period'+(formOpen?' open':'')}>
-  <div className="wr-period-head"><span className="ta-pnum">{periodName(l.dayNumber)}</span>{typeName[l.periodType]&&<span className={'wr-ptype '+l.periodType}>{typeName[l.periodType]}</span>}<b>{showClass?classOf(l)+' — ':''}{l.topic}</b>{l.feedback?<span className="pill green">{l.feedback.weekly?'Weekly review':'Reviewed'}</span>:l.periodType==='substitute'?<span className="pill">Substitute · not for review</span>:<span className="pill amber">Awaiting review</span>}{!formOpen&&onOpen&&<button type="button" className="button" onClick={onOpen}><ClipboardCheck size={15}/>{l.feedback?'Add a review':'Review this period'}</button>}</div>
+  <div className="wr-period-head"><span className="ta-pnum">{periodName(l.dayNumber)}</span>{typeName[l.periodType]&&<span className={'wr-ptype '+l.periodType}>{typeName[l.periodType]}</span>}<b>{showClass?classOf(l)+' — ':''}{l.topic}</b>{l.planChange?.edits>0&&<span className="pill blue" title={'Edited by the teacher '+formatStamp(l.planChange.editedAt)}>Edited</span>}{l.feedback?<span className="pill green">{l.feedback.weekly?'Weekly review':'Reviewed'}</span>:l.periodType==='substitute'?<span className="pill">Substitute · not for review</span>:<span className="pill amber">Awaiting review</span>}{!formOpen&&onOpen&&<button type="button" className="button" onClick={onOpen}><ClipboardCheck size={15}/>{l.feedback?'Add a review':'Review this period'}</button>}</div>
   {reviews.map(r=>{const can=mayEditReview(actor,{by:r.author});return <div className={'wr-done'+(editing?.key===r.key?' editing':'')} key={r.key||r.date}>
    <b>{reviewLabel(r)}</b>{r.editedBy&&<small className="wr-edited"><em>Updated</em>{r.editedBy!==r.by?'by '+r.editedBy:''}</small>}<p>{r.weekly?String(r.text).split('\n\n').slice(1).join('\n\n'):r.text}</p>
    {r.highlights?.filter(h=>String(h.record)===String(l.recordId)).length>0&&<small className="wr-hl-count"><Highlighter size={12}/>{r.highlights.filter(h=>String(h.record)===String(l.recordId)).length} highlighted in this period</small>}
    {can&&!formOpen&&(r.weekly?onEditWeekly&&<button type="button" className="text-button" onClick={()=>onEditWeekly(r)}><Pencil size={13}/>Edit weekly review</button>
     :<button type="button" className="text-button" onClick={()=>startEdit(r)}><Pencil size={13}/>Edit</button>)}
   </div>;})}
+  <PlanChangeNote change={l.planChange} teacher={l.teacher}/>
   {formOpen&&<p className="hl-tip"><Highlighter size={14}/><span><b>Tap a line</b> of the plan or reflection to mark it yellow. Tap again to remove it.</span></p>}
   <details open={formOpen||saved.size>0||Boolean(outside&&[...outside.marks].some(k=>k.startsWith(l.recordId+'|')))}><summary>Lesson plan</summary>{l.plan.fields.map(f=><div className="review-plan-field" key={f.key}><b>{f.label}</b><MarkText record={l.recordId} field={f.key} text={f.text} {...marking}/></div>)}{l.plan.notes&&<div className="review-note"><MarkText record={l.recordId} field="notes" text={l.plan.notes} {...marking}/></div>}{!l.plan.fields.length&&!l.plan.notes&&<p className="hint">No written plan.</p>}</details>
   <Files title="Classroom activities" files={l.activities}/><Files title="Student written work" files={l.writing}/><Files title="Remedial support" files={l.remedial}/><Files title="Student portfolio / assessment" files={l.portfolio}/>
@@ -254,11 +266,14 @@ function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,
        onClick={()=>{setDayNotice('');setDayEdit({teacher:r.name,date:d,saved:s||null});}}>{s?<>{shortLabel(s)}{s.changedByLeader&&<em>✎</em>}</>:<span aria-label="Present">·</span>}</button></td>;})}<td colSpan={2}/></tr>
      {!r.groups.length?<tr><td colSpan={days.length+3} className="wo-none">{gs.length?'No plans for this subject':'No lesson plans for this week'}</td></tr>
      :r.groups.map(g=>{const all=g.lessons||[],ls=all.filter(x=>x.periodType!=='substitute'),n=ls.length;return <tr key={g.key}><td className="wo-cs">{subjectOf(g)}</td>
-      {days.map(d=>{const here=all.filter(x=>x.day===d);return <td key={d}>{here.length?here.map(x=>{const sub=x.periodType==='substitute';return <button type="button" key={x.recordId} className={'wo-pl '+(sub?'sub':(x.timing||'none'))+(x.periodType==='remedial'?' rem':'')} title={[(x.period?periodName(x.period):'')+' · '+weekday(x.day)+(typeName[x.periodType]?' · '+typeName[x.periodType]:''),x.topic,x.submittedAt?'Plan submitted '+formatStamp(x.submittedAt)+(x.timing&&!sub?' · '+timingLabel(x):''):'',sub?'Substitute class · not for review':x.reviewed?(x.weekly?'Reviewed in the weekly review':'Reviewed'):'Not reviewed yet — click to review'].filter(Boolean).join('\n')} onClick={()=>openDay(r.name,d)}><b>{cellLabel(x)}</b><small className={x.reviewed&&!sub?'ok':''}>{sub?'not for review':x.reviewed?(x.weekly?'● Weekly':'● Reviewed'):'○ Awaiting'}</small></button>;}):<span className="wo-dot">·</span>}</td>;})}
+      {days.map(d=>{const here=all.filter(x=>x.day===d);return <td key={d}>{here.length?here.map(x=>{const sub=x.periodType==='substitute';return <button type="button" key={x.recordId} className={'wo-pl '+(sub?'sub':(x.timing||'none'))+(x.periodType==='remedial'?' rem':'')} title={[(x.period?periodName(x.period):'')+' · '+weekday(x.day)+(typeName[x.periodType]?' · '+typeName[x.periodType]:''),x.topic,x.submittedAt?'Plan submitted '+formatStamp(x.submittedAt)+(x.timing&&!sub?' · '+timingLabel(x):''):'',x.edited?'Edited later by the teacher':'',sub?'Substitute class · not for review':x.reviewed?(x.weekly?'Reviewed in the weekly review':'Reviewed'):'Not reviewed yet — click to review'].filter(Boolean).join('\n')} onClick={()=>openDay(r.name,d)}><b>{cellLabel(x)}{x.edited&&<em className="wo-ed" aria-label="edited">✎</em>}</b><small className={x.reviewed&&!sub?'ok':''}>{sub?'not for review':x.reviewed?(x.weekly?'● Weekly':'● Reviewed'):'○ Awaiting'}</small></button>;}):<span className="wo-dot">·</span>}</td>;})}
       <td className="wo-sum">{n?<>{ls.filter(x=>x.timing==='ahead').length} of {n} ahead<br/>{ls.filter(x=>x.reviewed).length} of {n} reviewed</>:null}{all.length>n?<>{n?<br/>:null}{all.length-n} substitute</>:null}</td>
       <td>{n?<button type="button" className={'wo-wk '+(g.weeklyReviewed?'ok':'wait')} onClick={()=>openWeekly(r.name,g.key)}>{g.weeklyReviewed?'Weekly review done':'Awaiting weekly review'}</button>:<span className="wo-dot">—</span>}</td></tr>;})}
     </Fragment>;})}
    </tbody></table></div>
+   {(view.cancelled||[]).filter(c=>(!who||c.teacher===who)&&(!subject||c.subject===subject)).length>0&&<details className="wo-cancelled"><summary>Plans cancelled by teachers this week ({(view.cancelled||[]).filter(c=>(!who||c.teacher===who)&&(!subject||c.subject===subject)).length})</summary>
+    <p className="hint">Cancelled plans are not counted anywhere. They are kept, not deleted.</p>
+    <ul>{(view.cancelled||[]).filter(c=>(!who||c.teacher===who)&&(!subject||c.subject===subject)).map((c,i)=><li key={i}><b>{c.teacher}</b> · {weekday(c.plannedOn)} · {[c.grade,c.section&&c.section!=='Not Applicable'?c.section:'',c.subject].filter(Boolean).join(' ')} · {c.topic||'—'}<small>{cancelReasonLabel(c.reason)}{c.other?': '+c.other:''} · cancelled {formatStamp(c.at)}</small></li>)}</ul></details>}
    {!rows.length&&<p className="hint">{show==='awaiting'?'Nothing is awaiting a weekly review for these filters.':'No teacher matches these filters.'}</p>}
   </>}
   {dayNotice&&<p className="alert success" role="status">{dayNotice}</p>}

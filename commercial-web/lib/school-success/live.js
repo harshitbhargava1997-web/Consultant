@@ -158,7 +158,7 @@ async function rawGateway(req) {
         if (b.action === 'findLessons') {
             if (!b.actor || !b.school || !b.teacher || !/^\d{4}-\d{2}-\d{2}$/.test(b.date) || !Number.isFinite(Date.parse(b.date)) || new Date(b.date).toISOString().slice(0, 10) !== b.date)
                 throw Error('Select a teacher and valid planned lesson date');
-            const q = new URLSearchParams({ select: 'submission_id,Center,FullName,Uploaded_By,planned_lesson_on,lesson_stage,Grade,Section,Subject,Book', Center: 'eq.' + b.school, FullName: 'eq.' + b.teacher, Uploaded_By: 'eq.' + b.actor, planned_lesson_on: 'eq.' + b.date, lesson_stage: 'not.is.null', order: 'id', limit: '1000' });
+            const q = new URLSearchParams({ select: 'id,submission_id,Center,FullName,Uploaded_By,planned_lesson_on,lesson_stage,Grade,Section,Subject,Book', Center: 'eq.' + b.school, FullName: 'eq.' + b.teacher, Uploaded_By: 'eq.' + b.actor, planned_lesson_on: 'eq.' + b.date, lesson_stage: 'not.is.null', order: 'id', limit: '1000' });
             const rows = await request('/rest/v1/teacher_records?' + q);
             if (rows.length >= 1000)
                 throw Error('Too many lessons for this date. Contact your administrator.');
@@ -415,3 +415,24 @@ export async function gateway(body) {
 }
 export function publicBase() { return process.env.SUCCESS_R2_PUBLIC_BASE_URL || LEGACY_MEDIA_BASES[0]; }
 
+
+// One saved lesson of the signed-in teacher (all its periods), and which of its records already have a review
+// (plan edits and cancellations, 4 December 2026). Scoped like readLesson: school, teacher and submitting account.
+export async function teacherLessonRows({id,school,teacher,actorEmail}){
+ if(!/^[a-f0-9-]{36}$/i.test(String(id||''))||!school||!teacher||!actorEmail)throw Error('Invalid lesson access');
+ const rows=await request('/rest/v1/teacher_records?submission_id=eq.'+id+'&select=*&order=id');
+ if(!rows.length||rows.some(r=>r.Uploaded_By!==actorEmail||r.Center!==school||r.FullName!==teacher||!r.lesson_stage))throw Error('403:Lesson access denied');
+ return {rows,reviewed:await reviewedRecordIds(rows.map(r=>r.id),school)};
+}
+// Which of these lesson records (one school) already have a written review.
+export async function reviewedRecordIds(recordIds,school){
+ const ids=[...new Set((recordIds||[]).map(String))].filter(x=>lessonRecordId.safeParse(x).success),scope={school:'eq.'+school},out=new Set();
+ for(let i=0;i<ids.length;i+=200){
+  const batch=ids.slice(i,i+200);
+  const [legacy,rubrics]=await Promise.all([
+   request('/rest/v1/portal_evidence_reviews?'+new URLSearchParams({...scope,record_id:'in.('+batch.join(',')+')',select:'record_id,feedback'})),
+   readRubricRows(batch,scope,all)]);
+  for(const r of [...legacy,...rubrics])if(String(r.feedback||'').trim())out.add(String(r.record_id));
+ }
+ return out;
+}
