@@ -1,6 +1,6 @@
 # Instructions for coding agents (Codex, Claude and others)
 
-This folder is the live app. Two agents may work on it (Claude Code and ChatGPT Codex), and both use these same files as their shared memory.
+This folder is the live app. Work is done with Claude Code (either of the owner's accounts); ChatGPT Codex is no longer used (owner decision, 3 December 2026). These files are the shared memory.
 
 ## Read first
 1. `CLAUDE.md` in this folder: the programmes and the safety rules. They bind every agent.

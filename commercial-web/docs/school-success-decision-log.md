@@ -113,3 +113,5 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - **Cancel, never delete**: one tap on a required reason (wrong day or period, wrong class or subject, made twice, class not held, other). Allowed until the plan is reviewed or has evidence. A cancelled plan leaves the teacher's Home and every count; reviewers see it in "Plans cancelled by teachers this week". Real deletion stays a Super Admin matter (not built).
 - **Note**: always allowed (also after review), for example "Used the fruit chart instead".
 - The saved lesson record is never changed. Each change is its own School Success setting (`planChange:<record id>`) with an audit row, applied when plans are read. No database migration.
+- Released as PR 92 (merged and deployed to schoolsuccess.in on 4 December).
+- **ChatGPT Codex is no longer used** (owner, 3 December): it could confuse the system and the portal. PR 75 (Codex Library proposal) was closed unmerged. Work continues in Claude only (either account).
