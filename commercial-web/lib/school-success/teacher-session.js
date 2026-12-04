@@ -9,3 +9,5 @@ export function teacherSession(access=accessParam()){
 }
 export function saveTeacherSession(teacher,token,access=accessParam()){try{localStorage.setItem(KEY,JSON.stringify({access,teacher,token}));}catch{}}
 export function clearTeacherSession(){try{localStorage.removeItem(KEY);}catch{}}
+// The server's answer when the teacher name saved on this phone is not on the school's current teacher list.
+export const staleTeacher=e=>e?.status===403&&/Choose a teacher from this school/.test(String(e?.message||''));

@@ -36,7 +36,7 @@ function harness(t){
  const rowsFor=table=>({portal_contacts:[{school:S,name:'Owner phone'},{school:OTHER}],portal_call_logs:[{school:S,id:1,notes:'Fee follow-up'}],portal_tickets:[{school:S,id:2}],classroom_observations:[{school:S,id:3},{school:OTHER,id:4}],portal_evidence_reviews:[],portal_school_plans:[],teacher_records:[{id:9,Center:S,FullName:'Asha Verma',StartTime:'2026-11-10T00:00:00'},{id:10,Center:OTHER,FullName:'Other',StartTime:'2026-11-10T00:00:00'}]}[table]||[]);
  global.fetch=async rawUrl=>{const u=new URL(String(rawUrl).replace(/^undefined/,'https://fixture.invalid'));const table=u.pathname.split('/').pop();const result=table==='school_success_roster'?[]:rowsFor(table);return Response.json(result,{headers:{'content-range':'0-'+result.length+'/'+result.length}});};
  const as=(who,run)=>server.withRequest(new Request('http://app.test/x',{headers:{Authorization:'Bearer '+who}}),run);
- return {server,live,as,mocks:{...mocks,'lib/school-success/server.js':server}};
+ return {server,live,as,tables,mocks:{...mocks,'lib/school-success/server.js':server}};
 }
 
 test('grants default to consultant; a leader grant is limited to its schools',()=>{
@@ -89,4 +89,19 @@ test('school leaders can open the teacher PIN panel for their school only',async
  const call=async school=>{const res=await route.POST(new Request('http://app.test/api/school-success/teacher-pins',{method:'POST',headers:{Authorization:'Bearer leader','content-type':'application/json'},body:JSON.stringify({action:'list',school})}));return res.status;};
  assert.equal(await call(S),200);
  assert.equal(await call(OTHER),403);
+});
+
+test('adding a teacher with an email that belongs to another teacher is refused; nothing is replaced',async t=>{
+ const h=harness(t);h.tables.literacy_platform_admins.push({user_id:CONSULTANT});
+ const members=[{email:'teacher@school.test',name:'Jayshree Rao',school:S,role:'teacher'}],writes=[];
+ const db=h.mocks['lib/school-success/database.js'],before=db.localDatabase;t.after(()=>{db.localDatabase=before;});
+ db.localDatabase=()=>({prepare:sql=>{let args=[];return {bind(...v){args=v;return this;},first:async()=>/FROM portal_members/.test(sql)?members.find(m=>m.email===args[0])||null:null,run:async()=>{writes.push(args);return {};},all:async()=>({results:[]})};}});
+ const route=load('app/api/school-success/portal/route.js',h.mocks);
+ const add=async data=>{const res=await route.POST(new Request('http://app.test/api/school-success/portal',{method:'POST',headers:{Authorization:'Bearer consultant','content-type':'application/json'},body:JSON.stringify({action:'member',data})}));return {status:res.status,body:await res.json()};};
+ const clash=await add({email:'Teacher@School.test',name:'Meena Das',school:S});
+ assert.equal(clash.status,409,JSON.stringify(clash.body));assert.match(clash.body.error,/already belongs to Jayshree Rao/);assert.equal(writes.length,0,'the first teacher is not replaced');
+ assert.equal((await add({email:'meena@school.test',name:'Meena Das',school:S})).status,200);
+ assert.deepEqual(writes.at(-1),['meena@school.test',S,'Meena Das']);
+ assert.equal((await add({email:'teacher@school.test',name:'Jayshree Rao',school:S})).status,200,'saving the same teacher again is fine');
+ assert.equal((await add({email:'teacher@school.test',name:'Jayshree R. Rao',school:S,originalEmail:'teacher@school.test'})).status,200,'Super Admin editing this teacher may rename them');
 });

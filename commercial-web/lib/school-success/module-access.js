@@ -34,3 +34,14 @@ export function activeTeacherNames(roster,members,school,archives=[]){
  if(archived())return [];
  return [...new Set([...roster,...members.filter(r=>r.role==='teacher')].filter(r=>r.school===school&&typeof r.name==='string'&&r.name.trim()&&!archived(r.name)).map(r=>r.name))].sort();
 }
+// Manually added teachers are stored by email (owner report, 4 December 2026): adding a second teacher with an email
+// that already belongs to another teacher used to replace that teacher silently, so they vanished from the school link.
+// Allowed: a new email; the same teacher saved again; or Super Admin editing this teacher (originalEmail = email).
+export function assertMemberEmailFree(existing,{name,school,originalEmail},a){
+ if(!existing)return;
+ const same=String(existing.name||'').trim()===String(name||'').trim()&&String(existing.school||'').trim()===String(school||'').trim();
+ if(same)return;
+ const editing=Boolean(a?.isSuperAdmin)&&String(originalEmail||'').toLowerCase().trim()===String(existing.email||'').toLowerCase().trim();
+ if(editing)return;
+ throw Error('409:This email already belongs to '+String(existing.name||'another teacher').trim()+(existing.school?' ('+String(existing.school).trim()+')':'')+'. Use a different email for this teacher, so both stay on the school link.');
+}
