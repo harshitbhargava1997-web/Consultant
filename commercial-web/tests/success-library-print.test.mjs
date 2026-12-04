@@ -23,7 +23,7 @@ test('the print book: a cover, then Learn and Find and Read for each letter, onl
  assert.doesNotMatch(h,/alligator/,'only the first four picture words are printed');
  assert.match(h,/Hide &lt;b&gt; cards/,'text is escaped');
  assert.match(h,/src="https:\/\/signed\.example\/bat\.webp\?sig=1"/,'pictures come from the signed links');
- assert.match(h,/Mix the actions/,'B has blends to read');assert.match(h,/Action and read: do the action and say \/a\//,'A has none: letter rows instead');
+ assert.match(h,/Slide the sounds together/,'B has blends to read');assert.match(h,/Vowel first[\s\S]*Consonant first/,'VC and CV blends');assert.match(h,/Action and read: do the action and say \/a\//,'A has none: letter rows instead');
  assert.match(h,/Portal code G1-B-M/);
 });
 
