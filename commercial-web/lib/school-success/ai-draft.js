@@ -89,13 +89,13 @@ THE PERIOD:
 // ---------------------------------------------------------------- hiding names
 const LETTER='\\p{L}\\p{M}\\p{N}';
 const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
-function wordsRule(names,to){
+export const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
+export function wordsRule(names,to){
  const list=[...new Set(names.map(clean).filter(n=>n.length>=2))].sort((a,b)=>b.length-a.length);
  if(!list.length)return null;
  return [new RegExp(`(?<![${LETTER}])(?:${list.map(n=>escape(n).replace(/ /g,'\\s+')).join('|')})(?![${LETTER}])`,'giu'),to];
 }
-const nameParts=name=>{const n=clean(name);return n?[n,...n.split(' ').filter(w=>w.replace(/\./g,'').length>=3)]:[];};
+export const nameParts=name=>{const n=clean(name);return n?[n,...n.split(' ').filter(w=>w.replace(/\./g,'').length>=3)]:[];};
 // teacher → T1, school → S1, the school's other teachers → "a colleague", children on the school's student list →
 // "a student". Phone numbers and email addresses are removed too.
 export function makeMasker({teacher='',school='',colleagues=[],students=[]}={}){

@@ -133,3 +133,10 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - School Success is moving to Nursery–Grade 8. Lesson plans, students (including roster import) and Library books now offer Grade 6, 7 and 8. Reports, filters, reviews, Teacher 360° and School 360° already show any class.
 - Grades 6–8 subjects (owner's choice, the middle-school list): English, English Grammar, Hindi, Sanskrit, Mathematics, Science, Social Science, Computer, General Knowledge (GK), Art and craft, Extracurricular / co-curricular. No EVS or Phonics. Other classes are unchanged.
 - Vision literacy's own class list (`lib/teacher-portal/domain.js`) is a separate programme and was not changed.
+
+## 6 December: weekly principal report
+- The owner liked the weekly report mock-up and asked for it **in the principal portal and as a WhatsApp message with the full report attached as a PDF**, the PDF looking like the portal, with graphs.
+- Weekly report every week; the Teacher 360° combined PDF stays the detailed pack, monthly or on request.
+- Prepared and published by the School Success team only; principals, coordinators and owners read it in a new **Report** tab. Numbers are worked out on the server; words are written by the team, by hand or with the masked Copy for AI. No AI or provider name shown to schools.
+- Sharing uses the phone's share menu (PDF + message together); otherwise the PDF downloads and the message is copied. The portal does not send WhatsApp messages itself.
+- No database change: each report is a School Success setting with earlier versions kept and an audit row per publish. Details: `school-success-weekly-principal-report.md`.

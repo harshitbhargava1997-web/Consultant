@@ -12,7 +12,7 @@ import {makeMasker,weeklyCopy,periodCopy,parseReply,matchLines,HIGHLIGHT_LIMIT} 
 export const isTeam=a=>a?.role==='admin'&&!a.leader;
 
 const studentCache=new Map();
-async function studentNames(school){
+export async function studentNames(school){
  if(studentCache.has(school))return studentCache.get(school);
  const r=await successFetch('/api/school-success/students?school='+encodeURIComponent(school));
  const d=await r.json().catch(()=>({}));
