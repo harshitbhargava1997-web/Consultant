@@ -1,0 +1,56 @@
+/* Weekly principal report (principal-report-view.jsx). The same colours as the PDF (principal-report-view-model.js). */
+.success-app .pr-view{color:#20322e;font-size:14px}
+.success-app .pr-view h3{font-size:15px;margin:14px 0 6px;color:#20322e}
+.success-app .pr-by{font-size:12.5px;color:#66756f;margin:0 0 12px}
+.success-app .pr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.4em,1fr));gap:8px}
+.success-app .pr-kpi{background:#e8f1ea;border-radius:10px;padding:9px 10px;min-width:0}
+.success-app .pr-kpi b{display:block;font:800 22px/1.1 Manrope,sans-serif;white-space:nowrap}
+.success-app .pr-kpi span{display:block;font-size:12.5px;color:#66756f;line-height:1.3;margin-top:2px}
+.success-app .pr-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#dfe7e1;margin:4px 0}
+.success-app .pr-bar i{display:block;height:100%}
+.success-app .pr-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:#66756f;margin:4px 0 2px}
+.success-app .pr-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.success-app .pr-rating{margin-top:6px}
+.success-app .pr-rating b{font-size:13.5px}
+.success-app .pr-rating small{display:inline;font-size:12.5px;color:#66756f}
+.success-app .pr-sec{border-top:1px solid #dfe7e1;padding-top:4px;margin-top:14px}
+.success-app .pr-sec ul{margin:4px 0 0;padding-left:1.1rem}
+.success-app .pr-sec li{margin:4px 0;line-height:1.5}
+.success-app .pr-sec.warn h3{color:#9a6400}
+.success-app .pr-scroll{overflow-x:auto}
+.success-app .pr-table{border-collapse:collapse;width:100%;font-size:13px}
+.success-app .pr-table th{background:none;text-align:left;font-size:12px;font-weight:700;color:#66756f;padding:6px;border-bottom:1px solid #dfe7e1;white-space:nowrap}
+.success-app .pr-table td{padding:6px;border-bottom:1px solid #dfe7e1;white-space:nowrap;vertical-align:middle}
+.success-app .pr-table td:first-child{white-space:normal;min-width:7em}
+.success-app .pr-none{color:#66756f}
+.success-app .pr-note{font-size:12px;color:#66756f;margin-top:6px}
+.success-app .pr-mini{display:inline-flex;align-items:center;gap:6px}
+.success-app .pr-mini s{display:inline-block;width:40px;height:6px;border-radius:3px;background:#dfe7e1;position:relative;overflow:hidden;text-decoration:none}
+.success-app .pr-mini s i{position:absolute;inset:0 auto 0 0;background:#2b6d55}
+.success-app .pr-mini.lo s i{background:#9a6400}
+.success-app .pr-chip{display:inline-block;min-width:24px;text-align:center;border-radius:6px;padding:0 6px;font:800 12.5px/20px Manrope,sans-serif}
+.success-app .pr-chip.cA{background:#e8f1ea;color:#2b6d55}.success-app .pr-chip.cB{background:#d7e6df;color:#20322e}.success-app .pr-chip.cC{background:#fff3d6;color:#9a6400}.success-app .pr-chip.none{color:#66756f}
+.success-app .pr-who{display:grid;gap:6px;margin-top:6px}
+.success-app .pr-who div{background:#fff3d6;border-radius:8px;padding:7px 10px;font-size:13.5px;line-height:1.45}
+.success-app .pr-who b{display:block}
+.success-app .pr-focus{background:#e8f1ea;border-radius:10px;padding:10px 12px;margin-top:14px;line-height:1.5}
+.success-app .pr-focus b{display:block}
+.success-app .pr-actions{margin-top:16px}
+.success-app .pr-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.success-app .pr-msg{font-size:13px;color:#2b6d55;margin:8px 0}
+.success-app .pr-wa{margin-top:8px;font-size:13px}
+.success-app .pr-wa summary{cursor:pointer;color:#2b6d55;font-weight:600}
+.success-app .pr-wa pre{white-space:pre-wrap;font:13px/1.5 'DM Sans',sans-serif;background:#f6f8f4;border-radius:8px;padding:10px;margin:6px 0 0;overflow-wrap:anywhere}
+/* The team's editor */
+.success-app .pr-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:12px}
+.success-app .pr-form h3{font-size:14px;margin:14px 0 6px}
+.success-app .pr-item{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px}
+.success-app .pr-item textarea{flex:1;min-width:0}
+.success-app .pr-item select{max-width:42%}
+.success-app .pr-count{font-size:12.5px;color:#66756f;margin:8px 0}
+.success-app .pr-count.over{color:#a6513f;font-weight:700}
+.success-app .pr-status{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px;margin:8px 0}
+.success-app .pr-status b{color:#2b6d55}
+.success-app .pr-preview{border:1px solid #dfe7e1;border-radius:12px;padding:14px;background:#fff;position:sticky;top:12px}
+.success-app .pr-weeks{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+@media(max-width:900px){.success-app .pr-editor{grid-template-columns:minmax(0,1fr)}.success-app .pr-preview{position:static}}

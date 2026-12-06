@@ -17,6 +17,7 @@ import {cancelReasonLabel} from '@/lib/school-success/plan-changes';
 import {shortLabel,statusLabel} from '@/lib/school-success/day-status';
 import DayStatus from './day-status';
 import AiDraftPanel,{isTeam} from './ai-draft-panel';
+import PrincipalReportEditor from './principal-report-editor';
 import './lesson-records.css';
 
 const istToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
@@ -312,7 +313,7 @@ function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,
  </>;
 }
 
-// tab: 'day' | 'weekly' | 'overview'. compact: inside the principal's phone dashboard.
+// tab: 'day' | 'weekly' | 'overview' | 'report' (the weekly principal report, School Success team only). compact: inside the principal's phone dashboard.
 // tab (optional): shown screen, chosen outside (the principal's bottom tabs) — the tab strip is then hidden.
 // initial: a starting teacher, date, week or subject group; onSelect: told of every change of selection.
 export default function ReviewScreens({data,school:initialSchool='',reloadKey=0,onSaved,compact=false,initialTab='overview',tab:shownTab,initial={},onSelect,from='',to=''}){
@@ -326,10 +327,11 @@ export default function ReviewScreens({data,school:initialSchool='',reloadKey=0,
  const saved=m=>{setNotice(m);onSaved?.(m);};
  const common={sel,set,schools,teachers,reloadKey,onSaved:saved,actor:data?.actor};
  return <section className={'card lesson-records weekly-review review-screens'+(compact?' compact':'')}>
-  {!shownTab&&<div className="rs-tabs" role="tablist" aria-label="Review type">{(compact?[['day','Day-wise'],['weekly','Weekly'],['overview','Overview']]:[['day','Day-wise · period by period'],['weekly','Weekly · subject-wise'],['overview','Week overview']]).map(([k,l])=><button key={k} type="button" role="tab" aria-selected={tab===k} className={tab===k?'on':''} onClick={()=>{setTab(k);setNotice('');}}>{l}</button>)}</div>}
+  {!shownTab&&<div className="rs-tabs" role="tablist" aria-label="Review type">{(compact?[['day','Day-wise'],['weekly','Weekly'],['overview','Overview']]:[['day','Day-wise · period by period'],['weekly','Weekly · subject-wise'],['overview','Week overview'],...(isTeam(data?.actor)?[['report','Principal report']]:[])]).map(([k,l])=><button key={k} type="button" role="tab" aria-selected={tab===k} className={tab===k?'on':''} onClick={()=>{setTab(k);setNotice('');}}>{l}</button>)}</div>}
   {notice&&<p className="alert success" role="status">{notice}</p>}
   {tab==='day'&&<DayWise {...common}/>}
   {tab==='weekly'&&<WeeklySubject {...common}/>}
+  {tab==='report'&&isTeam(data?.actor)&&<PrincipalReportEditor sel={sel} set={set} schools={schools}/>}
   {tab==='overview'&&<WeekOverview sel={sel} set={set} schools={schools} roster={roster} reloadKey={reloadKey} from={from} to={to}
    openWeekly={(teacher,group)=>{set({teacher,group});setTab('weekly');}} openDay={(teacher,date)=>{set({teacher,date:date||(sel.week<=istToday()&&istToday()<=addDays(sel.week,6)?istToday():sel.week)});setTab('day');}}/>}
  </section>;

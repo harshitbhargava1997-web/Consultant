@@ -266,7 +266,7 @@
 .success-app .ta-cam{width:44px;height:44px;border-radius:12px;background:var(--mint);color:var(--green);display:grid;place-items:center;flex:none}
 .success-app .ta-empty{text-align:center;color:var(--muted);padding:14px 6px}.success-app .ta-empty p{margin:0 0 8px}
 .success-app .ta-note{font-size:11.5px;color:var(--muted);margin:8px 0 0}.success-app .ta-note.center{text-align:center;margin:14px 0}
-.success-app .ta-tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 6px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #1f3a2f0d}
+.success-app .ta-tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:8px 6px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #1f3a2f0d}
 .success-app .ta-tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted);position:relative;font-weight:600}
 .success-app .ta-tab-icon{width:52px;height:30px;border-radius:999px;display:grid;place-items:center}
 .success-app .ta-tab.on{color:var(--green)}.success-app .ta-tab.on .ta-tab-icon{background:var(--mint)}
