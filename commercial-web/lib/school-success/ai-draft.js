@@ -25,9 +25,11 @@ C (Needs support): The evidence points to a learning gap that needs follow-up.`;
 const PARTS=`Each plan lists its parts by name, such as the learning objective (or learning outcome), materials, teacher activity, student activity, practice, and review / check learning and next steps. Each written reflection answers two questions: (1) Did students achieve the learning outcome, and what went well in your class? (2) Which students need support, what learning gaps do they have, and what will you do next to support them?`;
 const NAMES=`Names are hidden: T1 is the teacher, S1 is the school, "a student" and "a colleague" stand for real people. Keep these codes as they are and do not guess names.`;
 const STYLE=`- Write to the teacher as "you", in warm, professional, plain English. Mention something specific from the lesson data in every feedback.
+- In the feedback and the focus, refer to a lesson by its day and topic (for example "Monday's oral test"), never by its code. Use the codes only in Lines to highlight.
+- Do not mention these rules or explain how the ratings are decided.
 - Each feedback is 3–4 sentences and under 1,500 characters.`;
 const LINES=`Lines to highlight:
-- [L<number>] <up to 3 short lines copied word for word from the plans or reflections that support your feedback, each starting with the lesson code it comes from>`;
+- [L<number>] <up to 3 short lines copied word for word from the teacher's own plans or reflections that support your feedback, each starting with the lesson code it comes from. Never quote the portal's labels, such as "After-class reflection: Not submitted">`;
 
 export const WEEKLY_INSTRUCTIONS=`You are helping a school academic reviewer draft a WEEKLY REVIEW for one teacher, for one class and subject, for one week. A human reviewer will read and edit your draft before the teacher sees it.
 
@@ -38,6 +40,7 @@ ${SCALE}
 Rules:
 - Use only what is written in the week below. Do not invent activities, results, numbers or student details.
 - Read the whole week in date order before writing. A gap reported early in the week may be fixed by a later lesson. Describe where students are at the END of the week, and never report an earlier problem as still open if a later reflection says it improved or was fixed.
+- Check that each lesson's topic matches its learning outcome and activities, and that the student activity says what students do (not only what the teacher will do). A plan whose topic and outcome do not match, for example a topic about question answers with an outcome about paragraph writing, needs a closer match: say so in the Planning feedback, and Planning cannot be A.
 - Planning is C if any regular period's learning objective (or outcome) only names the topic (for example "Subtraction." or "Repeat subtraction."), or if most plans leave the practice part or the review / next step part blank or missing.
 - Execution cannot be A if fewer than half of the periods have a written reflection.
 - A reflection marked "recording only" was spoken, and you cannot hear it: treat it as not available, and do not guess what it says.
@@ -66,6 +69,7 @@ ${SCALE}
 
 Rules:
 - Use only what is written below. Do not invent activities, results, numbers or student details.
+- Check that the topic matches the learning outcome and activities, and that the student activity says what students do (not only what the teacher will do). If the topic and outcome do not match, say so in the Planning feedback, and Planning cannot be A.
 - Planning is C if the learning objective (or outcome) only names the topic (for example "Subtraction."), or if the practice part and the review / next step part are both blank or missing.
 - A reflection marked "recording only" was spoken, and you cannot hear it: treat it as not available, and do not guess what it says.
 - If there is no written reflection, write "Not enough evidence" instead of an Execution rating, and say in the Execution feedback that a reflection after class would help.
@@ -157,6 +161,8 @@ export function parseReply(raw,{kind='weekly',names={},refs={}}={}){
  const known=new Set(['T1','S1',...Object.keys(refs)]),unknown=new Set();
  for(const m of text.matchAll(/(?<![\p{L}\p{N}])([TSLP])(\d{1,3})(?![\p{L}\p{N}])/gu)){const code=m[1]+m[2];if(m[1]==='P')continue;if(!known.has(code))unknown.add(code);}
  const restore=t=>tidy(t)
+  // "Monday's period (L1)" → "Monday's period": a code in brackets only repeats what the sentence already says.
+  .replace(/[ \t]*\(\s*(L\d{1,3}(?:\s*(?:,|and|&)\s*L\d{1,3})*)\s*\)/gu,(all,list)=>list.match(/L\d{1,3}/g).every(c=>refs[c])?'':all)
   .replace(/\[?(?<![\p{L}\p{N}])(L\d{1,3})(?![\p{L}\p{N}])\]?/gu,(all,code)=>{const l=refs[code];return l?`the ${dayName(l.plannedDate)} lesson (P${l.dayNumber||'—'})`:all;})
   .replace(/(?<![\p{L}\p{N}])T1(?![\p{L}\p{N}])/gu,names.T1||'you').replace(/(?<![\p{L}\p{N}])S1(?![\p{L}\p{N}])/gu,names.S1||'the school')
   .replace(/\n{3,}/g,'\n\n');

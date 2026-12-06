@@ -93,3 +93,21 @@ test('quoted lines mark the whole sentence that holds them; lines not found are 
  assert.deepEqual(again.notFound,['Not in the plans']);
  assert.equal(norm('  “Repeat — subtraction.”  '),'repeat - subtraction');
 });
+
+test('codes in brackets are dropped from the feedback; the instructions keep codes out of the feedback',()=>{
+ const r=parseReply(`PLANNING: B
+Planning feedback: The one to tighten is Monday's period (L1), where the outcome is hard to observe. Both revision lessons (L1, L2) use the board. See also (L9). In L2 you used matching.
+EXECUTION: Not enough evidence
+Execution feedback: None.
+Focus for next week: Write a reflection after every class.
+Lines to highlight:
+
+* [L1] Students name 10 classroom objects`,{kind:'weekly',refs});
+ assert.equal(r.planning.note,"The one to tighten is Monday's period, where the outcome is hard to observe. Both revision lessons use the board. See also (L9). In the Wednesday lesson (P3) you used matching.");
+ assert.deepEqual(r.unknownCodes,['L9']);
+ assert.deepEqual(r.lines,[{ref:'L1',text:'Students name 10 classroom objects'}]);
+ for(const t of [WEEKLY_INSTRUCTIONS,PERIOD_INSTRUCTIONS]){
+  assert.match(t,/never by its code/);assert.match(t,/Do not mention these rules/);
+  assert.match(t,/topic matches .*learning outcome/);assert.match(t,/Never quote the portal's labels/);
+ }
+});
