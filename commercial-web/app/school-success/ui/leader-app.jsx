@@ -5,20 +5,21 @@
 // subject-wise review (with period reviews alongside) and the Feedback list (weekly and period reviews, with the
 // teacher's "Noted"). Reads the same school-scoped data as before.
 import {useEffect,useMemo,useState} from 'react';
-import {CalendarDays,ChevronRight,CircleCheck,KeyRound,LogOut,X,MessageSquareText,ArrowLeft,RefreshCw,House,CalendarRange,CalendarCheck2,FileDown} from 'lucide-react';
+import {CalendarDays,ChevronRight,CircleCheck,KeyRound,LogOut,X,MessageSquareText,ArrowLeft,RefreshCw,House,CalendarRange,CalendarCheck2,FileDown,ChartColumn} from 'lucide-react';
 import {buildLessonRecords,formatDay} from '@/lib/school-success/lesson-records';
 import {MAX_RANGE_DAYS,rangeFor,initials,leaderHome,feedbackItems,subjectLabel} from '@/lib/school-success/leader-home';
 import {weekRange} from '@/lib/school-success/day-periods';
 import ReviewScreens from './review-screens';
 import TeacherPinAdmin from './teacher-pin-admin';
 import LeaderLessonPdf from './leader-lesson-pdf';
+import LeaderReport from './leader-report';
 import {browserClient} from '@/lib/supabase';
 
 const istToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
 const addDays=(day,n)=>new Date(Date.parse(day+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
 const tone=name=>['c1','c2','c3','c4'][[...String(name)].reduce((n,c)=>n+c.charCodeAt(0),0)%4];
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
-const TABS=[['home',House,'This week'],['day',CalendarDays,'Day'],['weekly',CalendarRange,'Weekly'],['feedback',MessageSquareText,'Feedback']];
+const TABS=[['home',House,'This week'],['day',CalendarDays,'Day'],['weekly',CalendarRange,'Weekly'],['report',ChartColumn,'Report'],['feedback',MessageSquareText,'Feedback']];
 
 function SubjectChip({s,showWeek,onOpen}){
  const state=s.done?(s.weekly?'✓ Weekly review done':'✓ Reviewed'):s.reviewed?s.reviewed+' of '+s.periods+' reviewed':'Awaiting review';
@@ -67,6 +68,7 @@ export default function LeaderApp({data,refresh}){
 
  if(view==='pdf')return shell(<><div className="ta-title"><button type="button" className="ta-back" aria-label="Back" onClick={()=>setView('')}><ArrowLeft size={18}/></button><h2>Download lesson PDF</h2></div><LeaderLessonPdf data={data} refresh={refresh} teachers={teachers}/></>);
  if(view==='pins')return shell(<><div className="ta-title"><button type="button" className="ta-back" aria-label="Back" onClick={()=>setView('')}><ArrowLeft size={18}/></button><h2>Teacher PINs</h2></div><TeacherPinAdmin schools={school?[school]:[]} initialSchool={school} open/></>);
+ if(tab==='report')return shell(<>{title('Weekly report','From your School Success team')}<LeaderReport school={school}/></>);
  if(tab==='day'||tab==='weekly')return shell(<>
   {title(tab==='day'?'Day-wise review':'Weekly review',tab==='day'?'Every period of one teacher’s day':'One subject’s week · period reviews alongside')}
   <ReviewScreens key={tab+focus.n} compact tab={tab} data={data} school={school} initial={focus} onSelect={s=>setFocus(f=>f.teacher===s.teacher&&f.date===s.date&&f.week===s.week&&f.group===s.group?f:{...f,teacher:s.teacher,date:s.date,week:s.week,group:s.group})} onSaved={reload}/>

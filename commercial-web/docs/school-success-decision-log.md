@@ -148,6 +148,19 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Two reports discussed, with a mock-up for each:
   - a short **weekly principal report** (portal, WhatsApp text, one-page PDF);
   - a **monthly 360° report** (a summary page, teacher cards, today's tables as an appendix).
-- Owner: **keep as ideas, not being built now**. Saved in `school-success-report-ideas.md`.
+- Owner: **keep as ideas, not being built now**. Saved in `school-success-report-ideas.md`. (Later the same day the owner asked for the weekly report to be built: see below, PR 103. The monthly report stays parked.)
 - Owner noticed content (book) usage missing from the 360° report while preparation time shows. Likely cause: activity names in the usage file that the portal skips without saying so. Waiting for the names from the file. No change made.
 
+## 6 December: weekly principal report
+- The owner liked the weekly report mock-up and asked for it **in the principal portal and as a WhatsApp message with the full report attached as a PDF**, the PDF looking like the portal, with graphs.
+- Weekly report every week; the Teacher 360° combined PDF stays the detailed pack, monthly or on request.
+- Prepared and published by the School Success team only; principals, coordinators and owners read it in a new **Report** tab. Numbers are worked out on the server; words are written by the team, by hand or with the masked Copy for AI. No AI or provider name shown to schools.
+- Sharing uses the phone's share menu (PDF + message together); otherwise the PDF downloads and the message is copied. The portal does not send WhatsApp messages itself.
+- No database change: each report is a School Success setting with earlier versions kept and an audit row per publish. Details: `school-success-weekly-principal-report.md`.
+- Released as PR 103 (6 December).
+
+## 6 December: Teacher 360° combined PDF as a school report
+- Owner request: the combined PDF downloaded as a "bulk" file; it should come out as a consolidated report with the school name and the review period, easy to send to school owners.
+- No separate cover page (the PDF still opens on the consolidated tables). The first page reads "School 360° report · School overview", the school name and "Review period: 1 Nov – 30 Nov 2026 | N teachers | N working days"; every page footer names the school and the period.
+- File names: "School 360 report - <school> - 1 Nov to 30 Nov 2026.pdf" (one school selected), "School 360 report - N schools - …" for several, "Teacher 360 report - <teacher> - <school> - …" for one teacher, and the ZIP and KPI workbook to match. The card is now "School report downloads".
+- Released as PR 104 (6 December).

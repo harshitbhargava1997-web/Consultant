@@ -1,6 +1,6 @@
-# Parked: weekly and monthly reports for principals and owners
+# Weekly and monthly reports for principals and owners
 
-Status: **ideas only, not being built** (owner decision, 6 December 2026). Pick these up only when the owner asks.
+Status (6 December 2026): the **weekly report was built and released** (PR 103; what was built: `school-success-weekly-principal-report.md`). The **monthly 360° report stays an idea, not being built**; pick it up only when the owner asks. The weekly section below is the original proposal, kept for the record.
 
 ## Mock-ups
 

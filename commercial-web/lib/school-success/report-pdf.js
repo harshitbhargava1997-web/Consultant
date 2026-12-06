@@ -8,6 +8,8 @@ import {formatReportDuration as duration} from './report-units.js';
 // Files that belong in lesson documentation rather than the usage report: generated preparation PDFs,
 // audio recordings and after-class reflections. They are not deleted; they stay in lesson records.
 export const LESSON_DOCUMENTATION_ONLY = ['Lesson plans submitted', 'After-class reflections', 'Audio recordings (previous portal)'];
+import { reviewPeriodText, reportPdfName } from './report-pdf-names.js';
+export { reviewPeriodText, reportPdfName };
 // options.lessonDocs(profile) -> [{grade, section, subject, lessons, url}] adds the lesson-documentation summary.
 export function createReportPdf(profiles, from, to, settings, comparison, options = {}) {
     if (!profiles.length)
@@ -48,13 +50,14 @@ export function createReportPdf(profiles, from, to, settings, comparison, option
     }
     const usageKpis = [0, 1, 2, 3].filter(i => settings.quantitative && settings.daily[i] > 0 && includedMetric(i, settings));
     const evidenceKpis = [0, 1, 2, 3, 4, 5].filter(i => settings.qualitative && settings.sections.evidence && settings.evidence[i] > 0);
-    const schools = [...new Set(profiles.map(p => p.school))];
+    const schools = [...new Set(profiles.map(p => p.school))], period = reviewPeriodText(from, to), starts = [];
     for (const school of schools) {
         if (school !== schools[0])
             doc.addPage();
+        starts.push([doc.getNumberOfPages(), school]);
         y = 20;
         const group = profiles.filter(p => p.school === school);
-        banner('School overview', school, `${from} to ${to}  |  ${group.length} teachers  |  ${group[0].days} working days`);
+        banner('School 360° report  ·  School overview', school, `Review period: ${period}  |  ${group.length} ${group.length === 1 ? 'teacher' : 'teachers'}  |  ${group[0].days} working days`);
         const holidays = [...new Set(group.flatMap(p => p.holidays))].filter(d => d >= from && d <= to);
         paragraph('Excluded holiday dates: ' + (holidays.join(', ') || 'None') + '.');
         for (const i of [0, 1, 2, 3]) {
@@ -75,7 +78,7 @@ export function createReportPdf(profiles, from, to, settings, comparison, option
         if (comparison) {
             doc.addPage();
             y = 20;
-            banner('Period comparison', school, 'School usage at a glance');
+            banner('Period comparison', school, `School usage at a glance  |  Review period: ${period}`);
             const changes = compareProfiles(group, comparison);
             const previousHeading = `Previous time\n${comparison.from}\nto ${comparison.to}`, currentHeading = `Current time\n${from}\nto ${to}`;
             const difference = (before, now) => (now - before > 0 ? '+' : '') + duration(now - before);
@@ -87,7 +90,7 @@ export function createReportPdf(profiles, from, to, settings, comparison, option
         for (const p of group) {
             doc.addPage();
             y = 20;
-            banner('Teacher profile', p.name, `${p.school}  |  ${from} to ${to}  |  ${p.days} working days`);
+            banner('Teacher profile', p.name, `${p.school}  |  Review period: ${period}  |  ${p.days} working days`);
             if (usageKpis.length) {
                 heading('Usage against benchmark');
                 table(['Resource', 'Recorded', 'Target', 'Attainment', 'Status'], usageKpis.map(i => { const m = p.metrics[i]; return [m.label, duration(m.actual), duration(m.target), m.percent === null ? '—' : m.percent.toFixed(0) + '%', m.status]; }));
@@ -156,10 +159,17 @@ export function createReportPdf(profiles, from, to, settings, comparison, option
         doc.setPage(i);
         doc.setDrawColor('#d8e4e2');
         doc.line(16, 281, 194, 281);
-        text('SCHOOL SUCCESS  |  Private academic review', 16, 287, 8, '#677c82');
+        const school = starts.filter(([page]) => page <= i).pop()?.[1] || schools[0];
+        // A long school name is shortened so the period and "Private academic review" always fit.
+        doc.setFont('Report', 'normal'); doc.setFontSize(8);
+        const footer = name => `SCHOOL SUCCESS  |  ${name}  |  ${period}  |  Private academic review`;
+        let name = school;
+        while (name.length > 8 && doc.getTextWidth(footer(name)) > 160) name = name.slice(0, -2).trimEnd() + '…';
+        while (name.endsWith('……')) name = name.slice(0, -1);
+        text(footer(name), 16, 287, 8, '#677c82');
         text(`${i} / ${total}`, 194, 287, 8, '#677c82');
     }
-    doc.setProperties({ title: 'Teacher 360 Academic Review', subject: `${from} to ${to}`, creator: 'School Success' });
+    doc.setProperties({ title: (profiles.length === 1 ? 'Teacher 360 report · ' + profiles[0].name : 'School 360 report · ' + (schools.length === 1 ? schools[0] : schools.length + ' schools')), subject: 'Review period: ' + period, creator: 'School Success' });
     return doc;
 }
 
