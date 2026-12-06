@@ -89,7 +89,7 @@ export function LessonReviewDialog({recordId,onClose,onSaved}) {
    <form onSubmit={save}><h3>Academic review</h3><p className="hint">Review either area or both. Add one or two sentences for each rating.</p>
     {Object.entries(reviewCriteria).map(([key,c])=><fieldset key={key} className="review-criterion" disabled={saving}><legend>{c.label}</legend><p>{c.question}</p>
      <label className="field"><span>{c.label} rating</span><select value={draft[key]?.level||''} onChange={e=>edit(key,'level',e.target.value)}><option value="">Not reviewed</option>{Object.entries(reviewLevels).map(([level,label])=><option key={level} value={level}>{level} · {label}</option>)}</select></label>
-     {draft[key]?.level&&<><p className="hint">{c[draft[key].level]}</p><label className="field"><span>{c.label} feedback</span><textarea rows={2} maxLength={500} required value={draft[key].note||''} onChange={e=>edit(key,'note',e.target.value)}/></label></>}
+     {draft[key]?.level&&<><p className="hint">{c[draft[key].level]}</p><label className="field"><span>{c.label} feedback</span><textarea rows={2} maxLength={1500} required value={draft[key].note||''} onChange={e=>edit(key,'note',e.target.value)}/></label></>}
     </fieldset>)}
     <div className="modal-actions"><button type="button" className="button" disabled={saving} onClick={onClose}>Cancel</button><button className="button primary" disabled={saving||!Object.values(draft).some(v=>v.level)||Object.values(draft).some(v=>v.level&&!v.note?.trim())}>{saving?'Saving…':'Save feedback'}</button></div>
    </form>

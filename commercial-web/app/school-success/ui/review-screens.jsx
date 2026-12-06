@@ -16,6 +16,7 @@ import {periodName} from '@/lib/school-success/period-number';
 import {cancelReasonLabel} from '@/lib/school-success/plan-changes';
 import {shortLabel,statusLabel} from '@/lib/school-success/day-status';
 import DayStatus from './day-status';
+import AiDraftPanel,{isTeam} from './ai-draft-panel';
 import './lesson-records.css';
 
 const istToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
@@ -34,26 +35,47 @@ const dayApi=body=>post('/api/school-success/day-status',body);
 const hasEvidence=l=>l.activities.length||l.writing.length||(l.remedial||[]).length||(l.portfolio||[]).length;
 const hasReflection=l=>l.reflections.length||(l.writtenReflections||[]).length;
 function Files({title,files}){if(!files?.length)return null;return <div className="wr-files"><span>{title}</span>{files.map(f=><a key={f.url} href={f.url} target="_blank" rel="noopener noreferrer">{f.label}<ArrowUpRight size={13}/></a>)}</div>;}
-function Ratings({draft,edit,disabled}){
- return Object.entries(reviewCriteria).map(([key,c])=><fieldset key={key} className="review-criterion" disabled={disabled}><legend>{c.label}</legend><p>{c.question}</p>
+// Review notes allow 1,500 characters (owner decision, 6 December 2026). A form filled from a pasted reply (School
+// Success team only) marks Execution as a draft: it was judged from the written reflections alone, so the reviewer
+// confirms or changes it after checking the photos, videos and student work, and only then can save.
+function Ratings({draft,edit,disabled,d}){
+ return Object.entries(reviewCriteria).map(([key,c])=>{const draftExec=key==='execution'&&d?.drafted;
+  return <fieldset key={key} className={'review-criterion'+(draftExec&&d.pending?' ai-pending':'')} disabled={disabled}><legend>{c.label}</legend><p>{c.question}</p>
+  {draftExec&&<p className="ai-note">Draft based on the teacher's reflection only. Check the photos, videos and student work before confirming.</p>}
+  {draftExec&&d.noEvidence&&!draft.execution?.level&&<p className="ai-note">No written reflections submitted. Set Execution from the photos and student work, or leave it unrated.</p>}
   <label className="field"><span>{c.label} rating</span><select value={draft[key]?.level||''} onChange={e=>edit(key,'level',e.target.value)}><option value="">Not reviewed</option>{Object.entries(reviewLevels).map(([level,label])=><option key={level} value={level}>{level} · {label}</option>)}</select></label>
-  {draft[key]?.level&&<><p className="hint">{c[draft[key].level]}</p><label className="field"><span>{c.label} feedback</span><textarea rows={2} maxLength={500} required value={draft[key].note||''} onChange={e=>edit(key,'note',e.target.value)}/></label></>}
- </fieldset>);
+  {draftExec&&d.pending&&<div className="ai-confirm"><span>Checked the photos, videos and student work?</span><button type="button" className="button" onClick={d.confirm}><CircleCheck size={15}/>Confirm Execution rating</button><small>Or choose a different rating above.</small></div>}
+  {draft[key]?.level&&<><p className="hint">{c[draft[key].level]}</p><label className="field"><span>{c.label} feedback</span><textarea rows={draft[key].note?.length>300?5:2} maxLength={1500} required value={draft[key].note||''} onChange={e=>edit(key,'note',e.target.value)}/></label></>}
+ </fieldset>;});
 }
 const ratingsReady=d=>Object.values(d).some(v=>v.level)&&!Object.values(d).some(v=>v.level&&!v.note?.trim());
+const pendingHint=<p className="ai-warn">Confirm or change the Execution rating before saving.</p>;
 const ratingsOf=d=>Object.fromEntries(Object.entries(d).filter(([,v])=>v.level).map(([k,v])=>[k,{level:v.level,note:v.note.trim()}]));
 function useDraft(){const [draft,setDraft]=useState({}),[marks,setMarks]=useState([]),requestId=useRef(null);
- return {draft,marks,requestId,reset(){setDraft({});setMarks([]);requestId.current=null;},edit(key,field,value){requestId.current=null;setDraft(o=>({...o,[key]:{...o[key],[field]:value}}));},
+ // Filled from a pasted reply: the suggested highlights, whether Execution still needs confirming, and what was filled
+ // (to record, for Super Admin, whether the reviewer changed it).
+ const [drafted,setDrafted]=useState(null),[pending,setPending]=useState(false),filled=useRef('');
+ return {draft,marks,requestId,drafted:Boolean(drafted),noEvidence:Boolean(drafted?.noEvidence),pending,suggested:new Set(drafted?.marks||[]),
+  reset(){setDraft({});setMarks([]);requestId.current=null;setDrafted(null);setPending(false);filled.current='';},
+  edit(key,field,value){requestId.current=null;if(key==='execution'&&field==='level')setPending(false);setDraft(o=>({...o,[key]:{...o[key],[field]:value}}));},
+  confirm(){requestId.current=null;setPending(false);},
+  fill({planning,execution,noEvidence,marks:list},snapshot){requestId.current=null;setDraft(Object.fromEntries(Object.entries({planning,execution}).filter(([,v])=>v)));setMarks(list);
+   setDrafted({noEvidence,marks:list.map(markKey)});setPending(Boolean(execution));filled.current=JSON.stringify(snapshot);},
+  assist(review){return filled.current?{fromReply:true,edited:JSON.stringify(review)!==filled.current}:undefined;},
   mark(m){requestId.current=null;setMarks(list=>toggleMark(list,m));},
   // Start from a saved review (editing): its ratings, remarks and highlights.
   load(review,highlights){requestId.current=null;setDraft(Object.fromEntries(Object.keys(reviewCriteria).filter(k=>review?.[k]).map(k=>[k,{level:review[k].level,note:review[k].note}])));setMarks(highlights||[]);}};}
 const withMarks=(review,marks)=>marks.length?{...review,highlights:marks}:review;
+// The review exactly as it would be saved from the filled form, to tell later whether the reviewer changed it.
+const filledReview=({planning,execution,focus,marks},weekly)=>withMarks({...ratingsOf(Object.fromEntries(Object.entries({planning,execution}).filter(([,v])=>v))),...(weekly?{focus:String(focus||'').trim()}:{})},marks);
+// Super Admin only: whether a saved review was filled from a pasted reply (never shown to anyone else).
+function AssistTag({note}){return note?<small className="ai-tag">Filled from a pasted reply · {note.edited?'edited before saving':'saved unchanged'}</small>:null;}
 // Sentences of a plan field or reflection answer. When onMark is given, each sentence can be tapped to mark it
 // yellow (and tapped again to remove it); otherwise saved highlights are shown.
-function MarkText({record,field,text,marks,onMark,saved}){
+function MarkText({record,field,text,marks,onMark,saved,suggested}){
  const list=sentences(text);
  return <p className="hl-text">{list.map((t,i)=>{const k=markKey({record,field,text:t}),on=marks.has(k),old=!on&&saved?.has(k);
-  return <span key={i}>{onMark?<button type="button" className={'hl-line'+(on?' on':old?' saved':'')} aria-pressed={on} onClick={()=>onMark({record,field,text:t})}>{t}</button>:on?<mark className="hl-mark">{t}</mark>:t}{i<list.length-1?' ':''}</span>;})}</p>;
+  return <span key={i}>{onMark?<button type="button" className={'hl-line'+(on?' on':old?' saved':'')+(on&&suggested?.has(k)?' sug':'')} aria-pressed={on} onClick={()=>onMark({record,field,text:t})}>{t}</button>:on?<mark className="hl-mark">{t}</mark>:t}{i<list.length-1?' ':''}</span>;})}</p>;
 }
 const reviewLabel=r=>(r.weekly?'Weekly review':'Review')+(r.date?' · '+formatDay(String(r.date).slice(0,10)):'')+(r.by?' · '+r.by:'');
 
@@ -70,23 +92,23 @@ function PlanChangeNote({change,teacher}){
   {change.original&&<details><summary>View changes · first submitted plan</summary><p><b>Topic:</b> {change.original.topic||'—'}</p><pre className="wr-orig">{change.original.reflection}</pre></details>}
  </div>;
 }
-function PeriodCard({l,showClass,open,onOpen,onClose,onSaved,actor,outside,onEditWeekly}){
+function PeriodCard({l,showClass,open,onOpen,onClose,onSaved,actor,outside,onEditWeekly,draftFor,assist}){
  const d=useDraft(),[saving,setSaving]=useState(false),[error,setError]=useState(''),[editing,setEditing]=useState(null);
  const formOpen=open||Boolean(editing);
  const saved=lessonMarks(l),draftMarks=new Set(d.marks.map(markKey));
- const marking=formOpen?{marks:draftMarks,onMark:d.mark}:outside?{marks:outside.marks,onMark:outside.onMark,saved}:{marks:saved};
+ const marking=formOpen?{marks:draftMarks,onMark:d.mark,suggested:d.suggested}:outside?{marks:outside.marks,onMark:outside.onMark,saved,suggested:outside.suggested}:{marks:saved};
  const reviews=l.reviews||[];
  function startEdit(r){setEditing(r);d.load(r.review,r.highlights);setError('');}
  function close(){d.reset();setEditing(null);setError('');onClose?.();}
- async function save(e){e.preventDefault();if(saving||!ratingsReady(d.draft))return;setSaving(true);setError('');
-  try{d.requestId.current ||= crypto.randomUUID();const review=withMarks(ratingsOf(d.draft),d.marks);
-   if(editing)await lessonApi({action:'edit',recordId:l.recordId,reviewKey:editing.key,requestId:d.requestId.current,review});
-   else await lessonApi({action:'save',recordId:l.recordId,requestId:d.requestId.current,review});
+ async function save(e){e.preventDefault();if(saving||!ratingsReady(d.draft)||d.pending)return;setSaving(true);setError('');
+  try{d.requestId.current ||= crypto.randomUUID();const review=withMarks(ratingsOf(d.draft),d.marks),assist=d.assist(review);
+   if(editing)await lessonApi({action:'edit',recordId:l.recordId,reviewKey:editing.key,requestId:d.requestId.current,review,...(assist?{assist}:{})});
+   else await lessonApi({action:'save',recordId:l.recordId,requestId:d.requestId.current,review,...(assist?{assist}:{})});
    const was=editing;d.reset();setEditing(null);onSaved?.(was?'updated':'saved');}catch(e){setError(e.message);}finally{setSaving(false);}}
  return <article className={'wr-period'+(formOpen?' open':'')}>
   <div className="wr-period-head"><span className="ta-pnum">{periodName(l.dayNumber)}</span>{typeName[l.periodType]&&<span className={'wr-ptype '+l.periodType}>{typeName[l.periodType]}</span>}<b>{showClass?classOf(l)+' — ':''}{l.topic}</b>{l.planChange?.edits>0&&<span className="pill blue" title={'Edited by the teacher '+formatStamp(l.planChange.editedAt)}>Edited</span>}{l.feedback?<span className="pill green">{l.feedback.weekly?'Weekly review':'Reviewed'}</span>:l.periodType==='substitute'?<span className="pill">Substitute · not for review</span>:<span className="pill amber">Awaiting review</span>}{!formOpen&&onOpen&&<button type="button" className="button" onClick={onOpen}><ClipboardCheck size={15}/>{l.feedback?'Add a review':'Review this period'}</button>}</div>
   {reviews.map(r=>{const can=mayEditReview(actor,{by:r.author});return <div className={'wr-done'+(editing?.key===r.key?' editing':'')} key={r.key||r.date}>
-   <b>{reviewLabel(r)}</b>{r.editedBy&&<small className="wr-edited"><em>Updated</em>{r.editedBy!==r.by?'by '+r.editedBy:''}</small>}<p>{r.weekly?String(r.text).split('\n\n').slice(1).join('\n\n'):r.text}</p>
+   <b>{reviewLabel(r)}</b>{actor?.isSuperAdmin&&<AssistTag note={assist?.[r.id]}/>}{r.editedBy&&<small className="wr-edited"><em>Updated</em>{r.editedBy!==r.by?'by '+r.editedBy:''}</small>}<p>{r.weekly?String(r.text).split('\n\n').slice(1).join('\n\n'):r.text}</p>
    {r.highlights?.filter(h=>String(h.record)===String(l.recordId)).length>0&&<small className="wr-hl-count"><Highlighter size={12}/>{r.highlights.filter(h=>String(h.record)===String(l.recordId)).length} highlighted in this period</small>}
    {can&&!formOpen&&(r.weekly?onEditWeekly&&<button type="button" className="text-button" onClick={()=>onEditWeekly(r)}><Pencil size={13}/>Edit weekly review</button>
     :<button type="button" className="text-button" onClick={()=>startEdit(r)}><Pencil size={13}/>Edit</button>)}
@@ -100,9 +122,11 @@ function PeriodCard({l,showClass,open,onOpen,onClose,onSaved,actor,outside,onEdi
   {!hasEvidence(l)&&!hasReflection(l)&&<p className="hint">No classroom evidence or reflection yet.</p>}
   {formOpen&&<form className="wr-inline" onSubmit={save}><h4>{editing?'Edit review · '+periodName(l.dayNumber):'Review '+periodName(l.dayNumber)}</h4>{error&&<p className="alert error" role="alert">{error}</p>}
    {editing&&<p className="hint">The earlier version is kept. {l.teacher||'The teacher'} will see this review as updated{editing.notedAt?' and can mark it noted again':''}.</p>}
-   <Ratings draft={d.draft} edit={d.edit} disabled={saving}/>
+   {!editing&&draftFor&&isTeam(actor)&&<AiDraftPanel kind="period" {...draftFor} teacher={l.teacher||draftFor.teacher} lessons={[l]} disabled={saving} onFill={v=>d.fill(v,filledReview(v,false))}/>}
+   <Ratings draft={d.draft} edit={d.edit} disabled={saving} d={d}/>
    <p className="wr-hl-count"><Highlighter size={12}/>{d.marks.length?d.marks.length+(d.marks.length===1?' line':' lines')+' highlighted':'No lines highlighted'}</p>
-   <div className="modal-actions"><button type="button" className="button" disabled={saving} onClick={close}>Cancel</button><button className="button primary" disabled={saving||!ratingsReady(d.draft)}>{saving?'Saving…':editing?'Save changes':'Save review for '+periodName(l.dayNumber)}</button></div></form>}
+   {d.pending&&pendingHint}
+   <div className="modal-actions"><button type="button" className="button" disabled={saving} onClick={close}>Cancel</button><button className="button primary" disabled={saving||!ratingsReady(d.draft)||d.pending}>{saving?'Saving…':editing?'Save changes':'Save review for '+periodName(l.dayNumber)}</button></div></form>}
  </article>;
 }
 function Stats({items}){return <div className="wr-stats">{items.map(([n,l])=><div key={l}><strong>{n}</strong><span>{l}</span></div>)}</div>;}
@@ -141,7 +165,7 @@ function DayWise({sel,set,schools,teachers,reloadKey,onSaved,actor}){
   :!day.length?<p className="hint">{sel.teacher} has no lesson plans for {longDay(sel.date)}.</p>
   :<>
    <Stats items={[[day.length,'Periods planned'],[day.filter(hasEvidence).length,'With classroom evidence'],[day.filter(hasReflection).length,'With after-class reflection'],[day.filter(l=>l.feedback).length,'Reviewed']]}/>
-   {shown.map(l=><PeriodCard key={l.key} l={l} showClass actor={actor} open={open===l.key} onOpen={()=>setOpen(l.key)} onClose={()=>setOpen('')} onSaved={how=>{setOpen('');reload();onSaved?.((how==='updated'?'Review updated for ':'Review saved for ')+periodName(l.dayNumber)+'. '+sel.teacher+' will see it in their Feedback tab.');}}/>)}
+   {shown.map(l=><PeriodCard key={l.key} l={l} showClass actor={actor} draftFor={{school:sel.school,teacher:sel.teacher,colleagues:teachers}} assist={view?.assist} open={open===l.key} onOpen={()=>setOpen(l.key)} onClose={()=>setOpen('')} onSaved={how=>{setOpen('');reload();onSaved?.((how==='updated'?'Review updated for ':'Review saved for ')+periodName(l.dayNumber)+'. '+sel.teacher+' will see it in their Feedback tab.');}}/>)}
    {!shown.length&&<p className="hint">Every period of this day has been reviewed.</p>}
   </>}
  </>;
@@ -152,15 +176,15 @@ function WeeklySubject({sel,set,schools,teachers,reloadKey,onSaved,actor}){
  const groups=view?.groups||[],group=groups.find(g=>g.key===sel.group)||groups[0];
  const d=useDraft(),[focus,setFocus]=useState(''),[saving,setSaving]=useState(false),[saveError,setSaveError]=useState(''),[open,setOpen]=useState(''),[editing,setEditing]=useState(null),formRef=useRef(null);
  useEffect(()=>{d.reset();setFocus('');setEditing(null);},[group?.key,range.from,sel.teacher]);
- const weeklyMarks={marks:new Set(d.marks.map(markKey)),onMark:d.mark};
+ const weeklyMarks={marks:new Set(d.marks.map(markKey)),onMark:d.mark,suggested:d.suggested};
  function startEdit(r){setEditing(r);d.load(r.review,r.highlights);setFocus(r.review?.focus||'');setSaveError('');setTimeout(()=>formRef.current?.scrollIntoView({behavior:'smooth',block:'start'}),50);}
  function cancelEdit(){setEditing(null);d.reset();setFocus('');}
  const thisWeek=weekRange(istToday()).from,lastWeek=weekRange(addDays(istToday(),-7)).from;
- const ready=ratingsReady(d.draft)&&focus.trim();
+ const ready=ratingsReady(d.draft)&&focus.trim()&&!d.pending;
  async function save(e){e.preventDefault();if(saving||!ready||!group)return;setSaving(true);setSaveError('');
-  try{d.requestId.current ||= crypto.randomUUID();const review=withMarks({...ratingsOf(d.draft),focus:focus.trim()},d.marks);
-   const r=editing?await lessonApi({action:'edit',recordId:editing.recordId,reviewKey:editing.id,requestId:d.requestId.current,review})
-    :await weeklyApi({action:'save',school:sel.school,teacher:sel.teacher,week:range.from,grade:group.grade,section:group.section,subject:group.subject,requestId:d.requestId.current,review});
+  try{d.requestId.current ||= crypto.randomUUID();const review=withMarks({...ratingsOf(d.draft),focus:focus.trim()},d.marks),assist=d.assist(review),extra=assist?{assist}:{};
+   const r=editing?await lessonApi({action:'edit',recordId:editing.recordId,reviewKey:editing.id,requestId:d.requestId.current,review,...extra})
+    :await weeklyApi({action:'save',school:sel.school,teacher:sel.teacher,week:range.from,grade:group.grade,section:group.section,subject:group.subject,requestId:d.requestId.current,review,...extra});
    const was=editing;d.reset();setFocus('');setEditing(null);reload();onSaved?.((was?'Weekly review updated for ':'Weekly review saved for ')+r.periods+(r.periods===1?' period':' periods')+'. '+sel.teacher+' will see it in their Feedback tab.');
   }catch(e){setSaveError(e.message);}finally{setSaving(false);}}
  const days=group?[...new Set(group.lessons.map(l=>l.plannedDate))]:[];
@@ -177,17 +201,20 @@ function WeeklySubject({sel,set,schools,teachers,reloadKey,onSaved,actor}){
   :!groups.length?<p className="hint">{sel.teacher} has no lesson plans for {weekLabel(range.from,range.to)}.</p>
   :group&&<>
    <Stats items={[[group.periods,'Periods planned'],[group.withEvidence,'With classroom evidence'],[group.reflections,'With after-class reflection'],[group.lessons.filter(l=>l.feedback).length,'Reviewed']]}/>
-   {days.map(day=><div className="wr-day" key={day}><h3>{weekday(day)}</h3>{group.lessons.filter(l=>l.plannedDate===day).map(l=><PeriodCard key={l.key} l={l} actor={actor} outside={weeklyMarks} onEditWeekly={r=>{const w=group.reviews.find(x=>x.id===r.key);if(w)startEdit(w);}} open={open===l.key} onOpen={()=>setOpen(l.key)} onClose={()=>setOpen('')} onSaved={how=>{setOpen('');reload();onSaved?.((how==='updated'?'Review updated for ':'Review saved for ')+periodName(l.dayNumber)+'.');}}/>)}</div>)}
-   {group.reviews.length>0&&<section className="wr-earlier"><h3>Weekly reviews for this week</h3>{group.reviews.map(r=><div className={'lr-review'+(editing?.id===r.id?' editing':'')} key={r.id}><b>{formatDay(String(r.date).slice(0,10))}{r.by?' · '+reviewerLabel(r.by):''}</b>
+   {days.map(day=><div className="wr-day" key={day}><h3>{weekday(day)}</h3>{group.lessons.filter(l=>l.plannedDate===day).map(l=><PeriodCard key={l.key} l={l} actor={actor} outside={weeklyMarks} draftFor={{school:sel.school,teacher:sel.teacher,colleagues:teachers}} assist={view?.assist} onEditWeekly={r=>{const w=group.reviews.find(x=>x.id===r.key);if(w)startEdit(w);}} open={open===l.key} onOpen={()=>setOpen(l.key)} onClose={()=>setOpen('')} onSaved={how=>{setOpen('');reload();onSaved?.((how==='updated'?'Review updated for ':'Review saved for ')+periodName(l.dayNumber)+'.');}}/>)}</div>)}
+   {group.reviews.length>0&&<section className="wr-earlier"><h3>Weekly reviews for this week</h3>{group.reviews.map(r=><div className={'lr-review'+(editing?.id===r.id?' editing':'')} key={r.id}><b>{formatDay(String(r.date).slice(0,10))}{r.by?' · '+reviewerLabel(r.by):''}</b>{actor?.isSuperAdmin&&<AssistTag note={view?.assist?.[r.id]}/>}
     {r.editedBy&&<small className="wr-edited"><em>Updated</em>{reviewerLabel(r.editedBy)!==reviewerLabel(r.by)?'by '+reviewerLabel(r.editedBy):''}</small>}<p>{String(r.text).split('\n\n').slice(1).join('\n\n')}</p>
     {r.highlights?.length>0&&<small className="wr-hl-count"><Highlighter size={12}/>{r.highlights.length} {r.highlights.length===1?'line':'lines'} highlighted</small>}
     {mayEditReview(actor,{by:r.by})&&editing?.id!==r.id&&<button type="button" className="text-button" onClick={()=>startEdit(r)}><Pencil size={13}/>Edit</button>}</div>)}</section>}
    <form className="wr-form" ref={formRef} onSubmit={save}><h3>{editing?'Edit weekly review':group.reviews.length?'Add another weekly review':'Weekly review'} · {subjectOf(group)} · {weekLabel(view.from,view.to)}</h3>
     <p className="hint">{editing?'Change the ratings, remarks, focus or highlights. The earlier version is kept, and '+sel.teacher+' will see the review as updated.':'Rate planning, execution or both, with one or two sentences each, and add a focus for next week. It covers the '+group.periods+' '+(group.periods===1?'period':'periods')+' above.'}</p>
     {saveError&&<p className="alert error" role="alert">{saveError}</p>}
-    <Ratings draft={d.draft} edit={d.edit} disabled={saving}/>
-    <label className="field"><span>Focus for next week</span><textarea rows={2} maxLength={500} required disabled={saving} value={focus} placeholder="One clear focus the teacher can work on next week." onChange={e=>{d.requestId.current=null;setFocus(e.target.value);}}/></label>
+    {!editing&&isTeam(actor)&&<AiDraftPanel kind="weekly" school={sel.school} teacher={sel.teacher} colleagues={teachers} lessons={group.lessons} from={view.from} to={view.to} disabled={saving}
+     onFill={v=>{d.fill(v,filledReview(v,true));setFocus(v.focus||'');setTimeout(()=>formRef.current?.scrollIntoView({behavior:'smooth',block:'start'}),50);}}/>}
+    <Ratings draft={d.draft} edit={d.edit} disabled={saving} d={d}/>
+    <label className="field"><span>Focus for next week</span><textarea rows={focus.length>300?5:2} maxLength={1500} required disabled={saving} value={focus} placeholder="One clear focus the teacher can work on next week." onChange={e=>{d.requestId.current=null;setFocus(e.target.value);}}/></label>
     <p className="wr-hl-count"><Highlighter size={12}/>{d.marks.length?d.marks.length+(d.marks.length===1?' line':' lines')+' highlighted in this week\'s plans and reflections':'Tap lines of the plans or reflections above to highlight them'}</p>
+    {d.pending&&pendingHint}
     <div className="modal-actions">{editing?<button type="button" className="button" disabled={saving} onClick={cancelEdit}>Cancel</button>:<button type="button" className="button" disabled={loading} onClick={reload}><RefreshCw size={15}/>Refresh week</button>}<button className="button primary" disabled={saving||!ready}>{saving?'Saving…':<><CircleCheck size={16}/>{editing?'Save changes':'Save weekly review'}</>}</button></div>
    </form>
   </>}

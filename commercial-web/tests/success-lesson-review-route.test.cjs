@@ -83,6 +83,30 @@ test('only school-authorized staff can read and save a lesson-scoped rubric; bla
  }
  state.actor=admin;
  for(const id of [String(outside.id),'99999'])assert.equal((await post({...input,recordId:id})).status,403);
- for(const review of [{},{planning:{level:'',note:'a'}},{execution:{level:'B',note:'    '}},{planning:{level:'C',note:'x'.repeat(501)}}])assert.equal((await post({...input,review})).status,400);
+ for(const review of [{},{planning:{level:'',note:'a'}},{execution:{level:'B',note:'    '}},{planning:{level:'C',note:'x'.repeat(1501)}}])assert.equal((await post({...input,review})).status,400);
  assert.equal((await post({...input,school:'Different school'})).status,400);assert.equal(saved.size,0);
+});
+test('drafts from a pasted reply keep an internal note for the team only; it never reaches the review text or screens',async t=>{
+ const {post,state,admin,saved,raw}=await harness(t);
+ state.actor=admin;
+ const long='Clear objective. '.repeat(80).trim();
+ assert.ok(long.length>500&&long.length<=1500);
+ const input={action:'save',recordId:'101',requestId:crypto.randomUUID(),review:{planning:{level:'B',note:long}},assist:{fromReply:true,edited:true}};
+ assert.equal((await post(input)).status,200);
+ const row=[...saved.values()].find(r=>r.id.endsWith(input.requestId));
+ assert.deepEqual(JSON.parse(row.payload).assist,{fromReply:true,edited:true});
+ // Anything else in the note is refused.
+ assert.equal((await post({...input,requestId:crypto.randomUUID(),assist:{fromReply:true,edited:true,model:'x'}})).status,400);
+ // A school leader's review never carries the note.
+ state.actor={...admin,leader:true,title:'Principal'};
+ const lead={...input,requestId:crypto.randomUUID()};
+ assert.equal((await post(lead)).status,200);
+ assert.equal(JSON.parse([...saved.values()].find(r=>r.id.endsWith(lead.requestId)).payload).assist,undefined);
+ const {mapLive}=await import('../lib/school-success/live-mapping.js');
+ const {readRubricRows}=await import('../lib/school-success/lesson-review-store.js');
+ const rows=await readRubricRows(['101'],{},async()=>[...saved.values()]);
+ assert.deepEqual(rows.find(r=>r.review_id.endsWith(input.requestId)).assist,{fromReply:true,edited:true});
+ assert.equal(rows.find(r=>r.review_id.endsWith(input.requestId)).review.assist,undefined);
+ const mapped=await mapLive({...raw,reviews:[...raw.reviews,...rows]},'https://fixture.example');
+ assert.doesNotMatch(JSON.stringify(mapped),/assist|fromReply/);
 });
