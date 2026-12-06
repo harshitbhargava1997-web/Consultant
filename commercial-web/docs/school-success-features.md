@@ -41,4 +41,4 @@ Short paths: `ui/…` = `app/school-success/ui/…`, `api/…` = `app/api/school
 
 ## Not built yet (agreed direction)
 - **Library v2, pre-primary first:** Book → Chapter → optional Topic → Sections → blocks with on/off, teacher strip for pre-primary (inside the page for primary), curriculum tags, Excel upload + editor, versions. Needs a migration proposal approved first. See `school-success-architecture.md` §8 and `prototypes/library-v2.html`.
-- **Discussed and parked:** AI lesson-plan drafts and AI review drafting; holistic progress card; Student 360° for principals; Student 360° PDF.
+- **Discussed and parked:** AI lesson-plan drafts and AI review drafting; holistic progress card; Student 360° for principals; Student 360° PDF; weekly principal report and monthly 360° redesign (`school-success-report-ideas.md`).
