@@ -39,3 +39,15 @@ test('individual teacher PDF shows preparation and library data before activitie
 
 test('Book usage is optional: unticked, its target and Book / chapter breakdown leave the report',()=>{const s=structuredClone(defaultReportSettings);s.sections.book=false;const input=[...rows,{kind:'usage',school:'School',teacher:'Teacher One',date:'2026-10-12',module:'Content / Book',minutes:25,topic:'Chapter 3'}];const text=render(s,false,input);assert.doesNotMatch(text,/Book usage|Book \/ chapter breakdown/);assert.match(text,/Usage against benchmark/);const on=render(structuredClone(defaultReportSettings),false,input);assert.match(on,/Book usage/);});
 test('documentation unticked keeps evidence counts but removes the lesson documentation section and file links',()=>{const s=structuredClone(defaultReportSettings);s.sections.documentation=false;const input=[...rows,{kind:'submission',school:'School',teacher:'Teacher One',date:'2026-10-12',files:[{column:'Video_Evidence_1',url:'https://media.example.test/a1.jpg',name:'a1.jpg'}]}];const profiles=buildProfiles(input,roster,'2026-10-12','2026-10-13',s);const pdf=createReportPdf(profiles,'2026-10-12','2026-10-13',s,undefined,{lessonDocs:()=>[{grade:'Grade 2',section:'A',subject:'English',lessons:1,url:'https://schoolsuccess.example.test/lesson-report'}]});const dir=mkdtempSync(join(tmpdir(),'report-test-'));try{const path=join(dir,'report.pdf');writeFileSync(path,Buffer.from(pdf.output('arraybuffer')));const text=execFileSync('pdftotext',['-layout',path,'-'],{encoding:'utf8'});const raw=execFileSync('strings',[path],{encoding:'utf8'});assert.match(text,/Classroom activities/);assert.doesNotMatch(text,/Open activity/);assert.doesNotMatch(raw,/a1\.jpg|lesson-report/,'no file or lesson report links');assert.doesNotMatch(text,/Lesson documentation/);}finally{rmSync(dir,{recursive:true,force:true});}});
+
+test('combined PDF is headed and named for the school and the review period (owner request, 6 December 2026)',async()=>{
+ const {reportPdfName,reviewPeriodText}=await import('../lib/school-success/report-pdf-names.js');
+ assert.equal(reviewPeriodText('2026-11-01','2026-11-30'),'1 Nov – 30 Nov 2026');
+ assert.equal(reviewPeriodText('2026-12-15','2027-01-10'),'15 Dec 2026 – 10 Jan 2027');
+ assert.equal(reportPdfName({schools:["St. Mary's Sunrise"],from:'2026-11-01',to:'2026-11-30'}),"School 360 report - St. Mary's Sunrise - 1 Nov to 30 Nov 2026.pdf");
+ assert.equal(reportPdfName({schools:['A','B'],from:'2026-11-01',to:'2026-11-30'}),'School 360 report - 2 schools - 1 Nov to 30 Nov 2026.pdf');
+ assert.equal(reportPdfName({schools:['Sunrise/West'],teacher:'Anita Gill',from:'2026-11-01',to:'2026-11-30'}),'Teacher 360 report - Anita Gill - Sunrise West - 1 Nov to 30 Nov 2026.pdf');
+ const text=render(structuredClone(defaultReportSettings));const pages=text.split('\f').filter(p=>p.trim());
+ assert.match(pages[0],/SCHOOL 360° REPORT/);assert.match(pages[0],/Review period: 12 Oct – 13 Oct 2026\s+\|\s+2 teachers/);
+ for(const page of pages)assert.match(page,/SCHOOL SUCCESS\s+\|\s+School\s+\|\s+12 Oct – 13 Oct 2026\s+\|\s+Private academic review/);
+});
