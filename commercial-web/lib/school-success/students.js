@@ -3,7 +3,7 @@
 // photos. A child who leaves is archived, never deleted. One record per school in School Success settings.
 // Pure functions: no database access here.
 export const STUDENT_LIMIT=2000,IMPORT_LIMIT=500;
-export const GRADES=['Nursery','LKG','UKG','Grade 1','Grade 2','Grade 3','Grade 4','Grade 5'];
+export const GRADES=['Nursery','LKG','UKG','Grade 1','Grade 2','Grade 3','Grade 4','Grade 5','Grade 6','Grade 7','Grade 8'];
 export const SECTIONS=['A','B','C','D','E','F','G','H'];
 export const studentsKey=school=>'students:'+JSON.stringify([school]);
 const text=v=>typeof v==='string'?v.replace(/\s+/g,' ').trim():typeof v==='number'?String(v):'';
@@ -11,7 +11,7 @@ const text=v=>typeof v==='string'?v.replace(/\s+/g,' ').trim():typeof v==='numbe
 // "LKG A", "lkg-b", "Grade 1 C", "LKG" → {grade, section} or null.
 export function parseClass(value){
  const v=text(value).replace(/[-_/]/g,' ').replace(/\s+/g,' ');
- const m=v.match(/^(nursery|lkg|ukg|(?:grade|class)\s*[1-5])(?:\s*([a-h]))?$/i);
+ const m=v.match(/^(nursery|lkg|ukg|(?:grade|class)\s*[1-8])(?:\s*([a-h]))?$/i);
  if(!m)return null;
  const g=m[1].toLowerCase().replace(/\s+/g,'');
  const grade=g==='nursery'?'Nursery':g==='lkg'?'LKG':g==='ukg'?'UKG':'Grade '+g.slice(-1);

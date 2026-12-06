@@ -31,6 +31,9 @@ Recorded sentence by sentence so voice and screen stay in sync: one Sarvam TTS c
 - Prototypes: `docs/prototypes/library-lessons.html` (current teacher direction: first prototype's flow + Activities as ready lesson plans with Teach this lesson / Use in my plan), `docs/prototypes/library-v2.html` (admin and data model), `docs/prototypes/library-v1-switches.html` (on/off switches). Owner's earlier teacher prototype: https://claude.ai/artifact/RGDBXA3LsyRhcdbHkd6bFk. Use other publishers' books only as UX reference, never their content.
 - Open questions to confirm with the owner: optional Topic level enough?; first activity types; quizzes teacher-led only?; load NCF/NCERT code list?; approve migration proposal; Hindi versions of text; "Continue" follows today's lesson plan, then where the class stopped.
 
+## In review (not merged)
+- Classes up to Grade 8 in School Success (decision log, 6 December). Branch `feature/grades-6-8`.
+
 ## Suggested next step
 **Open:** the phoneme master in the Library editor (Experiential phonics; `school-success-library-phonics.md`), waiting for the owner's review and "release PR N". After release: make the Nursery Reading Book's draft use the Experiential phonics pages and enter letter A from the approved prototype (owner approves the wording first). Then PR 2 (Teach mode and plans in the framework's 11 parts, with the IPA) on the owner's go, and the gel/keg question.
 Earlier: architecture note + migration proposal for the pre-primary Library (structure, blocks, on/off, teacher strip, Excel upload, editor), for owner approval. No code until approved.

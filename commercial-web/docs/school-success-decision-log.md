@@ -128,3 +128,8 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Letter A: no brushing the ant away ("cry like a baby or pinching like an ant is better"); **one story** that joins the experience and the picture words (not two); keep the four words apple, ant, axe, arrow (no alligator); action and characters approved: Chiti's pinch leads into cry like a baby; Chiti the ant and Nanaji.
 - "go" for the editor change (PR 1 of the plan): sound (IPA), review status and a lock on approved letters, teacher scripts, Super Admin only blocks, the Experiential phonics pages and quality checks (advice only). Teach mode and plans in 11 parts (PR 2) waits for its own go.
 
+
+## 6 December: classes up to Grade 8
+- School Success is moving to Nursery–Grade 8. Lesson plans, students (including roster import) and Library books now offer Grade 6, 7 and 8. Reports, filters, reviews, Teacher 360° and School 360° already show any class.
+- Grades 6–8 subjects (owner's choice, the middle-school list): English, English Grammar, Hindi, Sanskrit, Mathematics, Science, Social Science, Computer, General Knowledge (GK), Art and craft, Extracurricular / co-curricular. No EVS or Phonics. Other classes are unchanged.
+- Vision literacy's own class list (`lib/teacher-portal/domain.js`) is a separate programme and was not changed.
