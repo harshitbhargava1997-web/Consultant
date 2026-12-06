@@ -72,13 +72,15 @@ export async function saveDayStatus(row){return appendDayStatus(row,request);}
 function checkHighlights(review,covered){
     if((review.highlights||[]).some(h=>!covered.includes(String(h.record))))throw Error('Highlights must be on the lessons this review covers.');
 }
-export async function saveWeeklyReview({school,teacher,grade,section,subject,weekStart,weekEnd,recordIds,requestId,review},a) {
+// Drafts from a pasted reply are a School Success team tool: the quality record is kept only for the team's reviews.
+const teamAssist=(a,assist)=>a&&!a.leader&&assist?assist:null;
+export async function saveWeeklyReview({school,teacher,grade,section,subject,weekStart,weekEnd,recordIds,requestId,review,assist},a) {
     checkHighlights(review,recordIds.map(String));
-    return appendWeeklyReview({school,teacher,grade,section,subject,weekStart,weekEnd,recordIds,reviewer:a.email,reviewerName:reviewerName(a.name),reviewerRole:reviewerRole(a),requestId,review},request);
+    return appendWeeklyReview({school,teacher,grade,section,subject,weekStart,weekEnd,recordIds,reviewer:a.email,reviewerName:reviewerName(a.name),reviewerRole:reviewerRole(a),requestId,review,assist:teamAssist(a,assist)},request);
 }
 export async function saveLessonRubric(row,a,input) {
     checkHighlights(input.review,[String(row.id)]);
-    return appendRubric({recordId:String(row.id),school:row.Center || row.Institution,reviewer:a.email,reviewerName:reviewerName(a.name),reviewerRole:reviewerRole(a),requestId:input.requestId,review:input.review},request);
+    return appendRubric({recordId:String(row.id),school:row.Center || row.Institution,reviewer:a.email,reviewerName:reviewerName(a.name),reviewerRole:reviewerRole(a),requestId:input.requestId,review:input.review,assist:teamAssist(a,input.assist)},request);
 }
 // Edit a saved review (owner decision, 27 November 2026): a new version is stored and the earlier versions are kept.
 // The caller has already checked the lesson with reviewerLesson (school access). Permission follows the first
@@ -94,7 +96,7 @@ export async function editReview(row,a,input) {
     const original=family.find(v=>!v.root)||family[0];
     if(family.at(-1).review_id!==target.review_id)throw Error('409:This review was changed by someone else. Refresh to see the latest version, then edit it.');
     if(!mayEditReview(a,{by:original.by,owner:original.owner}))throw Error('403:You can edit reviews given by your school\'s principal, coordinator or management. Reviews from the School Success team can be changed by the reviewer or Super Admin.');
-    const who={reviewer:a.email,reviewerName:reviewerName(a.name),reviewerRole:reviewerRole(a),requestId:input.requestId,edits:root};
+    const who={reviewer:a.email,reviewerName:reviewerName(a.name),reviewerRole:reviewerRole(a),requestId:input.requestId,edits:root,assist:teamAssist(a,input.assist)};
     if(original.weekly){
         const w=original.weekly,review=weeklyReview.parse(input.review);
         checkHighlights(review,(w.recordIds||[]).map(String));

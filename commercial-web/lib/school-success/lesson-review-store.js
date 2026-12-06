@@ -1,6 +1,6 @@
 // One immutable entry per submitted rubric. The numeric record ID ties it to one class period.
 // The existing success_entries primary key makes a retry of the same submission idempotent.
-import {lessonRecordId,rubricReview,reviewText,reviewerFromSignIn,weeklyReview,weeklyText} from './lesson-reviews.js';
+import {lessonRecordId,rubricReview,reviewText,reviewerFromSignIn,weeklyReview,weeklyText,assistNote} from './lesson-reviews.js';
 const kind='lesson-review';
 const prefix=id=>kind+'-'+id+'-';
 const batchSize=60, parallelReads=4;
@@ -28,14 +28,16 @@ export async function readRubricRows(recordIds,scope,all) {
 // key); the owner (sign-in) is kept only on the server and never leaves latestVersions.
 function parseVersion(row){
  const recordId=row.id.match(/^lesson-review-(\d+)-/)?.[1];
- const {reviewer,weekly,edits,...rubric}=JSON.parse(row.payload);
+ const {reviewer,weekly,edits,assist:rawAssist,...rubric}=JSON.parse(row.payload);
+ // Internal quality record (Super Admin only): kept apart from the review, never in its text or highlights.
+ const assist=assistNote.safeParse(rawAssist).success?{assist:rawAssist}:{};
  const by=reviewer&&typeof reviewer.name==='string'?{name:reviewer.name.slice(0,160),role:String(reviewer.role||'').slice(0,60)}:reviewerFromSignIn(row.owner);
  const root=typeof edits==='string'&&edits?edits:'';
  // A weekly review is stored once for every period it covers; all its rows share one key (review_id), so the
  // teacher sees it once and one "Noted" covers it.
- if(weekly){const review=weeklyReview.parse(rubric);return {record_id:recordId,school:row.school,feedback:weeklyText(review,weekly),updated_at:row.updated,review_id:weeklyKey(weekly.id),root,owner:row.owner,by,highlights:review.highlights||[],weekly:{...weekly,review}};}
+ if(weekly){const review=weeklyReview.parse(rubric);return {record_id:recordId,school:row.school,feedback:weeklyText(review,weekly),updated_at:row.updated,review_id:weeklyKey(weekly.id),root,owner:row.owner,by,highlights:review.highlights||[],weekly:{...weekly,review},...assist};}
  const review=rubricReview.parse(rubric);
- return {record_id:recordId,school:row.school,feedback:reviewText(review),updated_at:row.updated,review_id:row.id,root,owner:row.owner,by,highlights:review.highlights||[],review};
+ return {record_id:recordId,school:row.school,feedback:reviewText(review),updated_at:row.updated,review_id:row.id,root,owner:row.owner,by,highlights:review.highlights||[],review,...assist};
 }
 // Edited reviews (owner decision, 27 November 2026): every version stays stored; screens, reports and the teacher see
 // the latest version of each review, with who first gave it and who last changed it. The latest version has its own
@@ -54,10 +56,11 @@ export async function readReviewVersions(recordId,school,request){
  const rows=await request('/rest/v1/success_entries?'+new URLSearchParams({school:'eq.'+school,kind:'eq.'+kind,id:'like.'+prefix(recordId)+'*',select:'id,school,owner,payload,updated',order:'id',limit:'1000'}));
  return (rows||[]).filter(r=>r.id.startsWith(prefix(recordId))).flatMap(r=>{try{const v=parseVersion(r);return v?[v]:[];}catch{return [];}});
 }
-export async function appendRubric({recordId,school,reviewer,reviewerName='',reviewerRole='',requestId,review,edits=''},request) {
+const assistPart=assist=>assist&&assistNote.safeParse(assist).success?{assist:{fromReply:true,edited:assist.edited}}:{};
+export async function appendRubric({recordId,school,reviewer,reviewerName='',reviewerRole='',requestId,review,edits='',assist=null},request) {
  const id=prefix(recordId)+requestId;
  const rubric=rubricReview.parse(review);
- const body={...rubric,...(reviewerName?{reviewer:{name:reviewerName,role:reviewerRole}}:{}),...(edits?{edits}:{})};
+ const body={...rubric,...(reviewerName?{reviewer:{name:reviewerName,role:reviewerRole}}:{}),...(edits?{edits}:{}),...assistPart(assist)};
  const row={id,school,kind,owner:reviewer,payload:JSON.stringify(body),updated:new Date().toISOString()};
  const inserted=await request('/rest/v1/success_entries?on_conflict=id&select=id','POST',row,{Prefer:'resolution=ignore-duplicates,return=representation'});
  if(inserted?.length)return {saved:true};
@@ -71,11 +74,11 @@ export async function appendRubric({recordId,school,reviewer,reviewerName='',rev
 // immutable row per covered period (lesson-review-<record>-weekly-<request>), so every place that already reads a
 // lesson's reviews (awaiting review, Lesson records, PDFs, the teacher's Feedback and "Noted") includes it.
 export const weeklyKey=requestId=>'weekly-'+requestId;
-export async function appendWeeklyReview({school,teacher,grade,section,subject,weekStart,weekEnd,recordIds,reviewer,reviewerName='',reviewerRole='',requestId,review,edits=''},request){
+export async function appendWeeklyReview({school,teacher,grade,section,subject,weekStart,weekEnd,recordIds,reviewer,reviewerName='',reviewerRole='',requestId,review,edits='',assist=null},request){
  const parsed=weeklyReview.parse(review),ids=[...new Set(recordIds.map(String))].filter(id=>lessonRecordId.safeParse(id).success);
  if(!ids.length)throw Error('There are no lessons in this week for this class and subject.');
  const weekly={id:requestId,teacher,grade,section,subject,weekStart,weekEnd,periods:ids.length,recordIds:ids};
- const payload=JSON.stringify({...parsed,weekly,reviewer:{name:reviewerName,role:reviewerRole},...(edits?{edits}:{})}),updated=new Date().toISOString();
+ const payload=JSON.stringify({...parsed,weekly,reviewer:{name:reviewerName,role:reviewerRole},...(edits?{edits}:{}),...assistPart(assist)}),updated=new Date().toISOString();
  const rows=ids.map(id=>({id:prefix(id)+'weekly-'+requestId,school,kind,owner:reviewer,payload,updated}));
  const inserted=await request('/rest/v1/success_entries?on_conflict=id&select=id','POST',rows,{Prefer:'resolution=ignore-duplicates,return=representation'});
  if((inserted||[]).length===rows.length)return {saved:true,periods:ids.length};

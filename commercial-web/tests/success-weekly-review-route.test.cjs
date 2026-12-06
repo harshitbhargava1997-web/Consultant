@@ -16,7 +16,7 @@ function harness(actor){
   '@/lib/school-success/r2-evidence':{loadR2Config:async()=>({}),r2UploadsConfigured:()=>false,r2Request:async()=>{throw Error('not used');}},
   '@/lib/school-success/reflection-text':{reflectionFetcher:()=>null,attachReflectionText:async entries=>{state.attached=(state.attached||0)+entries.length;}},
   '@/lib/school-success/live':{publicBase:()=>'https://media.test',
-   weekLessonRows:async q=>{state.asked=q;return {records:[rec(101,'2026-11-23','English'),rec(102,'2026-11-25','English'),rec(103,'2026-11-24','Hindi')],reviews:[],notes:[]};},
+   weekLessonRows:async q=>{state.asked=q;return {records:[rec(101,'2026-11-23','English'),rec(102,'2026-11-25','English'),rec(103,'2026-11-24','Hindi')],reviews:state.reviews||[],notes:[]};},
    saveWeeklyReview:async(input,a)=>{state.saved={input,by:a.email};return {saved:true,periods:input.recordIds.length};}}});
  const call=async body=>{const res=await route.POST(new Request('https://schoolsuccess.in/api/school-success/weekly-reviews',{method:'POST',body:JSON.stringify(body)}));return {status:res.status,body:await res.json()};};
  return {state,call};}
@@ -67,4 +67,18 @@ test('the teacher’s Feedback lists a weekly review once, noted if any covered 
   assert.equal(weeklyItems[0].notedAt,'2026-11-30T06:00:00.000Z','noted on the second period counts');
   assert.equal(body.feedback.filter(f=>!f.weekly).length,1,'the single-period review is still listed');
  }finally{console.info=orig;}
+});
+
+test('the internal "filled from a pasted reply" note: sent on save, listed for Super Admin only',async()=>{
+ const h=harness(consultant);
+ const r=await h.call({action:'save',school:S,teacher:'Asha Verma',week:'2026-11-27',grade:'Grade 2',section:'A',subject:'English',requestId:RID,review:{...review,focus:'x'.repeat(1500)},assist:{fromReply:true,edited:false}});
+ assert.equal(r.status,200,JSON.stringify(r.body));assert.deepEqual(h.state.saved.input.assist,{fromReply:true,edited:false});
+ assert.equal((await h.call({action:'save',school:S,teacher:'Asha Verma',week:'2026-11-27',grade:'Grade 2',section:'A',subject:'English',requestId:RID,review:{...review,focus:'x'.repeat(1501)}})).status,400);
+ const rows=[{record_id:'101',review_id:'lesson-review-101-abc',feedback:'Planning · A',updated_at:'2026-11-24T05:00:00Z',assist:{fromReply:true,edited:true}}];
+ for(const [who,sees] of [[{...consultant,isSuperAdmin:true},true],[consultant,false],[principal,false]]){
+  const w=harness(who);w.state.reviews=rows;const res=await w.call({action:'week',school:S,teacher:'Asha Verma',week:'2026-11-23'});
+  assert.equal(res.status,200);
+  if(sees)assert.deepEqual(res.body.assist,{'lesson-review-101-abc':{fromReply:true,edited:true}});
+  else assert.doesNotMatch(JSON.stringify(res.body),/assist|fromReply/);
+ }
 });

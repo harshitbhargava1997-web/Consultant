@@ -8,7 +8,7 @@ export const reviewCriteria = {
   A:'The evidence shows students practising and demonstrating the intended learning.', B:'The evidence shows participation and some progress toward the outcome.', C:'The evidence points to a learning gap that needs follow-up.'}
 };
 export const lessonRecordId = z.string().regex(/^\d{1,19}$/);
-const criterion = z.object({level:z.enum(['A','B','C']), note:z.string().trim().min(1,'Add a short feedback note.').max(500)}).strict();
+const criterion = z.object({level:z.enum(['A','B','C']), note:z.string().trim().min(1,'Add a short feedback note.').max(1500)}).strict();
 // Yellow highlights (owner decision, 27 November 2026): sentences of a lesson's plan or written reflection that the
 // reviewer marked, saved with the review. field: a plan field key (objective, teacher, …), 'notes', or
 // 'reflection.<answer>'; text: the sentence as shown.
@@ -18,14 +18,18 @@ export const rubricReview = z.object({planning:criterion.optional(), execution:c
  .refine(r=>r.planning || r.execution,'Review planning, execution or both.');
 // Weekly review (owner decision, 26 November 2026): one teacher, one class and subject, one week (Monday–Sunday).
 // Planning and Execution ratings as for a lesson, plus a focus for next week. Kept alongside lesson reviews.
-export const weeklyReview = z.object({planning:criterion.optional(), execution:criterion.optional(), focus:z.string().trim().min(1,'Add a focus for next week.').max(500), highlights:highlightList.optional()}).strict()
+export const weeklyReview = z.object({planning:criterion.optional(), execution:criterion.optional(), focus:z.string().trim().min(1,'Add a focus for next week.').max(1500), highlights:highlightList.optional()}).strict()
  .refine(r=>r.planning || r.execution,'Review planning, execution or both.');
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(s=>Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s,'Choose a valid date');
 const text = z.string().trim().max(200);
+// Internal quality record for drafts filled from a pasted reply (ai-draft.js, 6 December 2026): whether the saved
+// review came from a reply and whether the reviewer changed it. Kept with the stored review for Super Admin only;
+// never part of the review text, and never shown to teachers, principals or schools.
+export const assistNote = z.object({fromReply:z.literal(true),edited:z.boolean()}).strict();
 export const weeklyRequest = z.discriminatedUnion('action',[
  z.object({action:z.literal('week'),school:text.min(1),teacher:text.min(1),week:day}).strict(),
  z.object({action:z.literal('overview'),school:text.min(1),week:day}).strict(),
- z.object({action:z.literal('save'),school:text.min(1),teacher:text.min(1),week:day,grade:text.min(1),section:z.string().trim().max(40),subject:text.min(1),requestId:z.string().uuid(),review:weeklyReview}).strict()
+ z.object({action:z.literal('save'),school:text.min(1),teacher:text.min(1),week:day,grade:text.min(1),section:z.string().trim().max(40),subject:text.min(1),requestId:z.string().uuid(),review:weeklyReview,assist:assistNote.optional()}).strict()
 ]);
 const weekDay=new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'UTC'}),weekYear=new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 export const weekLabel=(from,to)=>weekDay.format(new Date(from+'T00:00:00Z'))+' – '+weekYear.format(new Date(to+'T00:00:00Z'));
@@ -37,10 +41,10 @@ export function weeklyText(review,weekly){
 }
 export const reviewRequest = z.discriminatedUnion('action',[
  z.object({action:z.literal('open'),recordId:lessonRecordId}).strict(),
- z.object({action:z.literal('save'),recordId:lessonRecordId,requestId:z.string().uuid(),review:rubricReview}).strict(),
+ z.object({action:z.literal('save'),recordId:lessonRecordId,requestId:z.string().uuid(),review:rubricReview,assist:assistNote.optional()}).strict(),
  // Edit a saved review (owner decision, 27 November 2026). reviewKey: the version the editor opened; a weekly review
  // is edited from any period it covers and keeps its focus.
- z.object({action:z.literal('edit'),recordId:lessonRecordId,reviewKey:z.string().min(1).max(200),requestId:z.string().uuid(),review:z.union([weeklyReview,rubricReview])}).strict()
+ z.object({action:z.literal('edit'),recordId:lessonRecordId,reviewKey:z.string().min(1).max(200),requestId:z.string().uuid(),review:z.union([weeklyReview,rubricReview]),assist:assistNote.optional()}).strict()
 ]);
 // Who may edit a review (owner decision, 27 November 2026). Super Admin: every review. Principal, coordinator and
 // school management: reviews given by their school's leadership (their school is checked separately). A School

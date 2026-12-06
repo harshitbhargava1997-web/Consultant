@@ -198,3 +198,25 @@
 .success-app .wo-ed{font-style:normal;margin-left:3px;color:#7087a1}
 .success-app .wo-cancelled{margin:14px 0}.success-app .wo-cancelled summary{cursor:pointer;font-weight:600;font-size:12px}
 .success-app .wo-cancelled ul{margin:6px 0 0;padding-left:18px}.success-app .wo-cancelled li{margin:6px 0;font-size:12px}
+/* Review draft helper (School Success team only, 6 December 2026). */
+.success-app .ai-draft{border:1px solid #cfe0d6;background:#f4f9f6;border-radius:10px;padding:10px 12px;margin:10px 0}
+.success-app .ai-draft.closed{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.success-app .ai-draft.closed small{color:var(--muted);font-size:12px}
+.success-app .ai-draft-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.success-app .ai-draft-head b{display:inline-flex;align-items:center;gap:6px}
+.success-app .ai-steps{margin:8px 0 0;padding-left:1.2rem;display:grid;gap:10px}
+.success-app .ai-steps li{display:grid;gap:6px;min-width:0}
+.success-app .ai-steps li>span{font-size:13px;line-height:1.45}
+.success-app .ai-steps textarea{width:100%;min-width:0;box-sizing:border-box;font:inherit;font-size:13px}
+.success-app .ai-steps .button{justify-self:start}
+.success-app .ai-ok{color:var(--green);font-weight:600}
+.success-app .ai-report{font-size:13px;line-height:1.45;margin-top:8px}
+.success-app .ai-report p{margin:4px 0}
+.success-app .ai-warn{color:#8a5a00;background:#fff7e6;border:1px solid #f3dca8;border-radius:8px;padding:6px 9px;font-size:12.5px;margin:6px 0}
+.success-app .ai-warn ul{margin:4px 0 0;padding-left:1.1rem}
+.success-app .ai-note{font-size:12.5px;color:#6b5a10;background:#fffbe0;border-radius:6px;padding:5px 8px;margin:4px 0}
+.success-app .review-criterion.ai-pending{border:2px dashed #d39b1d}
+.success-app .ai-confirm{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;margin:6px 0}
+.success-app .ai-confirm span{font-weight:600}.success-app .ai-confirm small{color:var(--muted)}
+.success-app .hl-line.on.sug{box-shadow:none;outline:1.5px dashed #c79a00;outline-offset:1px}
+.success-app .ai-tag{display:inline-block;margin-left:6px;font-size:11px;color:#5b6b8a;background:#eef1f8;border-radius:999px;padding:1px 8px}
