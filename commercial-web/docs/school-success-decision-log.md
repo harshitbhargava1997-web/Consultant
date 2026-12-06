@@ -133,3 +133,21 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - School Success is moving to Nursery–Grade 8. Lesson plans, students (including roster import) and Library books now offer Grade 6, 7 and 8. Reports, filters, reviews, Teacher 360° and School 360° already show any class.
 - Grades 6–8 subjects (owner's choice, the middle-school list): English, English Grammar, Hindi, Sanskrit, Mathematics, Science, Social Science, Computer, General Knowledge (GK), Art and craft, Extracurricular / co-curricular. No EVS or Phonics. Other classes are unchanged.
 - Vision literacy's own class list (`lib/teacher-portal/domain.js`) is a separate programme and was not changed.
+- Released as PR 99 (6 December).
+
+## 6 December: review drafts from a chat reply (PRs 100–101)
+- AI review drafting is **built as copy and paste**, with no API and no cost: the team uses its own Claude, ChatGPT or Gemini subscriptions. Details: `school-success-ai-review-drafts.md`.
+- Only Super Admin and consultants see it. **No AI or provider name appears** for teachers, principals, coordinators or owners. Drafts are made only when the button is pressed.
+- Names are hidden in the browser before copying. **Photos and videos are never sent.**
+- **Execution comes from written reflections only** and must be confirmed before saving. With no reflections, the reply says "Not enough evidence" and Execution is left blank.
+- Review notes and the weekly focus are limited to **1,500 characters**.
+- First live test (Grade 1 B English, Claude Haiku): about 4 out of 5. PR 101 fixed what it showed: speak to the teacher as "you", use the day and topic instead of codes, name a topic/outcome mismatch, highlight only the teacher's own words.
+- Local AI on the owner's laptop: possible with the same copy and paste, but weaker. Stay with the subscriptions.
+
+## 6 December: weekly and monthly reports parked
+- Two reports discussed, with a mock-up for each:
+  - a short **weekly principal report** (portal, WhatsApp text, one-page PDF);
+  - a **monthly 360° report** (a summary page, teacher cards, today's tables as an appendix).
+- Owner: **keep as ideas, not being built now**. Saved in `school-success-report-ideas.md`.
+- Owner noticed content (book) usage missing from the 360° report while preparation time shows. Likely cause: activity names in the usage file that the portal skips without saying so. Waiting for the names from the file. No change made.
+
