@@ -140,3 +140,8 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Prepared and published by the School Success team only; principals, coordinators and owners read it in a new **Report** tab. Numbers are worked out on the server; words are written by the team, by hand or with the masked Copy for AI. No AI or provider name shown to schools.
 - Sharing uses the phone's share menu (PDF + message together); otherwise the PDF downloads and the message is copied. The portal does not send WhatsApp messages itself.
 - No database change: each report is a School Success setting with earlier versions kept and an audit row per publish. Details: `school-success-weekly-principal-report.md`.
+
+## 6 December: Teacher 360° combined PDF as a school report
+- Owner request: the combined PDF downloaded as a "bulk" file; it should come out as a consolidated report with the school name and the review period, easy to send to school owners.
+- No separate cover page (the PDF still opens on the consolidated tables). The first page reads "School 360° report · School overview", the school name and "Review period: 1 Nov – 30 Nov 2026 | N teachers | N working days"; every page footer names the school and the period.
+- File names: "School 360 report - <school> - 1 Nov to 30 Nov 2026.pdf" (one school selected), "School 360 report - N schools - …" for several, "Teacher 360 report - <teacher> - <school> - …" for one teacher, and the ZIP and KPI workbook to match. The card is now "School report downloads".
