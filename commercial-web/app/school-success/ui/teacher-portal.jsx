@@ -14,6 +14,9 @@ import {TeacherHome, TabBar, ProfileSheet, PlanReader, todaysLessons} from './te
 import OnboardingVideo, {videoApi, TrainingButton, TrainingSheet} from './onboarding-video';
 import SchoolSharingLinks from './school-sharing-links';
 import LessonEvidence from './lesson-evidence';
+import {SchoolCalendar} from './school-calendar';
+import {soonFor} from '@/lib/school-success/academic-planner';
+import {CalendarDays} from 'lucide-react';
 import dynamic from 'next/dynamic';
 const LibraryReader = dynamic(() => import('./library-reader'), { loading: () => null });
 import { submissionSchema } from '@/lib/school-success/teacher-submissions';
@@ -85,6 +88,11 @@ export default function TeacherPortal({ data, school, refresh }) {
     useEffect(() => { setSummary(null); if (language) void loadSummary(); }, [selectedSchool, teacherValue, language]);
     // Library pilot (30 November 2026): the Library tab shows only when Super Admin has turned the pilot on for this teacher.
     const [libraryOpen, setLibraryOpen] = useState(false);
+    // The school's published academic planner (School calendar), loaded once for the Home line.
+    const [calendar, setCalendar] = useState(null);
+    const calendarApi = () => requestJson(() => successFetch('/api/school-success/academic-planner', {method: 'POST', headers: {'Content-Type': 'application/json', ...contextHeaders()}, body: JSON.stringify({action: 'calendar'})}));
+    useEffect(() => { setCalendar(null); if (!schoolLink || !teacherValue) return; let live = true; calendarApi().then(r => { if (live) setCalendar(r.planner || null); }).catch(() => {}); return () => { live = false; }; }, [schoolLink, teacherValue]);
+    const myGrades = [...new Set((summary?.lessons || []).flatMap(l => l.periods || []).map(p => p.grade).filter(Boolean))];
     useEffect(() => { setLibraryOpen(false); if (!schoolLink || !teacherValue) return; let live = true; successFetch('/api/school-success/library').then(r => r.ok ? r.json() : null).then(v => { if (live) setLibraryOpen(Boolean(v?.open)); }).catch(() => {}); return () => { live = false; }; }, [schoolLink, teacherValue]);
     // Training videos (1 December 2026): a Training button in the top bar lists the walkthrough and the lesson plan
     // training video; neither is a gate after the first walkthrough.
@@ -161,6 +169,8 @@ export default function TeacherPortal({ data, school, refresh }) {
         const label = p => [[option(p.grade), p.section && p.section !== 'Not Applicable' ? p.section : ''].filter(Boolean).join(' '), option(p.subject)].filter(Boolean).join(' · ');
         const next = todaysLessons(summary).find(l => l.resumeToken !== resumeToken && !l.evidence);
         const tab = next => { setSheet(false); if (next === 'read') return; go(next); };
+        const soon = soonFor(calendar?.published?.items, myGrades, summary?.today || day());
+        const soonLine = soon.length > 0 && <button type="button" className="ta-soon" onClick={() => go('calendar')}><CalendarDays size={16}/><span><b>{soon[0].from <= (summary?.today || day()) ? t('Today','आज') : soon[0].from === new Date(Date.parse((summary?.today || day()) + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10) ? t('Tomorrow','कल') : dayLabel(soon[0].from, language).split(',')[0]}</b>: {soon[0].name}{soon.length > 1 ? ' ' + t('and ' + (soon.length - 1) + ' more', 'और ' + (soon.length - 1)) : ''}</span>{t('School calendar','विद्यालय कैलेंडर')}</button>;
         if (video.id && (!video.watched || video.replay)) return <div className="teacher-workspace tp ta-app" lang={language} ref={top}>
          <div className="ta-top"><div className="ta-brand"><i>S</i>School Success</div></div>
          <OnboardingVideo key={video.id + (video.replay ? ':r' : '')} videoId={video.id} language={language} headers={contextHeaders} firstTime={!video.watched} resume={{ position: video.position, furthest: video.furthest, completed: video.watched, percent: video.percent }} watermark={teacherValue + ' · ' + selectedSchool} onDone={() => { setVideo(v => ({ ...v, watched: true, replay: false })); videoApi({ action: 'get' }, contextHeaders).then(r => setVideo(v => ({ ...v, percent: r.percent || 0, completedAt: r.completedAt || null, position: r.position || 0, furthest: r.furthest || 0, watched: !r.videoId || !!r.watched }))).catch(() => {}); }}/>
@@ -175,9 +185,10 @@ export default function TeacherPortal({ data, school, refresh }) {
          {pinPanel && <ChangePin language={language} teacher={teacherValue} onCancel={() => setPinPanel(false)} onDone={() => { setPinPanel(false); setPinNotice(t('Your new PIN is saved. Other phones were signed out.','आपका नया PIN सहेजा गया। दूसरे फ़ोन से साइन आउट हो गया।')); }}/>}
          {pinNotice && <div className="alert success" role="status">{pinNotice}</div>}
          {!data.uploadsEnabled && <div className="alert" role="status">{t('Lesson plans and written reflections are active. Photo and video uploads are waiting for the school’s media storage.','पाठ योजना और लिखित चिंतन चालू हैं। फोटो और वीडियो अपलोड मीडिया भंडारण जुड़ने के बाद चालू होंगे।')}</div>}
-         {mode === '' && <TeacherHome summary={summary} language={language} teacher={teacherValue} school={selectedSchool} newFeedback={newFeedbackCount(summary, who)} onRead={readPlan} onEvidence={openLesson} onPlan={() => go('preparation')} dayApi={selectedSchool && teacherValue ? dayApi : undefined} loading={summaryLoading} error={summaryError} onRetry={loadSummary} notice={receiptCard}/>}
+         {mode === '' && <TeacherHome summary={summary} language={language} teacher={teacherValue} school={selectedSchool} newFeedback={newFeedbackCount(summary, who)} onRead={readPlan} onEvidence={openLesson} onPlan={() => go('preparation')} dayApi={selectedSchool && teacherValue ? dayApi : undefined} loading={summaryLoading} error={summaryError} onRetry={loadSummary} notice={<>{receiptCard}{soonLine}</>}/>}
          {mode === 'read' && readTarget && <PlanReader key={readTarget.token + ':' + readTarget.period} marks={(summary?.feedback || []).flatMap(f => f.highlights || [])} token={readTarget.token} periodIndex={readTarget.period} match={readTarget.match} request={request} language={language} today={summary?.today || day()} onBack={() => go('')} onEvidence={openLesson} planApi={schoolLink ? planChangeApi : null} onChanged={() => void loadSummary()}/>}
          {mode === 'evidence' && <div id="lesson-evidence"><LessonEvidence language={language} key={selectedSchool + '|' + teacherValue + '|' + resumeToken} token={resumeToken} headers={contextHeaders} uploadsEnabled={data.uploadsEnabled} school={selectedSchool} teacher={teacherValue} compactSearch lessonChoices={summary?.lessons} onPickLesson={token => openLesson(token)} initialPeriod={evPeriod} onReadPlan={readPlan} onHome={() => go('')} nextLesson={next && { badge: dayLabel(next.plannedOn, language).split(',')[0], title: label(next.periods[0] || {}) + (next.periods.length > 1 ? ' +' + (next.periods.length - 1) : ''), subtitle: (next.periods[0]?.topic || '') + ' · ' + t('Read plan','योजना पढ़ें'), onOpen: () => readPlan(next.resumeToken, 0, next.periods[0]) }} onSaved={async () => { void loadSummary(); }}/></div>}
+         {mode === 'calendar' && <SchoolCalendar load={calendarApi} grades={myGrades} school={selectedSchool} language={language} today={summary?.today || day()} onBack={() => go('')}/>}
          {mode === 'library' && libraryOpen && <LibraryReader key={selectedSchool + '|' + teacherValue} onEvidence={() => go('evidence')} planApi={planApi}/>}
          {mode === 'feedback' && <div className="ta-feedback"><FeedbackCard summary={summary} language={language} who={who} onOpen={token => readPlan(token, 0)} onNote={noteFeedback} filters/></div>}
          {mode === 'preparation' && <LessonPlanForm key={draftKey} language={language} plan={plan} setPlan={setPlan} identity={identity} submit={submit} busy={busy} error={error} canSave={!!selectedSchool && !!teacherValue} draftStatus={draftStatus} today={day()} savedLessons={summary?.lessons || []} onReadSaved={schoolLink ? readPlan : null} dayApi={selectedSchool && teacherValue ? dayApi : undefined}/>}

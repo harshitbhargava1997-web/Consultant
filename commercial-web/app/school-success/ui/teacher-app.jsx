@@ -4,7 +4,7 @@
 // tab bar; and a profile menu for language, PIN and log out. Data comes from the existing myLessons summary and the
 // existing lesson "resume" read; nothing new is stored.
 import {useEffect,useState} from 'react';
-import {House,ClipboardList,Camera,MessageSquareText,ChevronRight,ArrowLeft,CircleCheck,BookOpen,CalendarDays,KeyRound,LogOut,Languages,Target,Package,Presentation,Users,PencilLine,ListChecks,NotebookPen,StickyNote,X,RefreshCw,Type,PlayCircle} from 'lucide-react';
+import {House,ClipboardList,Camera,MessageSquareText,ChevronRight,ArrowLeft,CircleCheck,BookOpen,CalendarDays,KeyRound,LogOut,Languages,Target,Package,Presentation,Users,PencilLine,ListChecks,NotebookPen,StickyNote,X,RefreshCw,Type,PlayCircle,Ellipsis} from 'lucide-react';
 import {dayLabel,hindiOptions} from './lesson-plan-form';
 import {useDayStatuses,WeekSheet} from './day-status';
 import {statusLabel,shortLabel,dayStatusNames} from '@/lib/school-success/day-status';
@@ -107,11 +107,20 @@ export function TeacherHome({summary,language,teacher,school,newFeedback,onRead,
 }
 
 // library: show the Library tab (only for teachers in the Library pilot, 30 November 2026).
+// Home · Plan · Evidence · Feedback · More. More holds the School calendar (7 December 2026) and, for Library pilot
+// schools, the Library.
 export function TabBar({mode,onGo,badge,language,disabled,library=false}){
- const t=(en,hi)=>language==='hi'?hi:en;
- const tabs=[['',House,t('Home','मुख्य')],['preparation',ClipboardList,t('Plan','योजना')],['evidence',Camera,t('Evidence','प्रमाण')],['feedback',MessageSquareText,t('Feedback','प्रतिक्रिया')],...(library?[['library',BookOpen,t('Library','पुस्तकालय')]]:[])];
- const active=mode==='read'?'':mode;
- return <nav className={'ta-tabs'+(library?' five':'')} aria-label={t('Teacher menu','शिक्षक मेनू')}>{tabs.map(([k,Icon,l])=><button type="button" key={k||'home'} disabled={disabled} aria-current={active===k?'page':undefined} className={'ta-tab'+(active===k?' on':'')} onClick={()=>onGo(k)}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='feedback'&&badge>0&&<span className="ta-badge">{badge}</span>}</button>)}</nav>;
+ const t=(en,hi)=>language==='hi'?hi:en,[more,setMore]=useState(false);
+ const tabs=[['',House,t('Home','मुख्य')],['preparation',ClipboardList,t('Plan','योजना')],['evidence',Camera,t('Evidence','प्रमाण')],['feedback',MessageSquareText,t('Feedback','प्रतिक्रिया')],['more',Ellipsis,t('More','और')]];
+ const active=mode==='read'?'':mode==='calendar'||mode==='library'?'more':mode;
+ const pick=k=>{setMore(false);onGo(k);};
+ useEffect(()=>{if(!more)return;const k=e=>{if(e.key==='Escape')setMore(false);};addEventListener('keydown',k);return()=>removeEventListener('keydown',k);},[more]);
+ return <><nav className="ta-tabs" aria-label={t('Teacher menu','शिक्षक मेनू')}>{tabs.map(([k,Icon,l])=><button type="button" key={k||'home'} disabled={disabled} aria-current={active===k?'page':undefined} className={'ta-tab'+(active===k?' on':'')} onClick={()=>k==='more'?setMore(true):onGo(k)}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='feedback'&&badge>0&&<span className="ta-badge">{badge}</span>}</button>)}</nav>
+  {more&&<><div className="ta-sheet-bg" onClick={()=>setMore(false)}/><div className="ta-sheet ta-more-sheet" role="dialog" aria-modal="true" aria-label={t('More','और')}><div className="ta-grab"/><button type="button" className="ta-sheet-x icon" aria-label={t('Close','बंद करें')} onClick={()=>setMore(false)}><X size={18}/></button>
+   <h2 className="ta-more-title">{t('More','और')}</h2>
+   <button type="button" className="ta-opt" onClick={()=>pick('calendar')}><span className="ta-opt-icon"><CalendarDays size={18}/></span><span className="ta-opt-label">{t('School calendar','विद्यालय कैलेंडर')}<small>{t('Exams, holidays and activities','परीक्षाएँ, अवकाश और गतिविधियाँ')}</small></span><ChevronRight size={18}/></button>
+   {library&&<button type="button" className="ta-opt" onClick={()=>pick('library')}><span className="ta-opt-icon"><BookOpen size={18}/></span><span className="ta-opt-label">{t('Library','पुस्तकालय')}<small>{t('Books to open in class','कक्षा में खोलने के लिए पुस्तकें')}</small></span><ChevronRight size={18}/></button>}
+  </div></>}</>;
 }
 
 export function ProfileSheet({open,onClose,name,school,language,onLanguage,onChangePin,onLogout,onVideo}){
