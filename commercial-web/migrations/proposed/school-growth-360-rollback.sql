@@ -1,0 +1,17 @@
+-- PROPOSAL ONLY: rollback for school-growth-360.sql. NOT APPLIED.
+-- Removes every growth_* table and function, and with them ALL School Growth 360° data (enquiries, history,
+-- renewals, referrals, opt-outs). Before running: export the tables (owner approval needed for both steps).
+-- Touches nothing outside School Growth 360°.
+begin;
+drop function if exists public.growth_purge_expired(date);
+drop table if exists public.growth_contact_optouts;
+drop table if exists public.growth_renewals;
+alter table if exists public.growth_enquiries drop constraint if exists growth_enquiries_referral_fkey;
+drop table if exists public.growth_referrals;
+drop table if exists public.growth_enquiry_events;
+drop function if exists public.growth_events_append_only();
+drop table if exists public.growth_enquiries;
+drop table if exists public.growth_channels;
+drop table if exists public.growth_grade_targets;
+drop table if exists public.growth_seasons;
+commit;

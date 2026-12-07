@@ -1,0 +1,110 @@
+# School Growth 360°: storage proposal (not applied)
+
+Status: **proposal for the owner's review, 7 December 2026.** Nothing here has been run on staging or production.
+No code uses these tables yet.
+
+- SQL: `migrations/proposed/school-growth-360.sql`
+- Rollback: `migrations/proposed/school-growth-360-rollback.sql`
+
+## What School Growth 360° is
+
+A marketing module for School Success schools. It helps a school win admissions and keep its current families:
+
+- enquiry register with stages, follow-up dates, call scripts and WhatsApp messages (sent by staff from their own phone);
+- one QR code and public enquiry form per channel;
+- seat targets per grade, renewals tracker and a monthly growth report.
+
+It is used by the principal, the owner and an admissions counsellor or front-office person. Parents never log in.
+
+Clickable mock-up and the owner and principal deck were shared in the conversation (sample data only).
+
+## Why tables, not `success_config`
+
+Classroom visits and the planner keep one JSON value per school and month in `success_config`. That suits records
+read a month at a time. Enquiries are different:
+
+- they are read by due date ("today's calls") across months;
+- they hold personal data that must be deleted on a schedule;
+- they need an append-only history.
+
+Separate tables make each of those a simple query or constraint.
+
+## Tables
+
+| Table | One row per | Notes |
+| --- | --- | --- |
+| `growth_seasons` | school and admission season (`2027-28`) | renewal target, response target (24 hours) |
+| `growth_grade_targets` | season and grade | seats to fill |
+| `growth_channels` | QR code, banner, website, walk-in desk | `form_token` for the public form; rotate to retire old prints |
+| `growth_enquiries` | enquiry | stage, next follow-up, consent, closed and purge dates, `version` for compare-and-set |
+| `growth_enquiry_events` | change, call or note | append only (a trigger refuses updates) |
+| `growth_referrals` | person who referred a family | linked from the enquiry |
+| `growth_renewals` | current student, per season | confirmed / undecided / leaving, manual flags, exit reason |
+| `growth_contact_optouts` | phone number that asked not to be contacted | checked before showing a message |
+
+Rules in the database, not only in code:
+
+- a lost enquiry must have a reason;
+- an open enquiry must have a next follow-up date;
+- a closed enquiry has a closed date and a purge date;
+- a leaving student must have an exit reason;
+- stages, channel kinds, flags and exit reasons are fixed lists.
+
+## Access and safety
+
+- **Server only, like every School Success table:**
+  - RLS enabled;
+  - nothing granted to `anon` or `authenticated`;
+  - `service_role` used by API routes that check the School Success actor and `assertSchool`.
+- **Schools** are keyed by the School Success school name, as in `success_config` and `portal_*`. No link to Vision
+  literacy schools, memberships or students.
+- **Kept apart from academic data:**
+  - renewals copy the student's name and class label at entry, with no foreign key to `teacher_records`,
+    `success_entries` or Vision tables;
+  - attendance or progress risk flags are worked out when read and never stored here.
+- **Public form:**
+  - the form posts to a server route with the channel's `form_token`;
+  - it needs rate limiting and a bot check before launch (to be designed with the route);
+  - the token is unguessable but printed on posters, so it only allows creating an enquiry.
+- **Audit:** changes are also written to the existing `portal_audit` table, as classroom visits do.
+
+## Personal data (DPDP Act 2023)
+
+- **Minimal fields:** parent name, phone, child's first name and grade. No date of birth, address, photo or documents.
+- **Consent:** every enquiry stores when consent was given, how (public form or recorded by staff) and the consent text
+  version. The form shows what the data is for and how long it is kept.
+- **Opt-out:** a family can ask not to be contacted. Their number goes in `growth_contact_optouts` and no message is
+  offered for it.
+- **Retention:**
+  - when an enquiry closes (admitted or lost), `purge_after` is set to 12 months later;
+  - `growth_purge_expired(date)` deletes expired enquiries with their history;
+  - the purge is run by a person until a schedule is approved.
+- **Reports** show counts and reasons, never names, outside the school.
+- **Not stored:** no WhatsApp content is sent from the server, and no provider or AI sees the data.
+
+## Decisions needed from the owner
+
+1. **Approve the tables.** Then run them on staging first, then production, with a backup. Nothing is run until approved.
+2. **New role: admissions counsellor / front office.** Needed before the counsellor can sign in.
+   - Proposal: a `success_members` role that sees only Growth 360° for one school.
+   - This is a permissions change and is not in this SQL.
+3. **Retention period.** The proposal is 12 months after an enquiry closes.
+4. **Paid add-on or in the package.** Doesn't change storage, but decides who gets the menu.
+5. **Bot protection for the public form.** Choose the approach before the form goes live.
+
+## Checked
+
+The proposal was applied, tested and rolled back on a throwaway local PostgreSQL 16 database in the development
+container (not Supabase, staging or production):
+
+- the tables were created;
+- a lost enquiry without a reason was refused;
+- an update to the history was refused;
+- `anon` could not read enquiries;
+- the purge removed an expired enquiry with its history;
+- the rollback left no `growth_` tables.
+
+## Rollback
+
+`school-growth-360-rollback.sql` drops only the `growth_*` tables and functions. It deletes all School Growth 360° data,
+so export the tables first. Nothing outside the module is touched.
