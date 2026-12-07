@@ -1,6 +1,7 @@
 // School Growth 360° playbook content (lib/school-success/growth-playbooks.js): ids, steps, messages and helpers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {PLAYBOOK_IDS,METRICS,PLAYBOOKS,playbook,placeholders,fillMessage,checklist,growthButtonShown} from '../lib/school-success/growth-playbooks.js';
 
 test('the eleven playbooks the owner confirmed, in order, each complete',()=>{
@@ -69,4 +70,11 @@ test('the Growth button shows only for field playbooks, while the campaign runs 
  assert.equal(growthButtonShown({...c,playbook:'unknown'},'2027-01-20'),false);
  assert.equal(growthButtonShown(null,'2027-01-20'),false);
  assert.deepEqual(PLAYBOOKS.filter(p=>p.growthButton).map(p=>p.id),['door_to_door','open_day','public_speaking','society_stall']);
+});
+
+test('ids and counts match the storage proposal (migrations/proposed/school-growth-360.sql)',()=>{
+ const sql=readFileSync(new URL('../migrations/proposed/school-growth-360.sql',import.meta.url),'utf8');
+ const list=re=>[...sql.match(re)[1].matchAll(/'([a-z_]+)'/g)].map(x=>x[1]);
+ assert.deepEqual(list(/playbook text not null check \(playbook in \(([^)]*)\)/s),PLAYBOOK_IDS);
+ assert.deepEqual(list(/metric text not null check \(metric in \(([^)]*)\)/s).sort(),Object.keys(METRICS).sort());
 });

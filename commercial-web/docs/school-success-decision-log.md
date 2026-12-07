@@ -189,11 +189,11 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Edits keep earlier versions; the teacher is asked to read the update and tap Noted again.
 - Storage option A (no database change): School Success settings per month and school. Earlier visits stay read-only.
 - Details: `school-success-classroom-visits.md`.
-
+- Released as PR 108 (7 December).
 
 ## 7 December: School Growth 360° (marketing module), design stage
 - Owner: a module that helps schools win admissions and keep families, for the principal, owner and an admissions counsellor or front office. Teachers use only a Growth button during campaigns. Parents never log in (WhatsApp and PDF only).
 - Owner confirmed eleven playbooks: door to door with teachers, parent referral drive, open day or demo class, public speaking event, society stall, calling, Google reviews, social media and Google ads, feeder play schools, print and outdoor, renewal meetings.
 - Door to door, as the owner ran it: teachers give the brochure, take the number with consent, and share the school's WhatsApp community link. The community is an announcement group or channel where only admins post.
 - School Success provides guidance, instructions, training, monitoring and optimisation with every playbook.
-- Storage is a proposal only (PR 110, `migrations/proposed/school-growth-360.sql`), waiting for the owner's decisions; nothing applied. Playbook content lives in code: `lib/school-success/growth-playbooks.js` (no screens use it yet).
+- Storage is a proposal only (`migrations/proposed/school-growth-360.sql`, merged as files with PR 110 on 7 December), waiting for the owner's decisions; not applied to any database. Playbook content lives in code: `lib/school-success/growth-playbooks.js` (no screens use it yet).
