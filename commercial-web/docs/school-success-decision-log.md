@@ -189,4 +189,4 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Edits keep earlier versions; the teacher is asked to read the update and tap Noted again.
 - Storage option A (no database change): School Success settings per month and school. Earlier visits stay read-only.
 - Details: `school-success-classroom-visits.md`.
-
+- Released as PR 108 (7 December).
