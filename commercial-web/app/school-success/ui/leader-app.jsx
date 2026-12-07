@@ -46,11 +46,12 @@ export default function LeaderApp({data,refresh}){
   return()=>{live=false;};},[range.from,range.to]);
  // Every loaded lesson with its whole review history; the views below pick by planned date or review date.
  const lessons=useMemo(()=>buildLessonRecords(data.entries||[],data.period?.from||'0001-01-01',data.period?.to||'9999-12-31',{scope:'all'}),[data.entries,data.period]);
- const home=useMemo(()=>leaderHome(lessons,data.roster||[],range),[lessons,data.roster,range.from,range.to]);
+ // Until both dates are chosen (Dates chip) the counts use this week, so the screen never breaks (7 December 2026).
+ const home=useMemo(()=>leaderHome(lessons,data.roster||[],ready&&!tooLong?range:rangeFor('week',today)),[lessons,data.roster,range.from,range.to]);
  const items=useMemo(()=>ready?feedbackItems(lessons,range,fb):[],[lessons,range.from,range.to,fb]);
  const teachers=[...new Set((data.roster||[]).map(r=>r.name).concat(lessons.map(l=>l.teacher)))].filter(Boolean).sort((a,b)=>a.localeCompare(b));
  const subjects=[...new Set(lessons.map(l=>l.subject).filter(Boolean))].sort();
- const label={week:'This week',last:'Last week',month:'This month',range:'Selected dates'}[filter];
+ const label={today:'Today',week:'This week',last:'Last week',month:'This month',range:'Selected dates'}[filter];
  const span=ready?(formatDay(range.from)+(range.from===range.to?'':' – '+formatDay(filter==='week'?addDays(weekRange(today).from,6):range.to))):'Choose dates';
  const role=actor.title||'School leader';
  const go=(next,change={})=>{setFocus(f=>({...f,...change,n:f.n+1}));setTab(next);setView('');window.scrollTo?.(0,0);};
@@ -85,7 +86,7 @@ export default function LeaderApp({data,refresh}){
  </>);
 
  const chips=<>
-  <div className="ta-filters" role="group" aria-label="Dates">{[['last','Last week'],['week','This week'],['month','This month'],['range','Dates']].map(([k,l])=><button type="button" key={k} aria-pressed={filter===k} className={'ta-chip'+(filter===k?' on':'')} onClick={()=>setFilter(k)}>{k==='range'&&<CalendarDays size={13}/>}{l}</button>)}</div>
+  <div className="ta-filters" role="group" aria-label="Dates">{[['today','Today'],['week','This week'],['range','Dates']].map(([k,l])=><button type="button" key={k} aria-pressed={filter===k} className={'ta-chip'+(filter===k?' on':'')} onClick={()=>setFilter(k)}>{k==='range'&&<CalendarDays size={13}/>}{l}</button>)}</div>
   {filter==='range'&&<div className="ta-range"><label><span>From</span><input type="date" max={today} value={custom.from} onChange={e=>setCustom(c=>({...c,from:e.target.value}))}/></label><label><span>To</span><input type="date" max={today} value={custom.to} onChange={e=>setCustom(c=>({...c,to:e.target.value}))}/></label></div>}
   {error&&<div className="alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>{setError('');setLoading(true);refresh({from:range.from,to:range.to}).catch(e=>setError(e.message)).finally(()=>setLoading(false));}}><RefreshCw size={14}/>Try again</button></div>}
  </>;

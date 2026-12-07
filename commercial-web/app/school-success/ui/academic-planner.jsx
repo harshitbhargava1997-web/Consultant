@@ -76,7 +76,26 @@ function ShareBar({school,planner,stage}){
  </section>;
 }
 
-export default function AcademicPlanner({school,compact=false}){
+// The team's view with no school chosen: every school's published planner (Super Admin sees all schools).
+function PlannerOverview({schools=[],onPick}){
+ const [rows,setRows]=useState(null),[error,setError]=useState('');
+ useEffect(()=>{let live=true;api({action:'overview'}).then(r=>{if(live)setRows(r.schools||[]);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[]);
+ if(error)return <div className="alert error" role="alert">{error}</div>;
+ if(!rows)return <div className="ts-skeleton" aria-busy="true"><span/><span/></div>;
+ const by=new Map(rows.map(r=>[r.school,r])),all=[...new Set([...schools,...rows.map(r=>r.school)])].sort((a,b)=>a.localeCompare(b));
+ const done=all.filter(s=>by.get(s)?.session).length;
+ return <section className="card ap-overview"><div className="card-head"><div><h2>Academic planners</h2><p>{done} of {all.length} {all.length===1?'school has':'schools have'} published a planner. Choose a school to open, edit or download its planner.</p></div></div>
+  <div className="table-scroll"><table><thead><tr><th>School</th><th>Session</th><th>Published</th><th>Entries</th><th>Holidays (days)</th><th/></tr></thead><tbody>
+  {all.map(s=>{const r=by.get(s);return <tr key={s}><td><b>{s}</b></td>
+   {r?.session?<><td>{sessionName(r.session)}</td><td>v{r.version} · {shortDate(r.publishedAt.slice(0,10))} {r.publishedAt.slice(0,4)}{r.by?<small>by {r.by}</small>:null}</td><td>{r.entries}{r.exams?<small>{r.exams} {r.exams===1?'exam':'exams'}</small>:null}</td><td>{r.holidays}</td></>
+   :<td colSpan={4}><span className="pill amber">Not published yet</span></td>}
+   <td><button type="button" className="text-button" onClick={()=>onPick?.(s)}>Open</button></td></tr>;})}
+  </tbody></table></div>
+  <p className="hint">Whole-school holidays from published planners are left out of working days in Teacher 360° and School 360° reports (when “Apply saved school holiday calendars” is on).</p>
+ </section>;
+}
+
+export default function AcademicPlanner({school,compact=false,schools,onPickSchool}){
  const today=istToday();
  const [state,setState]=useState({loading:true,sessions:[],planner:null,revision:null}),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [stage,setStage]=useState('all'),[view,setView]=useState('month'),[month,setMonth]=useState(''),[editing,setEditing]=useState(null),[starting,setStarting]=useState(false),[confirm,setConfirm]=useState(false),[notice,setNotice]=useState('');
@@ -89,7 +108,7 @@ export default function AcademicPlanner({school,compact=false}){
  const items=useMemo(()=>p?p.draft.items.filter(i=>inStage(i,stage)):[],[p,stage]);
  const suggestedCount=p?p.draft.items.filter(i=>i.suggested).length:0;
 
- if(!school)return <section className="ta-card ta-empty"><p>Choose a school in the filter bar to open its academic planner.</p></section>;
+ if(!school)return schools?<PlannerOverview schools={schools} onPick={onPickSchool}/>:<section className="ta-card ta-empty"><p>Choose a school in the filter bar to open its academic planner.</p></section>;
  if(state.loading&&!p)return <div className="ts-skeleton" aria-busy="true"><span/><span/></div>;
  const errorEl=error&&<div className="alert error" role="alert">{error}{!p&&<button type="button" className="text-button" onClick={()=>void load()}><RefreshCw size={14}/>Try again</button>}</div>;
  const start=(s,suggest)=>run(()=>api({action:'create',school,session:s,suggestions:suggest}),'Planner started. Check the suggested dates, add your exams and activities, then publish.').then(ok=>{if(ok)setStarting(false);});

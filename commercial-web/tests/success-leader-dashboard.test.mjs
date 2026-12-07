@@ -9,6 +9,8 @@ test('date ranges: this week from Monday, last week Monday to Saturday, this mon
  assert.deepEqual(rangeFor('week','2026-11-24'),{from:'2026-11-23',to:'2026-11-24'});
  assert.deepEqual(rangeFor('week','2026-11-29'),{from:'2026-11-23',to:'2026-11-29'},'Sunday belongs to the week that started on Monday');
  assert.deepEqual(rangeFor('last','2026-11-24'),{from:'2026-11-16',to:'2026-11-21'});
+ assert.deepEqual(rangeFor('today','2026-11-24'),{from:'2026-11-24',to:'2026-11-24'});
+ assert.deepEqual(rangeFor('range','2026-11-24',{}),{from:'',to:''},'Dates before any date is chosen');
  assert.deepEqual(rangeFor('month','2026-11-24'),{from:'2026-11-01',to:'2026-11-24'});
  assert.deepEqual(rangeFor('range','2026-11-24',{from:'2026-11-20',to:'2026-11-10'}),{from:'2026-11-10',to:'2026-11-20'});
  assert.deepEqual(rangeFor('range','2026-11-24',{}),{from:'',to:''});
@@ -92,4 +94,10 @@ test('the principal home no longer repeats the old lists; bottom tabs This week,
  assert.match(src,/Day-wise review<small>/);assert.match(src,/Academic planner<small>/);assert.match(src,/UNDER_MORE=\['day','planner'\]/);
  assert.match(src,/No plan yet/,'shown as a flag on the teacher');
  assert.match(src,/Weekly reviews<\/option>/);assert.match(src,/Period reviews<\/option>/);
+});
+
+test('principal date chips are Today, This week and Dates; the home counts never run on empty dates',()=>{
+ const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
+ assert.match(src,/\[\['today','Today'\],\['week','This week'\],\['range','Dates'\]\]/);
+ assert.match(src,/leaderHome\(lessons,data\.roster\|\|\[\],ready&&!tooLong\?range:rangeFor\('week',today\)\)/,'Dates with no dates chosen crashed the screen (Invalid time value)');
 });

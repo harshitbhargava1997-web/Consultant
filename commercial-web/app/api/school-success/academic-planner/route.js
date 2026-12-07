@@ -2,8 +2,8 @@ import {withRequest,actor,checkOrigin,failure,assertSchool,database} from '@/lib
 import {service} from '@/lib/school-success/database';
 import {configStore} from '@/lib/school-success/teacher-pin';
 import {reviewerName} from '@/lib/school-success/lesson-reviews';
-import {plannerRequest,currentSession,shownPlanner} from '@/lib/school-success/academic-planner';
-import {plannerSessions,readPlanner,createPlanner,savePlanner,publishPlanner} from '@/lib/school-success/academic-planner-store';
+import {plannerRequest,currentSession,shownPlanner,overviewRow} from '@/lib/school-success/academic-planner';
+import {plannerSessions,readPlanner,createPlanner,savePlanner,publishPlanner,plannerSummaries} from '@/lib/school-success/academic-planner-store';
 export const runtime='nodejs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const istToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
@@ -16,6 +16,8 @@ const istToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata
 //   publish  {school, start, revision}             → teachers see the draft from now on
 //   calendar {}                                    → a signed-in teacher's school calendar: what was last
 //                                                    published for the current session
+//   overview {}                                    → every school's published planner status, for the team
+//                                                    (Super Admin: all schools; others: their schools)
 // Editors: the school's principal, coordinators and owner (school leaders) and the School Success team for its
 // schools. Teachers only read what was published. Saved by name only; sign-ins never leave the server.
 async function handle(req){
@@ -31,6 +33,10 @@ async function handle(req){
    return Response.json({planner:saved?.record?.published?shownPlanner(saved.record,{editor:false}):null},{headers});
   }
   if(a.role!=='admin')throw Error('403:School Success access required');
+  if(input.action==='overview'){
+   const rows=(await plannerSummaries(store)).filter(r=>r.value?.school&&(!a.allowedSchools||a.allowedSchools.includes(r.value.school)));
+   return Response.json({schools:rows.map(r=>overviewRow(r.value.school,r.value,istToday())).sort((x,y)=>x.school.localeCompare(y.school))},{headers});
+  }
   assertSchool(a,input.school);
   const by=reviewerName(a.name)||(a.leader?a.title||'School leader':'School Success');
   const answer=(saved,sessions)=>Response.json({sessions,planner:saved?shownPlanner(saved.record,{editor:true}):null,revision:saved?.revision??null},{headers});

@@ -16,6 +16,8 @@ import { attachReflectionText, reflectionFetcher } from '@/lib/school-success/re
 import { r2Request } from '@/lib/school-success/r2-evidence';
 import { service } from '@/lib/school-success/database';
 import { configStore } from '@/lib/school-success/teacher-pin';
+// Published academic planner holidays count as school holidays in reports (owner decision, 7 December 2026).
+import { plannerCalendars, SUMMARY_PREFIX } from '@/lib/school-success/academic-planner';
 import { ensureShortLink, shortUrl } from '@/lib/school-success/short-link';
 // Teachers' plan edits are shown, cancelled plans leave the lists (plan-changes.js, 4 December 2026).
 import {loadPlanChanges} from '@/lib/school-success/plan-change-store';
@@ -37,6 +39,8 @@ async function handlerGET(req) {
             }, {headers: {'Server-Timing': `auth;dur=${(authDone-started).toFixed(1)}, total;dur=${(performance.now()-started).toFixed(1)}`}});
         }
         const rawTask=gateway({action:'read',from,to}),mappedTask=rawTask.then(async raw=>mapLive({...raw,records:(await loadPlanChanges(raw.records)).records},publicBase()));
+        // A planner read that fails never stops the portal: reports then use the saved school calendars only.
+        const plannerTask = admin ? Promise.resolve().then(() => configStore(service()).list(SUMMARY_PREFIX)).catch(() => []) : Promise.resolve([]);
         const [mapped,localRows,saved,allMemberRows,archiveRows,config,crmArchive]=await Promise.all([
          mappedTask,admin?db.prepare("SELECT * FROM portal_entries WHERE kind='school'").all():{results:[]},
          admin?db.prepare("SELECT value FROM portal_config WHERE key='reportSettings'").first():null,
@@ -50,7 +54,9 @@ async function handlerGET(req) {
         const allEntries=[...applyCrmArchive(mapped.entries,crmArchive).filter(r=>r.kind!=='submission'||r.date>=from&&r.date<=to||inReportPeriod(r,from,to)),...local.filter(r=>!a.allowedSchools||a.allowedSchools.includes(r.school))].filter(r=>kept(r.school||r.name));
         const parsed = reportSettingsSchema.safeParse(saved ? JSON.parse(saved.value) : null);
         const reportSettings = parsed.success ? parsed.data : defaultReportSettings;
-        const calendars = Object.fromEntries((raw.calendars || []).map((r) => [r.school, Array.isArray(r.calendar_dates) ? r.calendar_dates : []]));
+        const saved_calendars = Object.fromEntries((raw.calendars || []).map((r) => [r.school, Array.isArray(r.calendar_dates) ? r.calendar_dates : []]));
+        const planned = plannerCalendars(await plannerTask);
+        const calendars = Object.fromEntries([...new Set([...Object.keys(saved_calendars), ...Object.keys(planned)])].filter(s => !a.allowedSchools || a.allowedSchools.includes(s)).map(s => [s, [...new Set([...(saved_calendars[s] || []), ...(planned[s] || [])])].sort()]));
         const allMembers=allMemberRows.results.filter(r=>(!a.allowedSchools||a.allowedSchools.includes(r.school))&&kept(r.school));
         const archives = archiveRows.filter(r=>(!a.allowedSchools||a.allowedSchools.includes(r.school))&&kept(r.school)), active = (r) => !isArchived(archives, r.school || r.name, r.teacher || '');
         const entries = allEntries.filter(active), members = allMembers.filter((r) => !isArchived(archives, r.school, r.name));

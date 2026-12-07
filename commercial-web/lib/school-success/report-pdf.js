@@ -8,6 +8,7 @@ import {formatReportDuration as duration} from './report-units.js';
 // Files that belong in lesson documentation rather than the usage report: generated preparation PDFs,
 // audio recordings and after-class reflections. They are not deleted; they stay in lesson records.
 export const LESSON_DOCUMENTATION_ONLY = ['Lesson plans submitted', 'After-class reflections', 'Audio recordings (previous portal)'];
+import { dateRanges } from './academic-planner.js';
 import { reviewPeriodText, reportPdfName } from './report-pdf-names.js';
 export { reviewPeriodText, reportPdfName };
 // options.lessonDocs(profile) -> [{grade, section, subject, lessons, url}] adds the lesson-documentation summary.
@@ -59,7 +60,7 @@ export function createReportPdf(profiles, from, to, settings, comparison, option
         const group = profiles.filter(p => p.school === school);
         banner('School 360° report  ·  School overview', school, `Review period: ${period}  |  ${group.length} ${group.length === 1 ? 'teacher' : 'teachers'}  |  ${group[0].days} working days`);
         const holidays = [...new Set(group.flatMap(p => p.holidays))].filter(d => d >= from && d <= to);
-        paragraph('Excluded holiday dates: ' + (holidays.join(', ') || 'None') + '.');
+        paragraph('Holidays not counted as working days (school calendar and academic planner): ' + (dateRanges(holidays).join(', ') || 'None') + '.');
         for (const i of [0, 1, 2, 3]) {
             if (!includedMetric(i, settings))
                 continue;
