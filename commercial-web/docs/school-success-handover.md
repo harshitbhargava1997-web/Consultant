@@ -32,7 +32,7 @@ Recorded sentence by sentence so voice and screen stay in sync: one Sarvam TTS c
 - Open questions to confirm with the owner: optional Topic level enough?; first activity types; quizzes teacher-led only?; load NCF/NCERT code list?; approve migration proposal; Hindi versions of text; "Continue" follows today's lesson plan, then where the class stopped.
 
 ## In review (not merged)
-- Academic planner part 1 (`school-success-academic-planner.md`): principal More tab (Day-wise review + Academic planner), staff Academic planner page, teacher More → School calendar and the Home line. PR link in the decision log once opened.
+- Academic planner part 1 (`school-success-academic-planner.md`): principal More tab (Day-wise review + Academic planner), staff Academic planner page, teacher More → School calendar and the Home line. PR 105.
 
 ## Parked (owner's ideas, not being built)
 - Academic planner part 2: planner holidays in report working days; warn on lesson plans for a holiday.

@@ -173,3 +173,4 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Teachers: Home stays as it is (one slim line for the next two days); the calendar is under **More → School calendar**, like the principal's More. The Library tab moved under More too.
 - Planner downloads/prints as a PDF and is shared on WhatsApp with teachers (phone share menu; the portal never sends messages).
 - Built as part 1. Part 2 (later): planner holidays in report working days and lesson-plan warnings. Details: `school-success-academic-planner.md`.
+- Opened as PR 105 (7 December); not merged.
