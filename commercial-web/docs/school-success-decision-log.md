@@ -133,6 +133,23 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - School Success is moving to Nursery–Grade 8. Lesson plans, students (including roster import) and Library books now offer Grade 6, 7 and 8. Reports, filters, reviews, Teacher 360° and School 360° already show any class.
 - Grades 6–8 subjects (owner's choice, the middle-school list): English, English Grammar, Hindi, Sanskrit, Mathematics, Science, Social Science, Computer, General Knowledge (GK), Art and craft, Extracurricular / co-curricular. No EVS or Phonics. Other classes are unchanged.
 - Vision literacy's own class list (`lib/teacher-portal/domain.js`) is a separate programme and was not changed.
+- Released as PR 99 (6 December).
+
+## 6 December: review drafts from a chat reply (PRs 100–101)
+- AI review drafting is **built as copy and paste**, with no API and no cost: the team uses its own Claude, ChatGPT or Gemini subscriptions. Details: `school-success-ai-review-drafts.md`.
+- Only Super Admin and consultants see it. **No AI or provider name appears** for teachers, principals, coordinators or owners. Drafts are made only when the button is pressed.
+- Names are hidden in the browser before copying. **Photos and videos are never sent.**
+- **Execution comes from written reflections only** and must be confirmed before saving. With no reflections, the reply says "Not enough evidence" and Execution is left blank.
+- Review notes and the weekly focus are limited to **1,500 characters**.
+- First live test (Grade 1 B English, Claude Haiku): about 4 out of 5. PR 101 fixed what it showed: speak to the teacher as "you", use the day and topic instead of codes, name a topic/outcome mismatch, highlight only the teacher's own words.
+- Local AI on the owner's laptop: possible with the same copy and paste, but weaker. Stay with the subscriptions.
+
+## 6 December: weekly and monthly reports parked
+- Two reports discussed, with a mock-up for each:
+  - a short **weekly principal report** (portal, WhatsApp text, one-page PDF);
+  - a **monthly 360° report** (a summary page, teacher cards, today's tables as an appendix).
+- Owner: **keep as ideas, not being built now**. Saved in `school-success-report-ideas.md`. (Later the same day the owner asked for the weekly report to be built: see below, PR 103. The monthly report stays parked.)
+- Owner noticed content (book) usage missing from the 360° report while preparation time shows. Likely cause: activity names in the usage file that the portal skips without saying so. Waiting for the names from the file. No change made.
 
 ## 6 December: weekly principal report
 - The owner liked the weekly report mock-up and asked for it **in the principal portal and as a WhatsApp message with the full report attached as a PDF**, the PDF looking like the portal, with graphs.
@@ -140,8 +157,10 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Prepared and published by the School Success team only; principals, coordinators and owners read it in a new **Report** tab. Numbers are worked out on the server; words are written by the team, by hand or with the masked Copy for AI. No AI or provider name shown to schools.
 - Sharing uses the phone's share menu (PDF + message together); otherwise the PDF downloads and the message is copied. The portal does not send WhatsApp messages itself.
 - No database change: each report is a School Success setting with earlier versions kept and an audit row per publish. Details: `school-success-weekly-principal-report.md`.
+- Released as PR 103 (6 December).
 
 ## 6 December: Teacher 360° combined PDF as a school report
 - Owner request: the combined PDF downloaded as a "bulk" file; it should come out as a consolidated report with the school name and the review period, easy to send to school owners.
 - No separate cover page (the PDF still opens on the consolidated tables). The first page reads "School 360° report · School overview", the school name and "Review period: 1 Nov – 30 Nov 2026 | N teachers | N working days"; every page footer names the school and the period.
 - File names: "School 360 report - <school> - 1 Nov to 30 Nov 2026.pdf" (one school selected), "School 360 report - N schools - …" for several, "Teacher 360 report - <teacher> - <school> - …" for one teacher, and the ZIP and KPI workbook to match. The card is now "School report downloads".
+- Released as PR 104 (6 December).
