@@ -10,9 +10,10 @@ import {assignPeriodNumbers,periodName} from './period-number.js';
 
 const addDays=(day,n)=>new Date(Date.parse(day+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
 export const MAX_RANGE_DAYS=100;
-// The dates a filter covers. "This week" runs Monday to today; "Last week" Monday to Saturday.
+// The dates a filter covers. "Today" is today only (7 December 2026); "This week" runs Monday to today; "Last week" Monday to Saturday.
 export function rangeFor(filter,today,custom={}){
  const monday=weekRange(today).from;
+ if(filter==='today')return {from:today,to:today};
  if(filter==='week')return {from:monday,to:today};
  if(filter==='last'){const from=addDays(monday,-7);return {from,to:addDays(from,5)};}
  if(filter==='month')return {from:today.slice(0,8)+'01',to:today};

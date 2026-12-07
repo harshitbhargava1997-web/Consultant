@@ -1,7 +1,7 @@
 // Storage for the academic planner (academic-planner.js). Server only. store: configStore(service()) from
 // teacher-pin.js (compare-and-set on success_config); db: database() for the audit log. One record per school and
 // session, plus a list of the school's sessions. No database change.
-import {plannerKey,plannerIndexKey,newPlanner,saveDraft,publish} from './academic-planner.js';
+import {plannerKey,plannerIndexKey,plannerSummaryKey,SUMMARY_PREFIX,newPlanner,saveDraft,publish,summaryAfterPublish} from './academic-planner.js';
 
 const audit=(db,a,action,key,at)=>db.prepare('INSERT INTO portal_audit(id,actor,action,record,created) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),a.email||a.name||'teacher',action,key,at).run();
 export async function plannerSessions(store,school){const saved=await store.get(plannerIndexKey(school));return Array.isArray(saved?.value?.sessions)?saved.value.sessions:[];}
@@ -38,6 +38,14 @@ export async function publishPlanner(store,db,a,{school,start,revision,by}){
  if(saved.revision!==revision)throw Error(stale);
  const at=new Date().toISOString(),record=publish(saved.value,{by,at});
  if(!await store.put(key,record,revision))throw Error(stale);
+ await writeSummary(store,school,record);
  await audit(db,a,record.published.version>1?'Academic planner republished':'Academic planner published',key,at);
  return readPlanner(store,school,start);
 }
+// The school's summary (holidays for reports, status for the team's overview). Compare-and-set, three tries.
+async function writeSummary(store,school,record){
+ for(let i=0;i<3;i++){const saved=await store.get(plannerSummaryKey(school));
+  if(await store.put(plannerSummaryKey(school),summaryAfterPublish(saved?.value,record),saved?saved.revision:null))return;}
+}
+// Every school's summary in one read (store.list), for reports and the overview.
+export async function plannerSummaries(store){return store.list?await store.list(SUMMARY_PREFIX):[];}

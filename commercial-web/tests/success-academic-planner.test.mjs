@@ -93,3 +93,39 @@ test('WhatsApp message and file name; the Home line shows the next two days for 
  assert.deepEqual(soonFor(undefined,[],'2026-12-07'),[]);
  assert.equal(upcoming(items,'2026-12-07').length,2);
 });
+
+// ---- Part 2 ----
+import {holidayDates,summaryAfterPublish,plannerCalendars,overviewRow,plannerNotesFor,dateRanges} from '../lib/school-success/academic-planner.js';
+import {eligibleDays} from '../lib/school-success/reports.js';
+const hol=(id,from,to,scope='all',grades=[])=>({id,kind:'holiday',type:'Festival',name:id,from,to,tentative:false,scope,grades,note:'',suggested:false});
+
+test('only whole-school holidays become days off, day by day',()=>{
+ const items=[hol('Diwali break','2026-11-07','2026-11-10'),hol('Stage trip','2026-11-12','2026-11-12','found'),item({from:'2026-11-20',to:'2026-11-20'})];
+ assert.deepEqual(holidayDates(items),['2026-11-07','2026-11-08','2026-11-09','2026-11-10']);
+ assert.deepEqual(dateRanges(['2026-11-10','2026-11-07','2026-11-08','2026-11-09','2026-11-24','2026-12-31','2027-01-01']),['7 Nov – 10 Nov 2026','24 Nov 2026','31 Dec 2026 – 1 Jan 2027']);
+});
+
+test('reports: published planner holidays reduce working days like a saved school calendar',()=>{
+ let r=saveDraft(newPlanner({school:'A',session:S,by:'P',at:'t',suggest:false}),{session:S,items:[hol('Diwali break','2026-11-09','2026-11-11')],by:'P',at:'t'});
+ r=publish(r,{by:'Principal',at:'2026-11-01T00:00:00Z'});
+ const summary=summaryAfterPublish(null,r),cal=plannerCalendars([{key:'k',value:summary}]);
+ assert.deepEqual(cal,{A:['2026-11-09','2026-11-10','2026-11-11']});
+ assert.equal(eligibleDays('2026-11-09','2026-11-15',[],true),6);
+ assert.equal(eligibleDays('2026-11-09','2026-11-15',cal.A,true),3,'Mon–Wed off, Thu–Sat count, Sunday excluded');
+ const next=summaryAfterPublish(summary,{...r,session:{start:'2027-04-01',end:'2028-03-31'},published:{...r.published,items:[hol('X','2027-08-15','2027-08-15')]}});
+ assert.deepEqual(plannerCalendars([{key:'k',value:next}]).A,['2026-11-09','2026-11-10','2026-11-11','2027-08-15'],'every session counts');
+});
+
+test('overview row: the session today falls in, its version and counts; no planner = no session',()=>{
+ const r=publish(saveDraft(newPlanner({school:'A',session:S,by:'P',at:'t',suggest:false}),{session:S,items:[item(),hol('H','2026-11-09','2026-11-10')],by:'P',at:'t'}),{by:'Principal',at:'2026-11-01T00:00:00Z'});
+ assert.deepEqual(overviewRow('A',summaryAfterPublish(null,r),'2026-12-07'),{school:'A',session:S,version:1,publishedAt:'2026-11-01T00:00:00Z',by:'Principal',entries:2,exams:1,holidays:2});
+ assert.deepEqual(overviewRow('B',null,'2026-12-07'),{school:'B',session:null});
+});
+
+test('lesson-plan note: holidays and exams on the day for the teacher’s classes only',()=>{
+ const items=[hol('Diwali','2026-11-08','2026-11-08'),hol('Middle trip','2026-11-09','2026-11-09','mid'),item({from:'2026-11-09',to:'2026-11-12',scope:'found'}),{...item({id:'a1',kind:'activity',type:'Assembly',tentative:false,from:'2026-11-09',to:'2026-11-09'})}];
+ assert.deepEqual(plannerNotesFor(items,['Grade 2'],'2026-11-09').map(i=>i.name),['Periodic Test 1']);
+ assert.deepEqual(plannerNotesFor(items,['Grade 7'],'2026-11-09').map(i=>i.name),['Middle trip']);
+ assert.deepEqual(plannerNotesFor(items,['Grade 2'],'2026-11-07','2026-11-12').map(i=>i.name),['Diwali','Periodic Test 1']);
+ assert.deepEqual(plannerNotesFor(undefined,['Grade 2'],'2026-11-09'),[]);
+});

@@ -112,7 +112,7 @@ Server permissions are unchanged: leaders still read only their own school and c
 ## 26 November 2026: principal home without repeated lists (owner decision)
 The 24 November dashboard showed the same lessons in four lists. It is replaced by one home screen and four bottom tabs. The sections "New evidence to review", "No plan yet", "Lesson plans" and "Feedback given" are gone; their content now lives in the places below.
 - **This week (home):**
-  - date chips: Last week, This week, This month, Dates (up to 100 days);
+  - date chips: Today, This week, Dates (up to 100 days) (7 December: Last week and This month removed at the owner's request);
   - three counts: teachers who planned / all teachers, evidence files shared, and subjects awaiting review. The last count has **Review now**, which opens the first subject week still awaiting review;
   - **Your teachers:** one row per teacher with their periods, how many are reviewed, and **Open day**. Their subjects (class and subject, per week) show as chips: amber when awaiting review (or "1 of 3 reviewed"), green when every period is reviewed ("Weekly review done" or "Reviewed"). Tapping a chip opens that subject's week.
   - Teachers without a plan in the dates show a **No plan yet** flag with their last plan date, at the end of the list.

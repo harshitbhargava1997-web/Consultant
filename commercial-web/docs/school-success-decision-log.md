@@ -173,4 +173,11 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Teachers: Home stays as it is (one slim line for the next two days); the calendar is under **More → School calendar**, like the principal's More. The Library tab moved under More too.
 - Planner downloads/prints as a PDF and is shared on WhatsApp with teachers (phone share menu; the portal never sends messages).
 - Built as part 1. Part 2 (later): planner holidays in report working days and lesson-plan warnings. Details: `school-success-academic-planner.md`.
-- Opened as PR 105 (7 December); not merged.
+- Released as PR 105 (7 December).
+
+## 7 December: academic planner (part 2) and principal date filter
+- Owner: count planner holidays in the report. Whole-school holidays from published planners are merged with saved school holiday calendars and left out of working days when the report option is on. Stage and grade holidays are not counted (reports are per teacher/school).
+- Owner asked how the Super Admin sees it: the staff Academic planner page shows an overview of all schools' planners; opening one allows edit, publish, Download PDF and WhatsApp share.
+- Lesson plans for a day with a holiday or exam in the planner show a note; saving is never blocked.
+- Owner: principal date filter should be Today · This week · Dates, and Dates did not work. Cause: choosing Dates with no dates yet crashed the screen ("Invalid time value"). Fixed; Last week and This month chips removed.
+- Opened as PR 106 (7 December); not merged.

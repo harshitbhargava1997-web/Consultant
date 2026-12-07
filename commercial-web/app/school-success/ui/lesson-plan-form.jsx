@@ -8,6 +8,7 @@ import {NO_PLAN,statusLabel,halfNames,shortLabel,dayStatusNames} from '@/lib/sch
 import {weekRange} from '@/lib/school-success/day-periods';
 import {rangeText,useDayStatuses,DaySheet} from './day-status';
 import {PERIOD_CHOICES,EXTRA,nextFreePeriod,freePeriods,periodName} from '@/lib/school-success/period-number';
+import {plannerNotesFor,dates as plannerDates,KINDS as PLANNER_KINDS} from '@/lib/school-success/academic-planner';
 
 export const hindiOptions={'Nursery':'नर्सरी','LKG':'एलकेजी','UKG':'यूकेजी','Not Applicable':'लागू नहीं','All Subjects Together':'सभी विषय एक साथ','Phonics / Literacy':'ध्वनि एवं साक्षरता','Mathematics':'गणित','Sanskrit':'संस्कृत','Numeracy':'संख्या ज्ञान','English':'अंग्रेज़ी','Hindi':'हिन्दी','Environmental Studies (EVS)':'पर्यावरण अध्ययन','Science':'विज्ञान','Social Science':'सामाजिक विज्ञान','General Knowledge (GK)':'सामान्य ज्ञान','English Grammar':'अंग्रेज़ी व्याकरण','Computer':'कंप्यूटर','Play Activity':'खेल गतिविधि','Gross and fine motor activities':'स्थूल और सूक्ष्म गतिक गतिविधियाँ','Playtime':'खेल का समय','Extracurricular / co-curricular':'पाठ्येतर / सह-पाठ्यचर्या गतिविधियाँ','Stories and rhymes':'कहानियाँ और कविताएँ','Art and craft':'कला और शिल्प','Play Time':'खेल का समय','Play Based':'खेल आधारित'};
 const icons={objective:Target,materials:Package,teacher:Presentation,student:Users,practice:PencilLine,review:ListChecks,classwork:House,children:Users,support:PencilLine,done:ListChecks};
@@ -26,7 +27,15 @@ export const newBlock=(extra={})=>({id:crypto.randomUUID(),submissionId:crypto.r
 // dayApi (optional): reads and saves the teacher's day status for the lesson date (owner decision, 28 November
 // 2026). On a day that needs no lesson plan (absent, exam, holiday or vacation) the period forms are hidden; on an
 // exam day the teacher can still add a period for a class they take.
-export default function LessonPlanForm({language,plan,setPlan,identity,submit,busy,error,canSave,draftStatus,today,savedLessons=[],onReadSaved,dayApi}){
+// School calendar note (academic planner part 2, 7 December 2026): a holiday or exam in the school's published
+// planner on the lesson day (daily) or in the week shown (weekly), for the teacher's classes. Only a note: saving
+// is never blocked, and the teacher's own day marks still decide what is hidden.
+function PlannerNote({items,language}){
+ if(!items.length)return null;
+ const hi=language==='hi';
+ return <div className="lp-planner-note" role="note"><CalendarDays size={15}/><span><b>{hi?'विद्यालय कैलेंडर':'School calendar'}:</b> {items.slice(0,3).map(i=>plannerDates(i)+' · '+i.name+' ('+PLANNER_KINDS[i.kind][hi?1:0].toLowerCase()+(i.tentative?(hi?', संभावित':', tentative'):'')+')').join('; ')}{items.length>3?' …':''}. {hi?'उस दिन की योजना की आवश्यकता न हो तो छोड़ दें।':'Skip planning for that day if no class is held.'}</span></div>;
+}
+export default function LessonPlanForm({language,plan,setPlan,identity,submit,busy,error,canSave,draftStatus,today,savedLessons=[],onReadSaved,dayApi,plannerItems,plannerGrades=[]}){
  const hi=language==='hi',t=(en,hn)=>hi?hn:en;
  const [open,setOpen]=useState(()=>new Set(plan.blocks.slice(0,1).map(b=>b.id))),[warning,setWarning]=useState(null);
  const refs=useRef({});
@@ -147,6 +156,7 @@ export default function LessonPlanForm({language,plan,setPlan,identity,submit,bu
      {select(t('Subject','विषय'),plan.shared.subject,subjectsFor(plan.shared.grade),v=>update({shared:{...plan.shared,subject:v}}),'plan-shared-subject',warning?.key==='subject'&&!subjectsFor(plan.shared.grade).includes(plan.shared.subject))}
     </div>
     :<div className="lp-shared single"><label className={'field'+(warning?.key==='date'?' invalid':'')}><span>{t('Lesson date','पाठ की तिथि')}</span><input type="date" value={plan.date} onChange={e=>update({date:e.target.value})}/><small>{plan.date?dayLabel(plan.date,language):''}</small></label></div>}
+   {plannerItems&&<PlannerNote language={language} items={weekly?plannerNotesFor(plannerItems,plannerGrades,stripStart,addDays(stripStart,5)):plan.date?plannerNotesFor(plannerItems,plannerGrades,plan.date):[]}/>}
    {daySheet&&<DaySheet language={language} date={plan.date} title={dayLabel(plan.date,language)} api={dayApi} saved={dayNow} onClose={()=>setDaySheet(false)} onSaved={st=>{setDaySheet(false);setDay({date:plan.date,status:st,loaded:true});setClassAnyway(false);}}/>}
    {weekly&&dayApi&&<div className="lp-week"><span className="lp-pnum-label">{t('This week','इस सप्ताह')}</span>
     <div className="lp-week-row">{[0,1,2,3,4,5].map(i=>{const d=addDays(stripStart,i),s=strip.map.get(d);

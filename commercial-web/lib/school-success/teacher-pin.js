@@ -32,6 +32,8 @@ export async function verifyPin(pin,stored){
 export function configStore(db){
  return {
   async get(key){const {data,error}=await db.from('success_config').select('value,revision').eq('key',key).maybeSingle();if(error)throw Error('503:PIN storage is unavailable. Try again.');return data?{value:JSON.parse(data.value),revision:data.revision}:null;},
+  // Settings whose key starts with prefix (a fixed prefix without % or _). Used for the academic planner summaries.
+  async list(prefix){const {data,error}=await db.from('success_config').select('key,value').like('key',prefix+'%').limit(1000);if(error)throw Error('503:Settings are unavailable. Try again.');return (data||[]).map(r=>({key:r.key,value:JSON.parse(r.value)}));},
   async put(key,value,revision){
    const next=randomUUID(),row={value:JSON.stringify(value),revision:next};
    const q=revision===null?db.from('success_config').upsert({key,...row},{onConflict:'key',ignoreDuplicates:true}).select('key'):db.from('success_config').update(row).eq('key',key).eq('revision',revision).select('key');

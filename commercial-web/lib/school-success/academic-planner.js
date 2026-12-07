@@ -50,10 +50,15 @@ export const plannerRequest=z.discriminatedUnion('action',[
  z.object({action:z.literal('save'),school,start:day,revision:z.string().min(1).max(100),session,items:z.array(plannerItem).max(LIMITS.items)}).strict(),
  z.object({action:z.literal('publish'),school,start:day,revision:z.string().min(1).max(100)}).strict(),
  z.object({action:z.literal('calendar')}).strict(),
+ z.object({action:z.literal('overview')}).strict(),
 ]);
 
 export const plannerKey=(school,start)=>'academicPlanner:'+JSON.stringify([school,start]);
 export const plannerIndexKey=school=>'academicPlanners:'+JSON.stringify([school]);
+// Part 2 (owner decision, 7 December 2026): a small summary per school, written on every publish, so reports can
+// leave out the school's planner holidays and the team can see every school's planner at a glance.
+export const SUMMARY_PREFIX='academicPlannerSummary:';
+export const plannerSummaryKey=school=>SUMMARY_PREFIX+JSON.stringify([school]);
 export const sessionName=s=>s.start.slice(0,4)+'–'+String(Number(s.start.slice(0,4))+1).slice(2);
 // The session a date falls in, or else the latest one that started before it, or else the first.
 export function currentSession(sessions,today){
@@ -150,3 +155,39 @@ export function plannerMessage({school,session:s,items,today,changes:list=[],sta
 }
 // Plain file name, like the other School Success downloads.
 export const plannerFileName=(school,s,stage='all')=>('Academic planner '+sessionName(s).replace('–','-')+' - '+school+(stage==='all'?'':' - '+STAGES[stage].name+' stage')).replace(/[^\p{L}\p{N} .,()&'-]+/gu,' ').replace(/\s+/g,' ').trim()+'.pdf';
+
+// ---- Part 2: reports and the team's overview -------------------------------------------------------------------
+// Days off for the whole school: published holidays for the whole school, day by day. Stage or grade holidays are
+// left out: a teacher may teach other classes that day.
+export function holidayDates(items){
+ const out=new Set();
+ for(const i of items||[])if(i.kind==='holiday'&&i.scope==='all')for(let d=i.from;d<=i.to;d=addDays(d,1))out.add(d);
+ return [...out].sort();
+}
+export function summaryAfterPublish(previous,record){
+ const pub=record.published,s=record.session;
+ const sessions={...(previous?.sessions||{}),[s.start]:{start:s.start,end:s.end,holidays:holidayDates(pub.items),version:pub.version,publishedAt:pub.at,by:pub.by?.name||'',entries:pub.items.length,exams:pub.items.filter(i=>i.kind==='exam').length}};
+ const kept=Object.keys(sessions).sort().slice(-20);
+ return {school:record.school,sessions:Object.fromEntries(kept.map(k=>[k,sessions[k]]))};
+}
+// rows: [{key,value}] from the summary settings → {school: [holiday dates]} for report working days.
+export function plannerCalendars(rows){
+ const out={};
+ for(const r of rows||[]){const school=r.value?.school;if(!school)continue;
+  out[school]=[...new Set([...(out[school]||[]),...Object.values(r.value.sessions||{}).flatMap(x=>x.holidays||[])])].sort();}
+ return out;
+}
+// The team's overview row for one school: the session today falls in, else the latest.
+export function overviewRow(school,summary,today){
+ const list=Object.values(summary?.sessions||{});
+ const cur=currentSession(list,today);
+ return cur?{school,session:{start:cur.start,end:cur.end},version:cur.version,publishedAt:cur.publishedAt,by:cur.by,entries:cur.entries,exams:cur.exams,holidays:cur.holidays.length}:{school,session:null};
+}
+// Holidays and exams on a day for a teacher's classes: the lesson-plan form's note.
+export const plannerNotesFor=(items,grades,from,to=from)=>sorted((items||[]).filter(i=>(i.kind==='holiday'||i.kind==='exam')&&i.to>=from&&i.from<=to&&appliesTo(i,grades)));
+// "26 Dec – 5 Jan" style ranges for a list of dates (report PDF).
+export function dateRanges(list){
+ const d=[...new Set(list)].sort(),out=[];
+ for(let i=0;i<d.length;){let j=i;while(j+1<d.length&&d[j+1]===addDays(d[j],1))j++;out.push(i===j?shortDate(d[i])+' '+d[i].slice(0,4):shortDate(d[i])+(d[i].slice(0,4)===d[j].slice(0,4)?'':' '+d[i].slice(0,4))+' – '+shortDate(d[j])+' '+d[j].slice(0,4));i=j+1;}
+ return out;
+}

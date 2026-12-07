@@ -10,6 +10,7 @@ const session={start:'2026-04-01',end:'2027-03-31'};
 function harness(actor){
  const state={actor,config:new Map(),audit:[]};
  const store={async get(k){const v=state.config.get(k);return v?{value:JSON.parse(v.value),revision:v.revision}:null;},
+  async list(prefix){return [...state.config].filter(([k])=>k.startsWith(prefix)).map(([key,v])=>({key,value:JSON.parse(v.value)}));},
   async put(k,value,revision){const cur=state.config.get(k);if(revision===null?cur:!cur||cur.revision!==revision)return false;state.config.set(k,{value:JSON.stringify(value),revision:'r'+Math.random().toString(36).slice(2)});return true;}};
  const route=load('app/api/school-success/academic-planner/route.js',{
   '@/lib/school-success/server':{withRequest:(r,fn)=>fn(),checkOrigin(){},actor:async()=>state.actor,
@@ -81,4 +82,21 @@ test('bad entries get a plain message',async()=>{
  const h=harness(principal),made=await h.call({action:'create',school:S,session,suggestions:false});
  const r=await h.call({action:'save',school:S,start:session.start,revision:made.body.revision,session,items:[{...exam,kind:'holiday',type:'Festival'}]});
  assert.equal(r.status,400);assert.equal(r.body.error,'Only exams can be tentative.');
+});
+
+test('publishing writes the school summary; the overview shows only the caller’s schools, and teachers cannot read it',async()=>{
+ const h=harness(consultant),made=await h.call({action:'create',school:S,session,suggestions:false});
+ const hol={id:'h1',kind:'holiday',type:'Festival',name:'Diwali break',from:'2026-11-09',to:'2026-11-11',tentative:false,scope:'all',grades:[],note:''};
+ const saved=await h.call({action:'save',school:S,start:session.start,revision:made.body.revision,session,items:[exam,hol]});
+ assert.equal((await h.call({action:'overview'})).body.schools.length,0,'nothing until published');
+ await h.call({action:'publish',school:S,start:session.start,revision:saved.body.revision});
+ const summary=[...h.state.config].find(([k])=>k.startsWith('academicPlannerSummary:'));
+ assert.deepEqual(JSON.parse(summary[1].value).sessions[session.start].holidays,['2026-11-09','2026-11-10','2026-11-11']);
+ const o=await h.call({action:'overview'});
+ assert.equal(o.status,200);assert.equal(o.body.schools[0].school,S);assert.equal(o.body.schools[0].version,1);assert.equal(o.body.schools[0].holidays,3);
+ h.state.config.set('academicPlannerSummary:'+JSON.stringify([T]),{value:JSON.stringify({school:T,sessions:{}}),revision:'x'});
+ assert.deepEqual((await h.call({action:'overview'})).body.schools.map(r=>r.school),[S],'another school’s planner stays hidden');
+ h.state.actor={role:'admin',email:'s@x.test',name:'Super',isSuperAdmin:true};
+ assert.deepEqual((await h.call({action:'overview'})).body.schools.map(r=>r.school),[T,S].sort(),'Super Admin sees every school');
+ h.state.actor=teacher;assert.equal((await h.call({action:'overview'})).status,403);
 });
