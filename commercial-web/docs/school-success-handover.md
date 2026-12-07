@@ -32,7 +32,7 @@ Recorded sentence by sentence so voice and screen stay in sync: one Sarvam TTS c
 - Open questions to confirm with the owner: optional Topic level enough?; first activity types; quizzes teacher-led only?; load NCF/NCERT code list?; approve migration proposal; Hindi versions of text; "Continue" follows today's lesson plan, then where the class stopped.
 
 ## In review (not merged)
-- Academic planner part 2 (`school-success-academic-planner.md`): whole-school planner holidays left out of report working days, staff overview of all schools' planners, lesson-plan note on holidays/exams; principal date chips Today · This week · Dates (Dates crash fixed).
+- Academic planner part 2 (`school-success-academic-planner.md`): whole-school planner holidays left out of report working days, staff overview of all schools' planners, lesson-plan note on holidays/exams; principal date chips Today · This week · Dates (Dates crash fixed). PR 106.
 
 ## Parked (owner's ideas, not being built)
 - Monthly 360° redesign: `school-success-report-ideas.md` (mock-up linked there). Start only when the owner asks. (The weekly principal report was built: PR 103.)

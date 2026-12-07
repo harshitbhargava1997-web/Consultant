@@ -180,3 +180,4 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Owner asked how the Super Admin sees it: the staff Academic planner page shows an overview of all schools' planners; opening one allows edit, publish, Download PDF and WhatsApp share.
 - Lesson plans for a day with a holiday or exam in the planner show a note; saving is never blocked.
 - Owner: principal date filter should be Today · This week · Dates, and Dates did not work. Cause: choosing Dates with no dates yet crashed the screen ("Invalid time value"). Fixed; Last week and This month chips removed.
+- Opened as PR 106 (7 December); not merged.
