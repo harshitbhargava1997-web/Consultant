@@ -46,13 +46,14 @@ Separate tables make each of those a simple query or constraint.
 | `growth_campaigns` | playbook put to work at one school | playbook (fixed list), name, area, dates, budget |
 | `growth_campaign_team` | person on a campaign | `teacher:<name>` or `u:<userId>`; decides who sees the Growth button |
 | `growth_campaign_steps` | checklist step marked done | step number of the playbook, who, when |
-| `growth_campaign_tallies` | +n or −n to a count | homes visited, calls made, ad reach, community members...; append only |
-| `growth_channels` | QR code, banner, website, walk-in desk | `form_token` for the public form; rotate to retire old prints |
+| `growth_campaign_tallies` | +n or −n to a count | homes visited, calls made, ad reach, spend in ₹, community members...; optional channel (spend per placement or platform); append only |
+| `growth_channels` | QR code, website, walk-in desk, referral link, partner play school, print or outdoor placement, ad platform | `form_token` for the public form; rotate to retire old prints; archived, never deleted once it has counts |
 | `growth_enquiries` | enquiry or prospect | campaign, interest, community invite, stage, next follow-up, consent, closed and purge dates, `version` for compare-and-set |
 | `growth_enquiry_events` | change, call or note | append only (a trigger refuses updates) |
-| `growth_referrals` | person who referred a family | linked from the enquiry |
-| `growth_renewals` | current student, per season | confirmed / undecided / leaving, manual flags, exit reason |
+| `growth_referrals` | person who referred a family | linked from the enquiry; their personal referral link (a channel); thanked and rewarded dates |
+| `growth_renewals` | current student, per season | confirmed / undecided / leaving, manual flags, renewal meeting date, exit reason |
 | `growth_contact_optouts` | phone number that asked not to be contacted | checked before showing a message |
+| `growth_review_snapshots` | school and date | Google review count and rating, typed in weekly by a person; no connection to Google |
 
 Playbook content (steps, materials, messages, training notes) is the same for every school and lives in code, so it
 can be improved without a migration. A **prospect** is a family met in the field or on a calling list who agreed to be
@@ -124,6 +125,20 @@ container (not Supabase, staging or production):
 - an unknown playbook, a badly formed team member and an update to the tallies were refused;
 - the purge removed an expired enquiry with its history, and an expired prospect;
 - the rollback left no `growth_` tables.
+
+After the playbooks were written in full (7 December 2026), the proposal gained what they need: personal referral
+links and a rewarded date, partner, print and outdoor channels, spend per channel, the weekly review count and rating,
+and the renewal meeting date. Checked again the same way on a throwaway local PostgreSQL 16:
+
+- a referral link, a partner channel, an outdoor placement with spend, a review snapshot and a renewal with a meeting
+  date and the academic concern flag were saved;
+- a rating above 5, a second referrer on the same link and an unknown channel kind were refused;
+- `anon` could not read review snapshots; an update to the tallies was still refused;
+- a channel with counts could not be deleted, but archiving it worked, and deleting a whole season removed its
+  campaigns, channels, tallies and referrals together;
+- the rollback left no `growth_` tables.
+
+The purge function is unchanged and was not re-run in this second pass.
 
 ## Rollback
 

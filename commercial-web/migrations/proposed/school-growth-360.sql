@@ -87,8 +87,12 @@ create table public.growth_campaign_tallies(
  campaign_id uuid not null references public.growth_campaigns(id) on delete cascade,
  metric text not null check (metric in ('homes_visited','families_met','calls_made','calls_connected','invited',
   'registered','attended','people_reached','clicks','forms','placements','copies','partners_met','partners_agreed',
-  'reviews_asked','reviews_received','families_listed','meetings_held','community_invites','community_members')),
- delta integer not null check (delta between -10000 and 1000000 and delta <> 0),
+  'reviews_asked','reviews_received','families_listed','meetings_held','community_invites','community_members',
+  'spend_inr')),
+ delta integer not null check (delta between -1000000 and 1000000 and delta <> 0),
+ -- Optional: the placement, ad platform or partner the count belongs to (spend per placement, clicks per platform).
+ -- The foreign key is added after growth_channels exists (below).
+ channel_id uuid,
  actor text not null,
  recorded_at timestamptz not null default now()
 );
@@ -101,7 +105,10 @@ create table public.growth_channels(
  season_id uuid not null references public.growth_seasons(id) on delete cascade,
  campaign_id uuid references public.growth_campaigns(id) on delete set null,
  name text not null check (length(trim(name)) between 1 and 80),
- kind text not null check (kind in ('qr','website','walk_in','phone','referral','ad','event','other')),
+ -- referral: one family's personal link · partner: a feeder play school · print / outdoor: one placement ·
+ -- ad: one ad platform. Each has its own form link, so the Report tab shows enquiries and cost per channel.
+ kind text not null check (kind in ('qr','website','walk_in','phone','referral','ad','event','partner','print','outdoor',
+  'other')),
  -- Public form capability: random, printed on a QR code, not a secret but unguessable. Rotating it retires old prints.
  form_token text unique check (form_token is null or form_token ~ '^[A-Za-z0-9_-]{22,64}$'),
  active boolean not null default true,
@@ -110,6 +117,10 @@ create table public.growth_channels(
  archived_at timestamptz,
  unique (season_id, name)
 );
+-- Tallies are append only, so a channel with counts cannot be deleted (retire it with archived_at instead).
+-- No action (not restrict): deleting a whole season still removes its campaigns, tallies and channels together.
+alter table public.growth_campaign_tallies add constraint growth_campaign_tallies_channel_fkey
+ foreign key (channel_id) references public.growth_channels(id);
 
 -- 4. Enquiries and prospects --------------------------------------------------------------------------------------------------------
 create table public.growth_enquiries(
@@ -181,7 +192,10 @@ create table public.growth_referrals(
  season_id uuid not null references public.growth_seasons(id) on delete cascade,
  referrer_name text not null check (length(trim(referrer_name)) between 1 and 120),
  referrer_kind text not null check (referrer_kind in ('current_parent','alumni','staff','community','other')),
- thanked_at timestamptz,
+ -- The family's personal referral link (a channel of kind 'referral'); enquiries made through it carry this referral.
+ channel_id uuid unique references public.growth_channels(id) on delete set null,
+ thanked_at timestamptz,                     -- thank-you message when a friend enquires
+ rewarded_at timestamptz,                    -- the school's agreed thank-you, given only after the friend's child joins
  note text check (note is null or length(note) <= 500),
  created_by text not null,
  created_at timestamptz not null default now()
@@ -202,7 +216,9 @@ create table public.growth_renewals(
  parent_name text check (parent_name is null or length(trim(parent_name)) between 1 and 120),
  status text not null default 'unknown' check (status in ('unknown','confirmed','undecided','leaving')),
  manual_flags text[] not null default '{}'
-  check (manual_flags <@ array['fee_overdue','parent_complaint','sibling_elsewhere','moving','transport']::text[]),
+  check (manual_flags <@ array['fee_overdue','parent_complaint','sibling_elsewhere','moving','transport',
+   'academic_concern']::text[]),
+ meeting_on date,                            -- renewal meeting with the class teacher, when one was held
  exit_reason text check (exit_reason is null or exit_reason in ('fees','moving_city','transport','academic','other_school','other')),
  note text check (note is null or length(note) <= 500),
  version bigint not null default 1,
@@ -220,6 +236,18 @@ create table public.growth_contact_optouts(
  opted_out_at timestamptz not null default now(),
  recorded_by text not null,
  primary key (school, phone_key)
+);
+
+-- 7b. Google reviews: the review count and rating as read from the school's profile, entered weekly by a person.
+-- No connection to Google; one row per school and date.
+create table public.growth_review_snapshots(
+ school text not null,
+ recorded_on date not null,
+ review_count integer not null check (review_count between 0 and 100000),
+ rating numeric(2,1) check (rating is null or rating between 1 and 5),
+ recorded_by text not null,
+ recorded_at timestamptz not null default now(),
+ primary key (school, recorded_on)
 );
 
 -- 8. Retention: removes enquiries (and their history) whose purge date has passed. Run by a person only.
@@ -244,13 +272,16 @@ alter table public.growth_campaigns enable row level security;
 alter table public.growth_campaign_team enable row level security;
 alter table public.growth_campaign_steps enable row level security;
 alter table public.growth_campaign_tallies enable row level security;
+alter table public.growth_review_snapshots enable row level security;
 revoke all on table public.growth_seasons, public.growth_grade_targets, public.growth_channels, public.growth_enquiries,
  public.growth_enquiry_events, public.growth_referrals, public.growth_renewals, public.growth_contact_optouts,
- public.growth_campaigns, public.growth_campaign_team, public.growth_campaign_steps, public.growth_campaign_tallies
+ public.growth_campaigns, public.growth_campaign_team, public.growth_campaign_steps, public.growth_campaign_tallies,
+ public.growth_review_snapshots
  from anon, authenticated;
 grant all on table public.growth_seasons, public.growth_grade_targets, public.growth_channels, public.growth_enquiries,
  public.growth_enquiry_events, public.growth_referrals, public.growth_renewals, public.growth_contact_optouts,
- public.growth_campaigns, public.growth_campaign_team, public.growth_campaign_steps, public.growth_campaign_tallies
+ public.growth_campaigns, public.growth_campaign_team, public.growth_campaign_steps, public.growth_campaign_tallies,
+ public.growth_review_snapshots
  to service_role;
 grant usage, select on sequence public.growth_enquiry_events_id_seq, public.growth_campaign_tallies_id_seq to service_role;
 create trigger growth_campaign_tallies_no_update before update on public.growth_campaign_tallies
