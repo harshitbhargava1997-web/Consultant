@@ -85,10 +85,11 @@ test('period numbers follow save order on each teacher\'s day',()=>{
  assert.equal(n.get('12'),1);assert.equal(n.get('13'),2);assert.equal(n.get('21'),1);assert.equal(n.get('22'),2);
 });
 
-test('the principal home no longer repeats the old lists, and has the four bottom tabs',()=>{
+test('the principal home no longer repeats the old lists; bottom tabs This week, Weekly, Report, Feedback, More (Day and Academic planner under More)',()=>{
  const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
  for(const gone of ['New evidence to review','Lesson plans</h3>','Feedback given','No plan yet</h3>'])assert.ok(!src.includes(gone),gone+' removed');
- for(const tab of ["'This week'","'Day'","'Weekly'","'Feedback'"])assert.ok(src.includes(tab),tab+' tab');
+ for(const tab of ["'This week'","'Weekly'","'Report'","'Feedback'","'More'"])assert.ok(src.includes(tab),tab+' tab');
+ assert.match(src,/Day-wise review<small>/);assert.match(src,/Academic planner<small>/);assert.match(src,/UNDER_MORE=\['day','planner'\]/);
  assert.match(src,/No plan yet/,'shown as a flag on the teacher');
  assert.match(src,/Weekly reviews<\/option>/);assert.match(src,/Period reviews<\/option>/);
 });

@@ -164,3 +164,13 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - No separate cover page (the PDF still opens on the consolidated tables). The first page reads "School 360° report · School overview", the school name and "Review period: 1 Nov – 30 Nov 2026 | N teachers | N working days"; every page footer names the school and the period.
 - File names: "School 360 report - <school> - 1 Nov to 30 Nov 2026.pdf" (one school selected), "School 360 report - N schools - …" for several, "Teacher 360 report - <teacher> - <school> - …" for one teacher, and the ZIP and KPI workbook to match. The card is now "School report downloads".
 - Released as PR 104 (6 December).
+
+## 7 December: academic planner (part 1)
+- Owner: enhance the principal portal like the teacher portal. Bottom bar This week · Weekly · Report · Feedback · **More**; More holds the Day-wise review and an **Academic planner** for the whole year (exams, tentative allowed; holidays; festivals; co-curricular activities), which teachers also get.
+- Session usually April–March but the start and end dates are chosen. Editors: principal, owner, coordinator, and the School Success team on the school's behalf. Teachers' own day marks stay alongside.
+- A new session starts with national holidays, festivals and winter vacation (plus summer vacation and observance days), each marked to check because dates differ by state.
+- Planning per NEP stage (Foundational, Preparatory, Middle) or chosen grades; activity kinds shown as chips; Indian context (CBSE-style exam names, Working Saturday).
+- Teachers: Home stays as it is (one slim line for the next two days); the calendar is under **More → School calendar**, like the principal's More. The Library tab moved under More too.
+- Planner downloads/prints as a PDF and is shared on WhatsApp with teachers (phone share menu; the portal never sends messages).
+- Built as part 1. Part 2 (later): planner holidays in report working days and lesson-plan warnings. Details: `school-success-academic-planner.md`.
+- Opened as PR 105 (7 December); not merged.

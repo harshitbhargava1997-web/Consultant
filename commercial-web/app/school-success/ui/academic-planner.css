@@ -1,0 +1,86 @@
+/* Academic planner and School calendar (7 December 2026). Scoped like the rest of School Success. */
+.success-app .ap{max-width:760px}
+.success-app .ap.compact{max-width:none}
+.success-app .ap h2{font-size:19px}
+.success-app .ap-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#999;flex:none}
+.success-app .ap-dot.activity,.success-app .ap-bar.activity{background:#2b6d55}
+.success-app .ap-dot.exam,.success-app .ap-bar.exam{background:#c98a00}
+.success-app .ap-dot.holiday,.success-app .ap-bar.holiday{background:#c4553a}
+.success-app .ap-dot.event,.success-app .ap-bar.event{background:#2f6fb0}
+.success-app .ap-dot.working,.success-app .ap-bar.working{background:#5b6b73}
+.success-app .ap-head-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.success-app .ap-head-top h2{margin:2px 0}
+.success-app .ap-head-row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin-top:12px}
+.success-app .ap-head-row .field{margin:0;min-width:150px;flex:0 1 190px}
+.success-app .ap-status{font-size:12px;font-weight:700;border-radius:999px;padding:5px 10px;white-space:nowrap}
+.success-app .ap-status.ok{background:#e6f2ea;color:#2b6d55}
+.success-app .ap-status.wait{background:#fff3d6;color:#8a5a00}
+.success-app .ap-status.draft{background:#eef0f2;color:#55626a}
+.success-app .ap-publish{border-color:#f0dcae;background:#fffaf0}
+.success-app .ap-publish-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.success-app .ap-publish-row b{display:block}
+.success-app .ap-changes{margin:10px 0;padding-left:18px;font-size:13px;line-height:1.6}
+.success-app .ap-suggest{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#f3f7f4;border:1px dashed #c9d8cd;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:13px}
+.success-app .ap-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
+.success-app .ap-stages{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.success-app .ap-seg{display:inline-flex;background:#eef2ef;border-radius:999px;padding:3px}
+.success-app .ap-seg button{padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.success-app .ap-seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0000001a}
+.success-app .ap-cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.success-app .ap-monthnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.success-app .ap-monthnav b{font-family:Manrope,sans-serif;font-size:15px}
+.success-app .ap-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.success-app .ap-wd{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:4px 0}
+.success-app .ap-wd.sun{color:#c4553a}
+.success-app .ap-day{min-height:44px;border-radius:10px;background:#f7f9f7;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:5px 2px;gap:3px;font-weight:700;font-size:13px}
+.success-app .ap-day em{display:flex;gap:2px}
+.success-app .ap-day.sun{color:#c4553a;background:#fbf6f4}
+.success-app .ap-day.holiday{background:#fbe9e4;color:#a33f27}
+.success-app .ap-day.out{opacity:.35}
+.success-app .ap-day.today{box-shadow:inset 0 0 0 2px #85b89c}
+.success-app .ap-day.on{background:var(--green);color:#fff}
+.success-app .ap-day.on .ap-dot{box-shadow:0 0 0 1.5px #fff}
+.success-app .ap-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin:10px 0 4px}
+.success-app .ap-legend span{display:inline-flex;align-items:center;gap:5px}
+.success-app .ap-listhead{display:flex;justify-content:space-between;align-items:center;margin:14px 0 4px}
+.success-app .ap-list{list-style:none;margin:0;padding:0}
+.success-app .ap-row{display:flex;align-items:stretch;gap:10px;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line)}
+.success-app .ap-bar{width:4px;border-radius:4px;flex:none}
+.success-app .ap-when{width:78px;flex:none}
+.success-app .ap-when b{font-size:13px}
+.success-app .ap-what{flex:1;min-width:0}
+.success-app .ap-what b{font-size:14px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;overflow-wrap:anywhere}
+.success-app .ap-note{color:#55626a;white-space:pre-wrap}
+.success-app .ap-chev{align-self:center;color:var(--muted)}
+.success-app .ap-tent,.success-app .ap-sugg{font-style:normal;font-size:10.5px;font-weight:700;border-radius:999px;padding:2px 7px}
+.success-app .ap-tent{background:#fff3d6;color:#8a5a00}
+.success-app .ap-sugg{background:#eef0f2;color:#55626a}
+.success-app .ap-empty{font-size:13px;margin:8px 0}
+.success-app .ap-year section+section{margin-top:6px}
+.success-app .ap-hint{font-size:12px;color:#6c5a2c;display:flex;gap:5px;align-items:center;margin:6px 0 10px}
+.success-app .ap-ok{font-size:13px;color:#2b6d55;background:#e9f4ec;border-radius:10px;padding:9px 12px;margin:0 0 12px}
+.success-app .ap-share-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.success-app .ap-foot{font-size:12px;color:var(--muted)}
+.success-app .ap-start-head{display:flex;gap:10px;align-items:center;color:var(--green)}
+.success-app .ap-start-head>div{flex:1}
+.success-app .ap-two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.success-app .ap-check{display:flex;flex-direction:row;gap:9px;align-items:flex-start;font-size:13px;font-weight:500;color:var(--ink);margin:4px 0 14px;line-height:1.5}
+.success-app .ap-check input{width:18px;height:18px;flex:none;margin-top:2px;accent-color:var(--green)}
+.success-app .ap-sheet{max-height:92vh;overflow-y:auto;z-index:61}
+.success-app .ta-sheet-bg:has(+.ap-sheet){z-index:60}
+.success-app .ap-sheet h2{margin:6px 0 12px}
+.success-app .ap-field{margin-bottom:14px}
+.success-app .ap-field>span{display:block;font-size:11px;font-weight:550;color:#718174;margin-bottom:7px}
+.success-app .ap-chips{display:flex;flex-wrap:wrap;gap:6px}
+.success-app .ap-kind.on .ap-dot{box-shadow:0 0 0 1.5px #fff}
+.success-app .ap-sheet-actions{display:flex;gap:8px;align-items:center;margin-top:8px}
+.success-app .ap-sheet-actions>span{flex:1}
+.success-app .ap-teacher .ap-sub{margin:0 0 10px;font-size:13px}
+.success-app .ap-toggles{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.success-app .ap-news{background:#e9f4ec;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13px}
+.success-app .ap-news ul{margin:6px 0;padding-left:18px}
+.success-app .ta-soon{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13px}
+.success-app .ta-soon b{font-weight:700}
+.success-app .ta-soon span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.success-app .ta-more-sheet .ta-opt small{font-weight:500}
+@media(max-width:420px){.success-app .ap-day{min-height:40px;font-size:12px}.success-app .ap-when{width:66px}}
