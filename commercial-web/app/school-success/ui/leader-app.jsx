@@ -5,7 +5,7 @@
 // subject-wise review (with period reviews alongside) and the Feedback list (weekly and period reviews, with the
 // teacher's "Noted"). Reads the same school-scoped data as before.
 import {useEffect,useMemo,useState} from 'react';
-import {CalendarDays,ChevronRight,CircleCheck,KeyRound,LogOut,X,MessageSquareText,ArrowLeft,RefreshCw,House,CalendarRange,CalendarCheck2,FileDown,ChartColumn,Ellipsis,CalendarHeart} from 'lucide-react';
+import {CalendarDays,ChevronRight,CircleCheck,KeyRound,LogOut,X,MessageSquareText,ArrowLeft,RefreshCw,House,CalendarRange,CalendarCheck2,FileDown,ChartColumn,Ellipsis,CalendarHeart,ClipboardCheck} from 'lucide-react';
 import {buildLessonRecords,formatDay} from '@/lib/school-success/lesson-records';
 import {MAX_RANGE_DAYS,rangeFor,initials,leaderHome,feedbackItems,subjectLabel} from '@/lib/school-success/leader-home';
 import {weekRange} from '@/lib/school-success/day-periods';
@@ -14,6 +14,7 @@ import TeacherPinAdmin from './teacher-pin-admin';
 import LeaderLessonPdf from './leader-lesson-pdf';
 import LeaderReport from './leader-report';
 import AcademicPlanner from './academic-planner';
+import ClassroomVisits from './classroom-visits';
 import {browserClient} from '@/lib/supabase';
 
 const istToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
@@ -22,7 +23,8 @@ const tone=name=>['c1','c2','c3','c4'][[...String(name)].reduce((n,c)=>n+c.charC
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
 // The Day tab moved under More with the Academic planner (owner decision, 7 December 2026); openDay still opens it.
 const TABS=[['home',House,'This week'],['weekly',CalendarRange,'Weekly'],['report',ChartColumn,'Report'],['feedback',MessageSquareText,'Feedback'],['more',Ellipsis,'More']];
-const UNDER_MORE=['day','planner'];
+// Classroom visits joined More on 7 December 2026 (principals and coordinators record visits for their school).
+const UNDER_MORE=['day','visits','planner'];
 
 function SubjectChip({s,showWeek,onOpen}){
  const state=s.done?(s.weekly?'✓ Weekly review done':'✓ Reviewed'):s.reviewed?s.reviewed+' of '+s.periods+' reviewed':'Awaiting review';
@@ -72,12 +74,14 @@ export default function LeaderApp({data,refresh}){
  const moreEl=more&&<><div className="ta-sheet-bg" onClick={()=>setMore(false)}/><div className="ta-sheet ta-more-sheet" role="dialog" aria-modal="true" aria-label="More"><div className="ta-grab"/><button type="button" className="ta-sheet-x icon" aria-label="Close" onClick={()=>setMore(false)}><X size={18}/></button>
   <h2 className="ta-more-title">More</h2>
   <button type="button" className="ta-opt" onClick={()=>pick('day')}><span className="ta-opt-icon"><CalendarDays size={18}/></span><span className="ta-opt-label">Day-wise review<small>Every period of one teacher’s day</small></span><ChevronRight size={18}/></button>
+  <button type="button" className="ta-opt" onClick={()=>pick('visits')}><span className="ta-opt-icon"><ClipboardCheck size={18}/></span><span className="ta-opt-label">Classroom visits<small>Observe a class and share feedback with the teacher</small></span><ChevronRight size={18}/></button>
   <button type="button" className="ta-opt" onClick={()=>pick('planner')}><span className="ta-opt-icon"><CalendarHeart size={18}/></span><span className="ta-opt-label">Academic planner<small>Exams, holidays and activities for the year</small></span><ChevronRight size={18}/></button></div></>;
  const shell=body=><div className="teacher-workspace tp ta-app leader-app">{top}{body}{tabBar}{sheetEl}{moreEl}</div>;
  const title=(text,sub)=><div className="ta-hello"><small>{sub}</small><h1>{text}</h1></div>;
 
  if(view==='pdf')return shell(<><div className="ta-title"><button type="button" className="ta-back" aria-label="Back" onClick={()=>setView('')}><ArrowLeft size={18}/></button><h2>Download lesson PDF</h2></div><LeaderLessonPdf data={data} refresh={refresh} teachers={teachers}/></>);
  if(view==='pins')return shell(<><div className="ta-title"><button type="button" className="ta-back" aria-label="Back" onClick={()=>setView('')}><ArrowLeft size={18}/></button><h2>Teacher PINs</h2></div><TeacherPinAdmin schools={school?[school]:[]} initialSchool={school} open/></>);
+ if(tab==='visits')return shell(<>{title('Classroom visits','Observe · share with the teacher · they tap Noted')}<ClassroomVisits school={school} roster={data.roster||[]} lessons={lessons} compact/></>);
  if(tab==='planner')return shell(<>{title('Academic planner','Plan the year · teachers see what you publish')}<AcademicPlanner school={school} compact/></>);
  if(tab==='report')return shell(<>{title('Weekly report','From your School Success team')}<LeaderReport school={school}/></>);
  if(tab==='day'||tab==='weekly')return shell(<>

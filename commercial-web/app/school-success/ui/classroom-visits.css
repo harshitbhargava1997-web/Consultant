@@ -1,0 +1,78 @@
+/* Classroom visits (7 December 2026). Scoped like the rest of School Success. */
+.success-app .cv{max-width:880px}
+.success-app .cv.compact{max-width:none}
+.success-app .cv-bar{display:flex;flex-direction:column;gap:10px}
+.success-app .cv-bar-row{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end}
+.success-app .cv-bar-row .field{margin:0;min-width:140px;flex:1 1 160px}
+.success-app .cv-status{margin:0}
+.success-app .cv-ok{font-size:13px;color:#2b6d55;background:#e9f4ec;border-radius:10px;padding:9px 12px;margin:0 0 12px}
+.success-app .cv-sub{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.success-app .cv-hint{font-size:12.5px;color:#6c5a2c;margin:8px 0}
+.success-app .cv-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.success-app .cv-card{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.success-app .cv-card:hover{border-color:#b9d3c3}
+.success-app .cv-date{width:42px;flex:none;text-align:center;background:#eef4ef;border-radius:12px;padding:6px 0;color:var(--green)}
+.success-app .cv-date b{display:block;font-size:17px;line-height:1.1}
+.success-app .cv-date small{font-size:11px;font-weight:700}
+.success-app .cv-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.success-app .cv-main>b{font-size:14.5px}
+.success-app .cv-main>b small{font-weight:500;color:var(--muted)}
+.success-app .cv-main>small{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.success-app .cv-main .cv-by{font-size:11.5px}
+.success-app .cv-chev{color:var(--muted);flex:none}
+.success-app .cv-pills{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
+.success-app .cv-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.success-app .cv-pill.draft{background:#eef0f2;color:#55626a}
+.success-app .cv-pill.shared{background:#e6f2ea;color:#2b6d55}
+.success-app .cv-pill.edited{background:#e6effa;color:#2f6fb0}
+.success-app .cv-pill.noted{background:#e6f2ea;color:#2b6d55}
+.success-app .cv-pill.wait{background:#fff3d6;color:#8a5a00}
+.success-app .cv-empty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--muted)}
+.success-app .cv-sheet{max-height:94vh;overflow-y:auto;z-index:61}
+.success-app .ta-sheet-bg:has(+.cv-sheet){z-index:60}
+.success-app .cv-sheet h2{margin:6px 0 2px}
+.success-app .cv-sheet h3{font-size:15px;margin:14px 0 2px}
+.success-app .cv-two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.success-app .cv-three{display:grid;grid-template-columns:1.2fr .7fr 1.2fr;gap:0 10px}
+.success-app .cv-planned{background:#f3f7f4;border:1px dashed #c9d8cd;border-radius:14px;padding:10px 12px;margin:0 0 12px}
+.success-app .cv-planned>span{display:block;font-size:11.5px;font-weight:600;color:#55626a;margin-bottom:6px}
+.success-app .cv-chips{display:flex;flex-wrap:wrap;gap:6px}
+.success-app .cv-text textarea{min-height:76px}
+.success-app .cv-rubric,.success-app .cv-steps{border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
+.success-app .cv-rrow{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef2ef}
+.success-app .cv-rname{flex:1;min-width:0}
+.success-app .cv-rname b{display:block;font-size:13px}
+.success-app .cv-rname small{display:block;font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:2px}
+.success-app .cv-seg{display:inline-flex;background:#eef2ef;border-radius:999px;padding:3px;flex:none}
+.success-app .cv-seg button{width:32px;height:28px;border-radius:999px;font-size:13px;font-weight:800;color:var(--muted)}
+.success-app .cv-seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0000001a}
+.success-app .cv-seg button.on.gA{background:#2b6d55;color:#fff}
+.success-app .cv-seg button.on.gB{background:#c98a00;color:#fff}
+.success-app .cv-seg button.on.gC{background:#c4553a;color:#fff}
+.success-app .cv-step{display:grid;grid-template-columns:1fr 140px 34px;gap:6px;align-items:center;margin-bottom:6px}
+.success-app .cv-step input{min-width:0}
+.success-app .cv-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.success-app .cv-actions>span{flex:1}
+.success-app .cv-body section{margin:12px 0}
+.success-app .cv-body h4{margin:0 0 4px;font-size:12px;letter-spacing:.02em;text-transform:uppercase;color:var(--green)}
+.success-app .cv-body p{margin:0;white-space:pre-wrap;font-size:14px;line-height:1.55}
+.success-app .cv-rubric-list{list-style:none;margin:0;padding:0}
+.success-app .cv-rubric-list li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #eef2ef}
+.success-app .cv-rubric-list span{display:flex;flex-direction:column}
+.success-app .cv-rubric-list b{font-size:13px}
+.success-app .cv-rubric-list small{font-size:12px;color:var(--muted);line-height:1.4}
+.success-app .cv-grade{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:13px}
+.success-app .cv-grade.gA{background:#dff0e6;color:#2b6d55}
+.success-app .cv-grade.gB{background:#fff3d6;color:#8a5a00}
+.success-app .cv-grade.gC{background:#fbe9e4;color:#b4442a}
+.success-app .cv-steps-list{margin:0;padding-left:20px;font-size:14px;line-height:1.6}
+.success-app .cv-steps-list small{color:var(--muted)}
+.success-app .cv-earlier{margin-top:14px}
+.success-app .cv-earlier h3{margin:0}
+.success-app .cv-earlier details{border-top:1px solid var(--line);padding:8px 0}
+.success-app .cv-earlier summary{cursor:pointer;font-size:13.5px}
+.success-app .cv-teacher .cv-body{margin-top:4px}
+@media(max-width:520px){.success-app .cv-three{grid-template-columns:1fr 1fr}.success-app .cv-three label:last-child{grid-column:1/-1}.success-app .cv-step{grid-template-columns:1fr 34px}.success-app .cv-step input[type=date]{grid-column:1;grid-row:2}.success-app .cv-step button{grid-row:1/3;grid-column:2}}
+.success-app .ts-feed .cv-body li{background:none;border:0;border-bottom:1px solid #eef2ef;border-radius:0;padding:6px 0;margin:0;box-shadow:none}
+.success-app .ts-feed .cv-body .cv-steps-list li{display:list-item;border:0;padding:2px 0}
+.success-app .cv-body p{color:var(--ink)}

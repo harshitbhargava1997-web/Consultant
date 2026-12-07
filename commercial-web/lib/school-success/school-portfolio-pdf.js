@@ -89,9 +89,9 @@ export function createSchoolPortfolioPdf({schools,from,to,settings,detail=false,
    }
   }
   if(includeObservations){
-   text('Consultant classroom observations',13,true);
+   text('Classroom observations',13,true);
    const observations=chronologicalRows(rawObservations.filter(r=>r.kind==='observation'&&r.school===school.name&&r.date>=from&&r.date<=to));
-   table(['Date','Teacher / subject','Strengths','Areas for growth','Agreed actions'],observations.map(r=>[r.date,r.teacher+' / '+r.subject,r.strengths||'',r.improvements||'',r.actions||'']));
+   table(['Date','Teacher / subject','Strengths / high points','Growth / recommendations','Agreed actions / next steps'],observations.map(r=>[r.date+(r.observer?'\n'+r.observer:''),r.teacher+' / '+r.subject,r.strengths||'',r.improvements||'',r.actions||'']));
   }
  }
  for(let page=1;page<=doc.getNumberOfPages();page++){

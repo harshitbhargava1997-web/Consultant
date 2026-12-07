@@ -149,9 +149,9 @@ export function createReportPdf(profiles, from, to, settings, comparison, option
             if (settings.sections.observations) {
                 heading('Classroom observation report');
                 if (!p.observations.length)
-                    paragraph('No consultant observations recorded in this review period.');
+                    paragraph('No classroom observations recorded in this review period.');
                 else for (const v of p.observations)
-                    table(['Consultant observation', 'Details'], [['Date / subject / topic', [v.date, v.subject, v.topic].filter(Boolean).join(' / ')], ['Strengths', v.strengths || '—'], ['Areas for growth', v.improvements || '—'], ['Agreed actions', v.actions || '—'], ...Object.entries(v.rubrics || {}).map(([key, value]) => [key, typeof value === 'object' ? JSON.stringify(value) : String(value)])]);
+                    table(['Classroom observation', 'Details'], [['Date / subject / topic', [v.date, v.subject, v.topic].filter(Boolean).join(' / ')], ...(v.observer ? [['Observed by', v.observer]] : []), ...(v.flow ? [['Flow of class', v.flow]] : []), [v.visit ? 'High points' : 'Strengths', v.strengths || '—'], [v.visit ? 'Recommendations' : 'Areas for growth', v.improvements || '—'], ...(v.overall ? [['Overall feedback', v.overall]] : []), [v.visit ? 'Agreed next steps' : 'Agreed actions', v.actions || '—'], ...Object.entries(v.rubrics || {}).map(([key, value]) => [key, typeof value === 'object' ? JSON.stringify(value) : String(value)])]);
             }
         }
     }

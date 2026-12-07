@@ -180,4 +180,13 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Owner asked how the Super Admin sees it: the staff Academic planner page shows an overview of all schools' planners; opening one allows edit, publish, Download PDF and WhatsApp share.
 - Lesson plans for a day with a holiday or exam in the planner show a note; saving is never blocked.
 - Owner: principal date filter should be Today · This week · Dates, and Dates did not work. Cause: choosing Dates with no dates yet crashed the screen ("Invalid time value"). Fixed; Last week and This month chips removed.
-- Opened as PR 106 (7 December); not merged.
+- Released as PR 106 (7 December).
+
+## 7 December: classroom visits by the team and school leaders
+- Owner: principals and coordinators record classroom observations like the team does; the visit reaches the teacher as feedback; PDFs for everyone.
+- Owner's answers: everyone at the school (principal, coordinators, owner) and the School Success team see a principal's visit; the teacher sees their own, never colleagues'; shared only when the observer taps Share; the same rubric for everyone; teachers respond with Noted; edits after sharing are allowed; leaders record visits for their own school.
+- Structure: Flow of class → High points → Recommendations → Overall feedback, A/B/C rubric (– = not observed), up to three next steps.
+- Edits keep earlier versions; the teacher is asked to read the update and tap Noted again.
+- Storage option A (no database change): School Success settings per month and school. Earlier visits stay read-only.
+- Details: `school-success-classroom-visits.md`.
+
