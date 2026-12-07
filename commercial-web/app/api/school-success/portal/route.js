@@ -23,6 +23,8 @@ import { ensureShortLink, shortUrl } from '@/lib/school-success/short-link';
 import {loadPlanChanges} from '@/lib/school-success/plan-change-store';
 // Saved lesson plans are kept for the period they are planned for, even when saved earlier (1 December 2026).
 import { inReportPeriod } from '@/lib/school-success/lesson-plan-items';
+import { listVisits } from '@/lib/school-success/classroom-visits-store';
+import { observationEntry } from '@/lib/school-success/classroom-visits';
 import { assertMemberEmailFree } from '@/lib/school-success/module-access';
 async function hash(s) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(x => x.toString(16).padStart(2, '0')).join(''); }
 async function handlerGET(req) {
@@ -41,6 +43,8 @@ async function handlerGET(req) {
         const rawTask=gateway({action:'read',from,to}),mappedTask=rawTask.then(async raw=>mapLive({...raw,records:(await loadPlanChanges(raw.records)).records},publicBase()));
         // A planner read that fails never stops the portal: reports then use the saved school calendars only.
         const plannerTask = admin ? Promise.resolve().then(() => configStore(service()).list(SUMMARY_PREFIX)).catch(() => []) : Promise.resolve([]);
+        // Shared classroom visits (7 December 2026) join the old observations in reports; a failed read never stops the portal.
+        const visitTask = admin ? Promise.resolve().then(() => listVisits(configStore(service()), { schools: a.allowedSchools || null, from, to, viewer: { kind: 'leader', owner: '-' } })).catch(() => []) : Promise.resolve([]);
         const [mapped,localRows,saved,allMemberRows,archiveRows,config,crmArchive]=await Promise.all([
          mappedTask,admin?db.prepare("SELECT * FROM portal_entries WHERE kind='school'").all():{results:[]},
          admin?db.prepare("SELECT value FROM portal_config WHERE key='reportSettings'").first():null,
@@ -51,7 +55,7 @@ async function handlerGET(req) {
         const local=localRows.results.map(r=>({...JSON.parse(r.payload),id:r.id,kind:r.kind,version:r.version}));
         // Removed schools (30 November 2026) are left out of everything below; their records stay stored.
         const removed=removedSchools(archiveRows),kept=s=>!removed.has(s);
-        const allEntries=[...applyCrmArchive(mapped.entries,crmArchive).filter(r=>r.kind!=='submission'||r.date>=from&&r.date<=to||inReportPeriod(r,from,to)),...local.filter(r=>!a.allowedSchools||a.allowedSchools.includes(r.school))].filter(r=>kept(r.school||r.name));
+        const allEntries=[...applyCrmArchive(mapped.entries,crmArchive).filter(r=>r.kind!=='submission'||r.date>=from&&r.date<=to||inReportPeriod(r,from,to)),...local.filter(r=>!a.allowedSchools||a.allowedSchools.includes(r.school)),...(await visitTask).map(observationEntry)].filter(r=>kept(r.school||r.name));
         const parsed = reportSettingsSchema.safeParse(saved ? JSON.parse(saved.value) : null);
         const reportSettings = parsed.success ? parsed.data : defaultReportSettings;
         const saved_calendars = Object.fromEntries((raw.calendars || []).map((r) => [r.school, Array.isArray(r.calendar_dates) ? r.calendar_dates : []]));

@@ -57,7 +57,7 @@ test('portal: This week by default, one bar, data scoped, period on visits, CRM 
  for(const c of ['SchoolCRMPage','SchoolDirectory','SchoolPortfolio periodInBar','ReportWorkspace periodInBar','LessonReviewWorkspace periodInBar key={school}','ReviewScreens key={school + from + to}'])
   assert.match(portal,new RegExp('<'+c.replace(/[{}+]/g,m=>'\\'+m)+' [^>]*data=\\{shown\\}'),c);
  assert.match(portal,/<MyDay data=\{data\} schools=\{allSchools\} school=\{school\} who=\{consultant\} setWho=\{chooseConsultant\}/);
- assert.match(portal,/visits\.filter\(r => inPeriod\(r\.date, from, to\)\)\.filter\(search\)/);
+ assert.ok(portal.includes('from={from} to={to} earlier={visits.filter(r => !r.visit)}/>}'),'visits follow the bar; earlier visits stay read-only');
  assert.match(portal,/if \(data\.actor\.leader && page !== 'Lesson documentation'\)\n?\s*return <main className="teacher-app-shell leader-shell"><LeaderApp data=\{data\}/,'principals keep their own dashboard');
  const crm=readFileSync(new URL('../app/school-success/ui/school-crm-page.jsx',import.meta.url),'utf8');
  assert.match(crm,/const inRange=i=>allHistory\|\|filter==='archived'\|\|!from\|\|i\.pinned\|\|open\(i\)\|\|inPeriod\(i\.date,from,to\);/,'the archive is read in full; the rest follows the bar');
