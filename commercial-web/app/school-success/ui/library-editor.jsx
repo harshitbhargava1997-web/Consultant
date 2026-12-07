@@ -1,10 +1,12 @@
 'use client';
 import {Fragment,useEffect,useMemo,useRef,useState} from 'react';
-import {ArrowLeft,Plus,Trash2,ChevronUp,ChevronDown,Download,Upload,Save,Send,Eye,History,X,AlertTriangle,CheckCircle2,ImagePlus,Images,Lock,Sparkles} from 'lucide-react';
+import {ArrowLeft,Plus,Trash2,ChevronUp,ChevronDown,Download,Upload,Save,Send,Eye,History,X,AlertTriangle,CheckCircle2,ImagePlus,Images,Lock,Sparkles,Printer} from 'lucide-react';
 import {successFetch} from '@/lib/school-success/client';
 import {KINDS,LETTER_LIMIT,checkBookRows,parseBookText,lettersToRows,blankRow,rowsToCsv,diffLetters,missingParts,carryPictures,columnsFor,STATUSES} from '@/lib/school-success/library';
 import {readLayout,BLOCK_KINDS,BUILTIN,LAYOUT_LIMITS,newBlockId,newPageId,pagesFor,pluralName,addPhonicsLayout} from '@/lib/school-success/library-layout';
 import {phonicsChecks} from '@/lib/school-success/library-phonics';
+import {printBookHtml} from '@/lib/school-success/library-print';
+import SimpleLetter,{needsSetup} from './library-simple';
 import {uploadPicture,nameTarget,wordPics,wordPicsText} from './library-pictures';
 import LibraryReader,{PageBody} from './library-reader';
 import './library.css';
@@ -111,7 +113,7 @@ export default function LibraryEditor({entry,onClose,onChanged,initialFile=null}
  const kind=entry.kind,[rows,setRows]=useState(null),[sel,setSel]=useState(''),[base,setBase]=useState(entry.draft?.at||''),[published,setPublished]=useState([]),[from,setFrom]=useState('');
  const [dirty,setDirty]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[pub,setPub]=useState(false),[hist,setHist]=useState(false),[del,setDel]=useState(''),[full,setFull]=useState(false),[pending,setPending]=useState(Boolean(entry.draft));
  const [versions,setVersions]=useState(entry.versions||[]),fileRef=useRef(null),bulkRef=useRef(null),[pics,setPics]=useState({}),[picBusy,setPicBusy]=useState('');
- const [layout,setLayout]=useState(()=>readLayout(null,kind)),[pubLayout,setPubLayout]=useState(null),[mode,setMode]=useState('letters'),usedFile=useRef(false);
+ const [layout,setLayout]=useState(()=>readLayout(null,kind)),[pubLayout,setPubLayout]=useState(null),[mode,setMode]=useState(kind==='reading'?'simple':'letters'),usedFile=useRef(false);
  const C=kind==='chapter',U=layout?.unit||'Group',IT=layout?.item||'Letter',it=IT.toLowerCase();
  async function get(q){const r=await successFetch('/api/school-success/library?book='+encodeURIComponent(entry.id)+q),v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'This book could not be opened');return v.book;}
  useEffect(()=>{(async()=>{try{
@@ -162,6 +164,8 @@ export default function LibraryEditor({entry,onClose,onChanged,initialFile=null}
  async function post(body){const r=await successFetch('/api/school-success/library',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),v=await r.json().catch(()=>({}));if(!r.ok)throw Error(v.error||'Please try again.');onChanged?.();return v;}
  async function save(){setBusy('save');setError('');setNotice('');try{const v=await post({action:'draft',id:entry.id,rows:clean(rows,kind,layout),base,...(layout?{layout}:{})});setBase(v.book.draft.at);setPending(true);setDirty(false);setFrom('the saved draft');setNotice('Draft saved. Teachers still see '+(versions.length?'v'+versions.at(-1).n:'nothing')+' until you publish.');}catch(e){setError(e.message);}finally{setBusy('');}}
  async function publish(){setBusy('publish');setError('');try{const v=await post({action:'publish',id:entry.id});setVersions(v.book.versions);setPublished(checked.letters);setPubLayout(layout);setBase('');setPending(false);setPub(false);setFrom('published v'+v.book.current);setNotice('Version '+v.book.current+' published. Teachers in the pilot see it now.');}catch(e){setError(e.message);}finally{setBusy('');}}
+ // Print book (4 December 2026): the whole book, with unsaved edits, in a new window; the browser prints or saves a PDF.
+ function printBook(){const w=window.open('','_blank');if(!w){setError('Allow pop-ups for this site to print the book.');return;}w.document.open();w.document.write(printBookHtml({title:entry.title,grade:entry.grade,kind,letters:checked.letters,pics},{auto:true}));w.document.close();}
  const close=()=>{if(dirty&&!window.confirm('Leave without saving? Your changes will be lost.'))return;onClose();};
  const pagesChanged=Boolean(versions.length&&layout&&JSON.stringify(layout)!==JSON.stringify(pubLayout||readLayout(null,kind)));
  const next=(versions.at(-1)?.n||0)+1,changes=diffLetters(published,checked.letters),missing=missingParts(checked.letters,kind),ok=!checked.problems.length;
@@ -171,9 +175,10 @@ export default function LibraryEditor({entry,onClose,onChanged,initialFile=null}
   <div className="le-top">
    <button type="button" className="button" onClick={close}><ArrowLeft size={15}/>Books</button>
    <div className="le-title"><b>{entry.title}</b><small>{entry.grade} · {KINDS[kind]} · {versions.length?'Teachers see v'+versions.at(-1).n:'Not published yet'}{from?' · Editing '+from:''}</small></div>
-   {layout&&<div className="le-mode" role="tablist" aria-label="What to edit"><button type="button" role="tab" aria-selected={mode==='letters'} className={mode==='letters'?'on':''} onClick={()=>setMode('letters')}>{pluralName(IT)}</button><button type="button" role="tab" aria-selected={mode==='pages'} className={mode==='pages'?'on':''} onClick={()=>setMode('pages')}>Pages · whole book</button></div>}
+   {layout&&<div className="le-mode" role="tablist" aria-label="What to edit">{kind==='reading'&&<button type="button" role="tab" aria-selected={mode==='simple'} className={mode==='simple'?'on':''} onClick={()=>setMode('simple')}>Simple</button>}<button type="button" role="tab" aria-selected={mode==='letters'} className={mode==='letters'?'on':''} onClick={()=>setMode('letters')}>{kind==='reading'?'Advanced':pluralName(IT)}</button><button type="button" role="tab" aria-selected={mode==='pages'} className={mode==='pages'?'on':''} onClick={()=>setMode('pages')}>Pages · whole book</button></div>}
    <span className={'le-state'+(dirty?' warn':'')} role="status">{dirty?'Unsaved changes':pending?'Draft saved · not published':'All saved'}</span>
    <div className="le-actions">
+    {kind==='reading'&&<button type="button" className="button" disabled={!checked.letters.length} onClick={printBook} title="Print the book in the Nursery Phonics Book design (choose Save as PDF to keep a file)"><Printer size={15}/>Print book</button>}
     <button type="button" className="button" onClick={download} title="Download the book as a spreadsheet (opens in Excel)"><Download size={15}/>Download</button>
     <button type="button" className="button" onClick={()=>fileRef.current?.click()}><Upload size={15}/>Upload</button>
     <input ref={fileRef} type="file" hidden accept=".csv,.tsv,.txt,text/csv" aria-label="Upload a spreadsheet" onChange={e=>{upload(e.target.files?.[0]);e.target.value='';}}/>
@@ -198,6 +203,7 @@ export default function LibraryEditor({entry,onClose,onChanged,initialFile=null}
     <button type="button" className="le-add" onClick={()=>addLetter(g.n||1)}><Plus size={14}/>{IT} in {U} {g.n||1}</button></div>)}
     <button type="button" className="le-add" onClick={()=>addLetter(Math.min(20,Math.max(0,...groups.map(g=>g.n))+1))}><Plus size={14}/>New {U.toLowerCase()}</button>
    </nav>
+   {mode==='simple'&&row?<SimpleLetter Pic={Pic} Chips={Chips} row={row} live={live} layout={layout} pics={pics} picBusy={picBusy} locked={locked} quality={quality} issue={issue[row._k]} book={{title:entry.title,grade:entry.grade,kind,letters:checked.letters,pics,layout}} edit={edit} addPic={(slot,w,f)=>addPic(row._k,slot,w,f)} removePic={(slot,w)=>patch(row._k,r=>setPic(r,slot,w,''))} onSetup={()=>{const {layout:next,added}=addPhonicsLayout(layout);setLayout(next);setDirty(true);setNotice(added.length?'Simple mode is ready: added '+added.join(', ')+'. Save draft to keep it.':'');}}/>:<>
    {row&&<div className="le-form">
     <div className="le-fhead"><h3>{label(row,C&&IT)}</h3>
      <label className="field le-small"><span>{U}</span><select value={row.group} disabled={locked} onChange={e=>edit('group',e.target.value)}>{Array.from({length:20},(_,n)=><option key={n+1} value={String(n+1)}>{n+1}</option>)}</select></label>
@@ -236,7 +242,7 @@ export default function LibraryEditor({entry,onClose,onChanged,initialFile=null}
      {(layout?pagesFor(layout,live).map(p=>[p.id,p.title]):[['big','Big letter'],['small','Small letter']]).map(([s,t])=><div key={s} className="lib-page le-page"><div className="lib-ph">{t} · {U} {live.group} · {C?live.title:live.letter+' '+live.lo}</div><PageBody key={live.lo+s+JSON.stringify(live)+JSON.stringify(layout)} book={{kind,pics,layout}} l={{...live,i}} section={s}/></div>)}
      {kind==='reading'&&(live.story.length>0||live.rhyme.length>0)&&<div className="lib-card">{live.story.length>0&&<><b>Story</b>{pics[live.pictures?.story]&&<img className="lib-storyimg" src={pics[live.pictures.story]} alt="Story picture"/>}{live.story.map((t,j)=><div key={j}>{t}</div>)}</>}{live.rhyme.length>0&&<><b className="le-mt">Rhyme</b>{live.rhyme.map((t,j)=><div key={j}>{t}</div>)}</>}</div>}
     </div>}
-   </aside>
+   </aside></>}
   </div>}
  </section>;
 }

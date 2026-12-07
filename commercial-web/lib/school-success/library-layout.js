@@ -93,6 +93,7 @@ export function stripAdmin(book){
 // nothing is removed, renamed or moved, and blocks the book already has (by id) are left as they are.
 export const PHONICS_PAGES=[
  {id:'p_experience',title:'Experience',before:'learn',blocks:[
+  block('experience','note','Experience',{teacher:true,help:'What children already know, that the story starts from'}),
   block('experience_picture','picture','Experience picture',{help:'The everyday experience the story starts from'}),
   block('say_it_right','note','Say it right',{teacher:true,help:'How to say the sound, and what to avoid'}),
   block('story_script','script','Story · teacher script',{teacher:true,help:'One line each: T: teacher, C: children, P: puppet, (action)'})]},
