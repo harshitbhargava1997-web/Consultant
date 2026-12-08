@@ -214,3 +214,6 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Checked after applying: 13 `growth_*` tables, all with RLS on, no policies, no access for anon or authenticated, and service role can write. The two functions run for the service role only. No other table changed. The live public form still answers, and Vercel showed no runtime errors in the hour after.
 - Supabase's security check flags the two growth functions for "search_path not fixed" (WARN). Neither is callable by anon or signed-in users. Fixing it is optional and not done.
 - The add-on stays off for every school until Super Admin switches it on.
+
+## 8 December: "School Success" in the browser tab
+- Owner asked for "School Success" everywhere instead of "Vision". Every page under `/school-success` (staff portal, principal app, counsellor, report and share links, the parent enquiry form) now shows **School Success** in the browser tab (`app/school-success/layout.jsx`). Pages of the Vision literacy programme (`/`, `/teacher-portal/...`) keep their Vision titles, because the two programmes stay separate. The short school links (`schoolsuccess.in/<school>-<code>`) already said "School Success · Teacher portal".
