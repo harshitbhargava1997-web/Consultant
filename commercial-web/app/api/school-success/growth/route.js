@@ -2,7 +2,9 @@ import {withRequest,actor,checkOrigin,failure,assertSchool,database,schoolTeache
 import {service} from '@/lib/school-success/database';
 import {configStore} from '@/lib/school-success/teacher-pin';
 import {moduleSchools} from '@/lib/school-success/module-schools';
-import {growthRequest,growthStaff,actorKey,istToday,shownEnquiry,campaignError,teacherCampaigns,teacherMetrics,addonKey,TEACHER_ACTIONS,SUPER_ADMIN_ACTIONS,suggestedSeason,currentSeason,CONSENT_TEXT,CONSENT_VERSION} from '@/lib/school-success/growth';
+import {growthRequest,growthStaff,actorKey,istToday,shownEnquiry,campaignError,teacherCampaigns,teacherMetrics,addonKey,TEACHER_ACTIONS,SUPER_ADMIN_ACTIONS,RENEWAL_ACTIONS,suggestedSeason,currentSeason,CONSENT_TEXT,CONSENT_VERSION,rosterRows,renewalSummary,referralResults,referralMarkError} from '@/lib/school-success/growth';
+import {monthlyReport,monthBounds} from '@/lib/school-success/growth-report';
+import {studentsKey,readStudents} from '@/lib/school-success/students';
 import * as store from '@/lib/school-success/growth-store';
 import {growthButtonShown} from '@/lib/school-success/growth-playbooks';
 export const runtime='nodejs';
@@ -12,6 +14,8 @@ const ok=data=>Response.json(data,{headers});
 //   Staff, school leaders and admissions counsellors of the school: home, season-save, enquiries, enquiry-add,
 //     enquiry-update, enquiry-log, enquiry-history, opt-out, campaign-start, campaign-update, campaign, campaign-step,
 //     campaign-team, campaign-tally, channel-add, channel-rotate, channel-archive.
+//   Stage 2: renewals, renewal-add, renewal-roster, renewal-update (not counsellors), referrals, referral-add,
+//     referral-mark, review-save, report.
 //   Super Admin: addons (every school's switch), addon (switch one school on or off). Off unless switched on.
 //   Teachers with a PIN session: teacher-home, teacher-record, teacher-tally (the Growth button).
 // Every action except home and the Super Admin ones needs the school's add-on on. Counsellors reach this route only
@@ -95,6 +99,7 @@ async function handle(req){
     channels:(h.channels||[]).map(shownChannel),me:{counsellor:Boolean(a.counsellor),name:a.name,isSuperAdmin:Boolean(a.isSuperAdmin)}});
   }
   if(!on)throw Error(OFF);
+  if(RENEWAL_ACTIONS.includes(input.action)&&a.counsellor)throw Error('403:Renewals are for the school’s leaders and the School Success team.');
   if(input.action==='season-save'){
    if(input.endsOn<=input.startsOn)throw Error('The season ends before it starts.');
    const saved=await store.saveSeason(db,{school,input,by});await audit(a,'Growth 360° season saved',saved.id);return ok({season:saved});
@@ -135,6 +140,48 @@ async function handle(req){
    case 'channel-add':{if(input.campaignId)await store.campaign(db,school,input.campaignId);return ok({channel:shownChannel(await store.addChannel(db,{school,seasonId:s.id,input,by}))});}
    case 'channel-rotate':{const c=await store.rotateChannel(db,{school,id:input.id});await audit(a,'Growth 360° form link replaced',input.id);return ok({channel:shownChannel(c)});}
    case 'channel-archive':await store.archiveChannel(db,{school,id:input.id,now});return ok({saved:true});
+   // ---- stage 2
+   case 'renewals':{
+    const rows=await store.renewals(db,school,s.id);
+    return ok({renewals:rows.map(shownRenewal),summary:renewalSummary(rows,s.renewal_target_pct),targetPct:s.renewal_target_pct==null?null:Number(s.renewal_target_pct)});
+   }
+   case 'renewal-add':{const r=await store.addRenewals(db,{school,seasonId:s.id,rows:input.students,by});if(r.added)await audit(a,'Growth 360° renewals added',s.id);return ok(r);}
+   case 'renewal-roster':{
+    const list=readStudents((await configStore(db).get(studentsKey(school)))?.value).students;
+    if(!list.some(x=>!x.archived))throw Error('This school has no students in the School Success student list yet. Add them here instead.');
+    const rows=rosterRows(list,await store.renewals(db,school,s.id));
+    const r=rows.length?await store.addRenewals(db,{school,seasonId:s.id,rows,by}):{added:0,skipped:0};
+    if(r.added)await audit(a,'Growth 360° renewals added from the student list',s.id);
+    return ok(r);
+   }
+   case 'renewal-update':return ok({renewal:shownRenewal(await store.updateRenewal(db,{school,input,by,now}))});
+   case 'referrals':{
+    const [list,enq,chans]=await Promise.all([store.referrals(db,school,s.id),store.enquiries(db,school,s.id),store.channels(db,school,s.id)]);
+    const ch=new Map(chans.map(c=>[c.id,c]));
+    return ok({referrals:list.map(r=>({id:r.id,name:r.referrer_name,kind:r.referrer_kind,note:r.note,createdAt:r.created_at,thankedAt:r.thanked_at,rewardedAt:r.rewarded_at,
+     ...referralResults(r,enq),channel:r.channel_id&&ch.get(r.channel_id)?shownChannel(ch.get(r.channel_id)):null}))});
+   }
+   case 'referral-add':{const r=await store.addReferral(db,{school,seasonId:s.id,input,by});await audit(a,'Growth 360° referring family added',r.referral.id);return ok({id:r.referral.id,channel:shownChannel(r.channel)});}
+   case 'referral-mark':{
+    const r=await store.referral(db,school,input.id),problem=referralMarkError(input.mark,referralResults(r,await store.enquiries(db,school,s.id)));
+    if(problem)throw Error(problem);
+    await store.markReferral(db,{school,id:input.id,mark:input.mark,now});await audit(a,input.mark==='thanked'?'Growth 360° referral thanked':'Growth 360° referral thank-you given',input.id);return ok({saved:true});
+   }
+   case 'review-save':{
+    if(input.recordedOn>today)throw Error('Choose today or an earlier date.');
+    await store.saveReview(db,{school,input,by});return ok({saved:true});
+   }
+   case 'report':{
+    const {from,to}=monthBounds(input.month);
+    if(from>today)throw Error('Choose this month or an earlier one.');
+    const rs=currentSeason(await store.seasons(db,school),to>today?today:to);
+    const [targets,enq,camps,chans,ren,refs,reviews,events]=await Promise.all([store.gradeTargets(db,rs.id),store.enquiries(db,school,rs.id),store.campaigns(db,school,rs.id),
+     store.channels(db,school,rs.id),a.counsellor?Promise.resolve([]):store.renewals(db,school,rs.id),store.referrals(db,school,rs.id),store.reviewSnapshots(db,school),store.stageEvents(db,school,from,to)]);
+    const tallies=await store.tallies(db,camps.map(c=>c.id));
+    const report=monthlyReport({school,month:input.month,season:rs,targets,enquiries:enq,events,campaigns:camps,tallies,channels:chans,renewals:ren,referrals:refs,reviews});
+    if(a.counsellor)report.renewals=null;
+    return ok({report,reviews:reviews.slice(0,12),expired:a.isSuperAdmin?await store.expiredCount(db,school,today):null});
+   }
   }
   throw Error('Invalid request');
  }catch(e){
@@ -142,6 +189,7 @@ async function handle(req){
   return failure(e);
  }
 }
+function shownRenewal(r){return {id:r.id,student:r.student_label,classLabel:r.class_label,parentName:r.parent_name,status:r.status,flags:r.manual_flags||[],meetingOn:r.meeting_on,exitReason:r.exit_reason,note:r.note,version:r.version,updatedAt:r.updated_at};}
 // Staff see a channel's form path (to print as a QR code); the token is the form's capability.
 function shownChannel(c){return {id:c.id,name:c.name,kind:c.kind,campaignId:c.campaign_id,active:c.active&&!c.archived_at,archived:Boolean(c.archived_at),formPath:c.form_token?'/school-success/enquire/'+c.form_token:null};}
 export async function POST(req){return withRequest(req,()=>handle(req));}

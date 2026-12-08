@@ -21,6 +21,12 @@ export const LOST_REASONS=['Fees','Distance or transport','Chose another school'
 export const CHANNEL_KINDS={qr:'QR code',website:'Website',walk_in:'Walk-in desk',phone:'Phone',referral:'Referral link',
  ad:'Ad platform',event:'Event',partner:'Partner play school',print:'Print',outdoor:'Outdoor',other:'Other'};
 export const RETENTION_MONTHS=12;
+// Stage 2: renewals and referrals (values as in the proposal's table checks).
+export const RENEWAL_STATUSES=['unknown','confirmed','undecided','leaving'];
+export const RENEWAL_LABELS={unknown:'Not asked yet',confirmed:'Confirmed',undecided:'Undecided',leaving:'Leaving'};
+export const RENEWAL_FLAGS={fee_overdue:'Fee overdue',parent_complaint:'Parent complaint',sibling_elsewhere:'Sibling at another school',moving:'Moving',transport:'Transport',academic_concern:'Academic concern'};
+export const EXIT_REASONS={fees:'Fees',moving_city:'Moving city',transport:'Transport',academic:'Academic',other_school:'Another school',other:'Other'};
+export const REFERRER_KINDS={current_parent:'Current parent',alumni:'Alumni family',staff:'Staff',community:'Community',other:'Other'};
 // The consent line shown on the public form and read aloud by staff and teachers. Its version is stored with each
 // enquiry; change the version whenever the text changes.
 export const CONSENT_VERSION='2026-12-v1';
@@ -99,6 +105,17 @@ export const growthRequest=z.discriminatedUnion('action',[
  z.object({action:z.literal('channel-add'),school,name:text(80),kind:z.enum(Object.keys(CHANNEL_KINDS)),campaignId:uuid.nullable().optional()}),
  z.object({action:z.literal('channel-rotate'),school,id:uuid}),
  z.object({action:z.literal('channel-archive'),school,id:uuid}),
+ // Stage 2 (8 December 2026): renewals, referrers, Google review counts, the monthly report
+ z.object({action:z.literal('renewals'),school}),
+ z.object({action:z.literal('renewal-add'),school,students:z.array(z.object({student:text(120),classLabel:text(40),parentName:text(120).nullable().optional()})).min(1,'Add at least one student').max(300,'Add up to 300 students at a time')}),
+ z.object({action:z.literal('renewal-roster'),school}),
+ z.object({action:z.literal('renewal-update'),school,id:uuid,version:z.number().int().min(1),status:z.enum(RENEWAL_STATUSES),flags:z.array(z.enum(Object.keys(RENEWAL_FLAGS))).max(6).default([]),
+  meetingOn:date.nullable().optional(),exitReason:z.enum(Object.keys(EXIT_REASONS)).nullable().optional(),note:z.string().trim().max(500).nullable().optional()}),
+ z.object({action:z.literal('referrals'),school}),
+ z.object({action:z.literal('referral-add'),school,name:text(120),kind:z.enum(Object.keys(REFERRER_KINDS)),note:z.string().trim().max(500).optional()}),
+ z.object({action:z.literal('referral-mark'),school,id:uuid,mark:z.enum(['thanked','rewarded'])}),
+ z.object({action:z.literal('review-save'),school,recordedOn:date,reviewCount:z.number().int().min(0).max(100000),rating:z.number().min(1).max(5).nullable().optional()}),
+ z.object({action:z.literal('report'),school,month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/,'Choose a month')}),
  // Super Admin: the per-school add-on switch (owner decision 4: a paid add-on, switched on per school)
  z.object({action:z.literal('addons')}),
  z.object({action:z.literal('addon'),school,enabled:z.boolean()}),
@@ -107,6 +124,9 @@ export const growthRequest=z.discriminatedUnion('action',[
  z.object({action:z.literal('teacher-record'),campaignId:uuid,...family,invited:z.boolean().default(false),consent}),
  z.object({action:z.literal('teacher-tally'),campaignId:uuid,metric,delta:z.union([z.literal(1),z.literal(-1)])})
 ]);
+// Renewals hold current students' names and their families' plans: the school's leaders and the School Success team
+// only. The admissions counsellor (front office) does not see them unless the owner decides otherwise.
+export const RENEWAL_ACTIONS=['renewals','renewal-add','renewal-roster','renewal-update'];
 export const TEACHER_ACTIONS=['teacher-home','teacher-record','teacher-tally'];
 export const SUPER_ADMIN_ACTIONS=['addons','addon'];
 
@@ -124,7 +144,7 @@ export function newEnquiry({school,seasonId,input,source,by,today,now}){
  return {school,season_id:seasonId,channel_id:input.channelId||null,campaign_id:input.campaignId||null,interest:input.interest||null,
   parent_name:input.parentName.trim(),phone:input.phone.trim(),phone_key:phoneKey(input.phone),child_first_name:input.childFirstName.trim(),child_grade:input.childGrade.trim(),
   stage,next_follow_up_on:stage==='prospect'?null:input.nextFollowUpOn||today,consent_at:now,consent_source:source,consent_version:CONSENT_VERSION,created_by:by,
-  community_invited_at:input.invited?now:null,purge_after:stage==='prospect'?addMonths(today,RETENTION_MONTHS):null};
+  community_invited_at:input.invited?now:null,referral_id:input.referralId||null,purge_after:stage==='prospect'?addMonths(today,RETENTION_MONTHS):null};
 }
 // The changes to an enquiry for a stage, follow-up or interest change; throws a message the screen can show.
 export function enquiryChange(current,{stage,lostReason,nextFollowUpOn,interest},{today,now}){
@@ -195,3 +215,47 @@ export function teacherCampaigns(campaigns,teams,teacher,today){
 // Metrics a teacher may count on a campaign: the playbook's own counts.
 export const teacherMetrics=c=>playbook(c.playbook)?.metrics||[];
 export const addonKey=school=>'growthAddon:'+school;
+
+// ---------------------------------------------------------------------------------------------------------- stage 2
+// A renewal change, as stored. Leaving needs a reason; any other status clears it (the table checks the same).
+export function renewalChange(input){
+ if(input.status==='leaving'&&!input.exitReason)throw Error('Choose why the family is leaving.');
+ return {status:input.status,manual_flags:[...new Set(input.flags||[])],meeting_on:input.meetingOn||null,
+  exit_reason:input.status==='leaving'?input.exitReason:null,note:input.note?.trim()||null};
+}
+// Students from the School Success student list (students.js) as renewal rows: active students only, class as
+// "Grade 1 A". Students already listed for the season are left out.
+export function rosterRows(students,existing){
+ const have=new Set(existing.map(r=>r.class_label.toLowerCase()+'\0'+r.student_label.toLowerCase())),out=[];
+ for(const s of students){
+  if(s.archived||!s.name?.trim()||!s.grade?.trim())continue;
+  const classLabel=[s.grade,s.section].filter(Boolean).join(' ').trim().slice(0,40),student=s.name.trim().slice(0,120),k=classLabel.toLowerCase()+'\0'+student.toLowerCase();
+  if(have.has(k))continue;have.add(k);out.push({student,classLabel});
+ }
+ return out;
+}
+// Counts for the Renewals screen and the report: never names.
+export function renewalSummary(rows,targetPct=null){
+ const byStatus=Object.fromEntries(RENEWAL_STATUSES.map(s=>[s,0])),byClass={},exits={},flags={};
+ for(const r of rows){
+  byStatus[r.status]++;
+  const c=byClass[r.class_label]||(byClass[r.class_label]={total:0,...Object.fromEntries(RENEWAL_STATUSES.map(s=>[s,0]))});c.total++;c[r.status]++;
+  if(r.status==='leaving'&&r.exit_reason)exits[r.exit_reason]=(exits[r.exit_reason]||0)+1;
+  for(const f of r.manual_flags||[])flags[f]=(flags[f]||0)+1;
+ }
+ const total=rows.length,confirmedPct=total?Math.round(byStatus.confirmed/total*1000)/10:null;
+ return {total,byStatus,byClass,exits,flags,confirmedPct,targetPct:targetPct==null?null:Number(targetPct),meetings:rows.filter(r=>r.meeting_on).length};
+}
+// A referrer's results: enquiries through their link, and how many joined. The agreed thank-you is given only after
+// a referred child joins (playbook rule), so "rewarded" is refused before that.
+export function referralResults(referral,enquiries){
+ const mine=enquiries.filter(e=>e.referral_id===referral.id&&e.stage!=='prospect');
+ return {enquiries:mine.length,admitted:mine.filter(e=>e.stage==='admitted').length};
+}
+export function referralMarkError(mark,results){
+ if(mark==='thanked'&&!results.enquiries)return 'Thank a family when a friend they referred has enquired.';
+ if(mark==='rewarded'&&!results.admitted)return 'The agreed thank-you is given only after a referred child joins.';
+ return '';
+}
+// The month a date or timestamp falls in, in India time.
+export const istMonth=ts=>new Date(ts).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}).slice(0,7);

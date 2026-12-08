@@ -11,10 +11,13 @@ function adapter(pool){
  class Q{
   constructor(t){this.t=t;this.op='select';this.c='*';this.w=[];this.args=[];this.o=[];this.n=null;this.one=false;this.ret=null;}
   arg(v){this.args.push(v);return '$'+this.args.length;}
-  select(c){if(this.op==='select')this.c=c||'*';else this.ret=c||'*';return this;}
+  select(c,opts){if(this.op==='select'){this.c=c||'*';this.count=Boolean(opts?.count);}else this.ret=c||'*';return this;}
   eq(c,v){this.w.push(id(c)+' = '+this.arg(v));return this;}
   is(c,v){this.w.push(id(c)+(v===null?' is null':' is not null'));return this;}
   in(c,v){this.w.push(id(c)+' = any('+this.arg(v)+')');return this;}
+  gte(c,v){this.w.push(id(c)+' >= '+this.arg(v));return this;}
+  lte(c,v){this.w.push(id(c)+' <= '+this.arg(v));return this;}
+  lt(c,v){this.w.push(id(c)+' < '+this.arg(v));return this;}
   like(c,v){this.w.push(id(c)+' like '+this.arg(v));return this;}
   order(c,{ascending=true}={}){this.o.push(id(c)+(ascending?' asc':' desc'));return this;}
   limit(n){this.n=n;return this;}
@@ -25,6 +28,7 @@ function adapter(pool){
   delete(){this.op='delete';return this;}
   sql(){
    const where=this.w.length?' where '+this.w.join(' and '):'',ret=this.ret?' returning '+cols(this.ret):'';
+   if(this.op==='select'&&this.count)return 'select count(*)::int as n from '+id(this.t)+where;
    if(this.op==='select')return 'select '+cols(this.c)+' from '+id(this.t)+where+(this.o.length?' order by '+this.o.join(','):'')+(this.n?' limit '+Number(this.n):'');
    if(this.op==='update'){const set=Object.entries(this.row).map(([k,v])=>id(k)+' = '+this.arg(v)).join(',');return 'update '+id(this.t)+' set '+set+where+ret;}
    if(this.op==='delete')return 'delete from '+id(this.t)+where+ret;
@@ -35,7 +39,7 @@ function adapter(pool){
    return s+ret;
   }
   async exec(){
-   try{const r=await pool.query(this.sql(),this.args);const rows=r.rows;return {data:this.one?rows[0]||null:this.op==='select'||this.ret?rows:null,error:null};}
+   try{const r=await pool.query(this.sql(),this.args);const rows=r.rows;if(this.count)return {count:rows[0].n,error:null};return {data:this.one?rows[0]||null:this.op==='select'||this.ret?rows:null,error:null};}
    catch(e){return {data:null,error:{code:e.code,message:e.message}};}
   }
   then(ok,bad){return this.exec().then(ok,bad);}

@@ -203,3 +203,8 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Owner: there is one app and one live database; the separate "staging" Supabase project is an old paused copy. So "staging first" means the owner applies the tables with a backup when ready; nothing was run on any live database.
 - Built on branch `claude/growth-360-stage-1` (not merged): Growth 360° menu for staff and principals, counsellor sign-in that sees only Growth, teacher Growth button, public bilingual enquiry form. Details and gaps: `school-growth-360-stage-1.md`.
 - QR picture deferred: adding the `qrcode` package needs the owner's approval.
+- Released stage 1 as PR 112 (8 December) on the owner's "release PR 112". Live check: the public form answers "closed" while the tables are not applied.
+
+## 8 December: School Growth 360° stage 2
+- Owner asked for stage 2. Built on branch `claude/growth-360-stage-2` with the already-proposed tables (no new SQL): renewals, referring families, Google review counts, monthly report with PDF and WhatsApp share.
+- Choices made while building (owner can change): renewals (student names) are for leaders and the School Success team, not the admissions counsellor; class teachers do not mark renewals yet (would be a new teacher permission); the agreed referral thank-you can be marked only after a friend's child is admitted; nothing past its delete date is removed (retention, decision 3, still open). Details: `school-growth-360-stage-2.md`.
