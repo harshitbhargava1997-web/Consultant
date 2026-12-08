@@ -15,6 +15,7 @@ import OnboardingVideo, {videoApi, TrainingButton, TrainingSheet} from './onboar
 import SchoolSharingLinks from './school-sharing-links';
 import LessonEvidence from './lesson-evidence';
 import {SchoolCalendar} from './school-calendar';
+import TeacherGrowth, {GrowthButton} from './growth-teacher';
 import {VisitFeedback} from './classroom-visits';
 import {unnotedCount} from '@/lib/school-success/classroom-visits';
 import {soonFor} from '@/lib/school-success/academic-planner';
@@ -93,6 +94,12 @@ export default function TeacherPortal({ data, school, refresh }) {
     // The school's published academic planner (School calendar), loaded once for the Home line.
     const [calendar, setCalendar] = useState(null);
     const calendarApi = () => requestJson(() => successFetch('/api/school-success/academic-planner', {method: 'POST', headers: {'Content-Type': 'application/json', ...contextHeaders()}, body: JSON.stringify({action: 'calendar'})}));
+    // School Growth 360°: the Growth button while a campaign the teacher is on runs (8 December 2026). Silent when the
+    // school does not have the add-on or nothing is running.
+    const [growth, setGrowth] = useState(null);
+    const growthApi = body => requestJson(() => successFetch('/api/school-success/growth', {method: 'POST', headers: {'Content-Type': 'application/json', ...contextHeaders()}, body: JSON.stringify(body)}));
+    const loadGrowth = () => growthApi({action: 'teacher-home'}).then(setGrowth).catch(() => {});
+    useEffect(() => { setGrowth(null); if (!schoolLink || !teacherValue) return; void loadGrowth(); }, [schoolLink, teacherValue]);
     useEffect(() => { setCalendar(null); if (!schoolLink || !teacherValue) return; let live = true; calendarApi().then(r => { if (live) setCalendar(r.planner || null); }).catch(() => {}); return () => { live = false; }; }, [schoolLink, teacherValue]);
     // Classroom visits shared with this teacher (7 December 2026): not-yet-noted ones count as new feedback.
     const [visitNew, setVisitNew] = useState(0);
@@ -190,9 +197,10 @@ export default function TeacherPortal({ data, school, refresh }) {
          {pinPanel && <ChangePin language={language} teacher={teacherValue} onCancel={() => setPinPanel(false)} onDone={() => { setPinPanel(false); setPinNotice(t('Your new PIN is saved. Other phones were signed out.','आपका नया PIN सहेजा गया। दूसरे फ़ोन से साइन आउट हो गया।')); }}/>}
          {pinNotice && <div className="alert success" role="status">{pinNotice}</div>}
          {!data.uploadsEnabled && <div className="alert" role="status">{t('Lesson plans and written reflections are active. Photo and video uploads are waiting for the school’s media storage.','पाठ योजना और लिखित चिंतन चालू हैं। फोटो और वीडियो अपलोड मीडिया भंडारण जुड़ने के बाद चालू होंगे।')}</div>}
-         {mode === '' && <TeacherHome summary={summary} language={language} teacher={teacherValue} school={selectedSchool} newFeedback={newFeedbackCount(summary, who) + visitNew} onRead={readPlan} onEvidence={openLesson} onPlan={() => go('preparation')} dayApi={selectedSchool && teacherValue ? dayApi : undefined} loading={summaryLoading} error={summaryError} onRetry={loadSummary} notice={<>{receiptCard}{soonLine}</>}/>}
+         {mode === '' && <TeacherHome summary={summary} language={language} teacher={teacherValue} school={selectedSchool} newFeedback={newFeedbackCount(summary, who) + visitNew} onRead={readPlan} onEvidence={openLesson} onPlan={() => go('preparation')} dayApi={selectedSchool && teacherValue ? dayApi : undefined} loading={summaryLoading} error={summaryError} onRetry={loadSummary} notice={<>{receiptCard}{soonLine}<GrowthButton campaigns={growth?.campaigns} language={language} onOpen={() => go('growth')}/></>}/>}
          {mode === 'read' && readTarget && <PlanReader key={readTarget.token + ':' + readTarget.period} marks={(summary?.feedback || []).flatMap(f => f.highlights || [])} token={readTarget.token} periodIndex={readTarget.period} match={readTarget.match} request={request} language={language} today={summary?.today || day()} onBack={() => go('')} onEvidence={openLesson} planApi={schoolLink ? planChangeApi : null} onChanged={() => void loadSummary()}/>}
          {mode === 'evidence' && <div id="lesson-evidence"><LessonEvidence language={language} key={selectedSchool + '|' + teacherValue + '|' + resumeToken} token={resumeToken} headers={contextHeaders} uploadsEnabled={data.uploadsEnabled} school={selectedSchool} teacher={teacherValue} compactSearch lessonChoices={summary?.lessons} onPickLesson={token => openLesson(token)} initialPeriod={evPeriod} onReadPlan={readPlan} onHome={() => go('')} nextLesson={next && { badge: dayLabel(next.plannedOn, language).split(',')[0], title: label(next.periods[0] || {}) + (next.periods.length > 1 ? ' +' + (next.periods.length - 1) : ''), subtitle: (next.periods[0]?.topic || '') + ' · ' + t('Read plan','योजना पढ़ें'), onOpen: () => readPlan(next.resumeToken, 0, next.periods[0]) }} onSaved={async () => { void loadSummary(); }}/></div>}
+         {mode === 'growth' && growth && <TeacherGrowth home={growth} api={growthApi} language={language} onBack={() => go('')} reload={loadGrowth}/>}
          {mode === 'calendar' && <SchoolCalendar load={calendarApi} grades={myGrades} school={selectedSchool} language={language} today={summary?.today || day()} onBack={() => go('')}/>}
          {mode === 'library' && libraryOpen && <LibraryReader key={selectedSchool + '|' + teacherValue} onEvidence={() => go('evidence')} planApi={planApi}/>}
          {mode === 'feedback' && <div className="ta-feedback">{schoolLink && teacherValue && <VisitFeedback language={language} contextHeaders={contextHeaders} onCount={setVisitNew}/>}<FeedbackCard summary={summary} language={language} who={who} onOpen={token => readPlan(token, 0)} onNote={noteFeedback} filters/></div>}

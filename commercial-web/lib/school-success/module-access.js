@@ -6,9 +6,11 @@ export const moduleGrantSchema=z.object({
  schools:z.array(z.string().trim().min(1).max(1000)).max(500),
  // consultant: full staff access to the assigned schools (unchanged behaviour for existing grants).
  // leader: school principal, coordinator or school management; their own school's reports, lesson reviews, visits and teacher PINs only.
- role:z.enum(['consultant','leader']).default('consultant'),
- // For school leaders: shown to Super Admin in School Success → Schools & teachers.
- title:z.enum(['Principal','Coordinator','School management']).optional(),
+ // counsellor: admissions counsellor or front office (owner decision, 8 December 2026); School Growth 360° of their
+ // school only. Every other School Success route refuses them (server.js actor()).
+ role:z.enum(['consultant','leader','counsellor']).default('consultant'),
+ // For school leaders and counsellors: shown to Super Admin in School Success → Schools & teachers.
+ title:z.enum(['Principal','Coordinator','School management','Admissions counsellor']).optional(),
  // Consultant user management (owner decision, 30 November 2026): consultants may add new schools and import usage
  // data for schools not yet in the directory; those schools join their own list ("added"), next to the schools
  // Super Admin allocated ("schools"). On by default; Super Admin can switch it off per consultant.
@@ -18,7 +20,8 @@ export const moduleGrantSchema=z.object({
  const schools=[...new Set(value.schools)],seen=new Set(schools);
  const added=value.role==='consultant'?value.added.filter(a=>{if(seen.has(a.school))return false;seen.add(a.school);return true;}):[];
  return {...value,schools,added,canAddSchools:value.role==='consultant'&&value.canAddSchools};
-}).refine(value=>!value.enabled||value.schools.length>0||value.added.length>0||value.canAddSchools,'Choose at least one School Success school');
+}).refine(value=>!value.enabled||value.schools.length>0||value.added.length>0||value.canAddSchools,'Choose at least one School Success school')
+ .refine(value=>(value.role==='counsellor')===(value.title==='Admissions counsellor'),'An admissions counsellor has the counsellor role, and only they do');
 // Every school a grant opens: allocated by Super Admin, then added or imported by the consultant.
 export const grantSchools=grant=>[...new Set([...(grant?.schools||[]),...(grant?.added||[]).map(a=>a.school)])];
 

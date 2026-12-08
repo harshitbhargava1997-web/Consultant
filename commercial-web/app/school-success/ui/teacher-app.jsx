@@ -112,7 +112,7 @@ export function TeacherHome({summary,language,teacher,school,newFeedback,onRead,
 export function TabBar({mode,onGo,badge,language,disabled,library=false}){
  const t=(en,hi)=>language==='hi'?hi:en,[more,setMore]=useState(false);
  const tabs=[['',House,t('Home','मुख्य')],['preparation',ClipboardList,t('Plan','योजना')],['evidence',Camera,t('Evidence','प्रमाण')],['feedback',MessageSquareText,t('Feedback','प्रतिक्रिया')],['more',Ellipsis,t('More','और')]];
- const active=mode==='read'?'':mode==='calendar'||mode==='library'?'more':mode;
+ const active=mode==='read'||mode==='growth'?'':mode==='calendar'||mode==='library'?'more':mode;
  const pick=k=>{setMore(false);onGo(k);};
  useEffect(()=>{if(!more)return;const k=e=>{if(e.key==='Escape')setMore(false);};addEventListener('keydown',k);return()=>removeEventListener('keydown',k);},[more]);
  return <><nav className="ta-tabs" aria-label={t('Teacher menu','शिक्षक मेनू')}>{tabs.map(([k,Icon,l])=><button type="button" key={k||'home'} disabled={disabled} aria-current={active===k?'page':undefined} className={'ta-tab'+(active===k?' on':'')} onClick={()=>k==='more'?setMore(true):onGo(k)}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='feedback'&&badge>0&&<span className="ta-badge">{badge}</span>}</button>)}</nav>

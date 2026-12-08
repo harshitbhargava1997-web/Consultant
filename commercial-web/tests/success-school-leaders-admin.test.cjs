@@ -104,3 +104,16 @@ test('mobile sign-in works without SMS: leader accounts carry an internal sign-i
  // A linked account that already has a real email keeps it.
  u.email='meera@example.test';await add(h,{school:'Green Valley School'});assert.equal(u.email,'meera@example.test');
 });
+
+test('Super Admin adds an admissions counsellor: the counsellor role (Growth 360° only), listed, reset and removed like leaders',async()=>{
+ const h=harness(),r=await add(h,{name:'Neha Gupta',title:'Admissions counsellor',mobile:'91234 56780'});
+ assert.equal(r.status,200,JSON.stringify(r.body));
+ const [u]=[...h.users.values()],g=h.grant(u.id);
+ assert.deepEqual([g.role,g.title,g.schools,g.canAddSchools],['counsellor','Admissions counsellor',[S],false]);
+ assert.deepEqual(h.audit,['grant-admissions-counsellor']);
+ assert.deepEqual((await h.call({action:'list',school:S})).body.leaders.map(l=>[l.name,l.title]),[['Neha Gupta','Admissions counsellor']]);
+ assert.equal((await h.call({action:'reset',school:S,userId:u.id,password:'654321'})).status,200);
+ assert.equal((await h.call({action:'remove',school:S,userId:u.id})).status,200);
+ assert.equal(h.grant(u.id).enabled,false);
+ assert.equal((await add(h,{title:'Owner'})).status,400,'only the listed titles');
+});

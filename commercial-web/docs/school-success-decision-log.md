@@ -197,3 +197,9 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Door to door, as the owner ran it: teachers give the brochure, take the number with consent, and share the school's WhatsApp community link. The community is an announcement group or channel where only admins post.
 - School Success provides guidance, instructions, training, monitoring and optimisation with every playbook.
 - Storage is a proposal only (`migrations/proposed/school-growth-360.sql`, merged as files with PR 110 on 7 December), waiting for the owner's decisions; not applied to any database. Playbook content lives in code: `lib/school-success/growth-playbooks.js` (no screens use it yet).
+
+## 8 December: School Growth 360° stage 1
+- Owner answered the proposal's decisions: tables approved, **staging first**; teacher Growth button approved; admissions counsellor as a **new role**; Growth 360° is a **paid add-on switched on per school** (Super Admin only, off by default). Retention (3) and bot protection (5) still open.
+- Owner: there is one app and one live database; the separate "staging" Supabase project is an old paused copy. So "staging first" means the owner applies the tables with a backup when ready; nothing was run on any live database.
+- Built on branch `claude/growth-360-stage-1` (not merged): Growth 360° menu for staff and principals, counsellor sign-in that sees only Growth, teacher Growth button, public bilingual enquiry form. Details and gaps: `school-growth-360-stage-1.md`.
+- QR picture deferred: adding the `qrcode` package needs the owner's approval.
