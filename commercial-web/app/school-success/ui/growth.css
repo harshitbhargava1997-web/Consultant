@@ -121,3 +121,20 @@
 .success-app .gr.compact .gr-tabs button svg{display:none}
 .success-app .gr-teacher,.success-app .gr-app{padding-bottom:96px}
 .success-app .gr-stats b small{display:inline;margin-left:4px}
+/* Stage 2 (8 December 2026): Families and Report tabs; six tabs scroll sideways on a phone instead of squeezing. */
+.success-app .gr.compact .gr-tabs{overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}
+.success-app .gr.compact .gr-tabs button{flex:1 0 auto;padding:10px 10px}
+.success-app .gr-seg{display:inline-flex;gap:4px;background:#f1f4f2;border-radius:12px;padding:4px;margin:0 0 12px;max-width:100%;overflow-x:auto}
+.success-app .gr-seg button{border:0;background:none;border-radius:9px;padding:8px 12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.success-app .gr-seg button.on{background:#fff;color:var(--green);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.success-app .gr-stage.ren-confirmed{background:#e3f3e8;color:#1f6b3a}
+.success-app .gr-stage.ren-undecided{background:#fff3dc;color:#8a5a00}
+.success-app .gr-stage.ren-leaving{background:#f6e7e5;color:#9a2f22}
+.success-app .gr-stage.ren-unknown{background:#f1f1ee;color:#5e5e55}
+.success-app .gr-flags{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 12px}
+.success-app .gr-flags legend{font-size:13px;color:var(--muted);margin-bottom:4px}
+.success-app .gr-flags .gr-check{margin:4px 0}
+.success-app .gr-month{margin:0;flex:0 1 200px}
+.success-app .gr-report-actions{justify-content:flex-start;margin:0 0 10px}
+.success-app .gr-table small{color:var(--muted)}
+.success-app .gr h4 svg{color:#c98a14}

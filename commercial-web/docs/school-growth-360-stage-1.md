@@ -1,8 +1,8 @@
 # School Growth 360°: stage 1 (built on a branch, 8 December 2026)
 
-Status: **code on branch `claude/growth-360-stage-1`, not merged, not released.** The `growth_*` tables it needs
-(`migrations/proposed/school-growth-360.sql`) are **not applied to any live database**. Until they are, every screen
-shows a "not set up yet" message instead of failing.
+Status: **released 8 December 2026 (PR 112).** Stage 2: `school-growth-360-stage-2.md`. The `growth_*` tables it needs
+(`migrations/proposed/school-growth-360.sql`) were **applied to the live database on 8 December 2026** (Supabase migration `school_growth_360`, owner's approval). The add-on is still off for every school until Super Admin
+switches it on.
 
 ## Owner's decisions (8 December 2026)
 - Tables: approved, **staging first** (the owner runs them with a backup; nothing is run automatically).
@@ -46,8 +46,8 @@ shows a "not set up yet" message instead of failing.
 
 ## Known gaps
 - **QR picture** not drawn yet: adding the `qrcode` package needs the owner's approval. Links show with Copy and Open.
-- **Tables not applied** anywhere live (owner, backup, staging first).
+- Tables applied to live on 8 December 2026 without a staging run (owner's decision; Free plan, so no downloadable backup; the change only added new tables).
 - **Bot protection** is basic (decision 5 still open). The rate limit is per server instance.
 - An enquiry change and its history event are two writes, not one transaction (the version check prevents overwrites;
   a failure between them can leave a change without its event).
-- **Stage 2 not built:** renewals, referral links, review snapshots, monthly report, purge schedule.
+- Stage 2 (renewals, referral links, review counts, monthly report): `school-growth-360-stage-2.md`. The purge is still not built.

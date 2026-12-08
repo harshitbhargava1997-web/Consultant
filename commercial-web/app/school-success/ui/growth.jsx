@@ -1,10 +1,11 @@
 'use client';
 // School Growth 360°, stage 1 screens (owner decisions, 7 and 8 December 2026). One workspace for one school, used by
 // the School Success team (portal → Growth 360°), principals (More → School Growth 360°) and admissions counsellors
-// (their own app). Tabs: Today (calls due) · Enquiries · Campaigns · Setup. Messages are copied or opened in
+// (their own app). Tabs: Today (calls due) · Enquiries · Campaigns · Families (stage 2) · Report (stage 2) · Setup. Messages are copied or opened in
 // WhatsApp on the staff member's own phone; nothing is sent by the server. Server: /api/school-success/growth.
 import {useEffect,useMemo,useState} from 'react';
-import {Phone,MessageCircle,Plus,ChevronRight,ArrowLeft,Copy,RefreshCw,Check,X,Megaphone,CalendarClock,Users,Settings2,Link2,Archive,Ban,History,LogOut} from 'lucide-react';
+import {Phone,MessageCircle,Plus,ChevronRight,ArrowLeft,Copy,RefreshCw,Check,X,Megaphone,CalendarClock,Users,Settings2,Link2,Archive,Ban,History,LogOut,HeartHandshake,ChartColumn} from 'lucide-react';
+import {Families,Report} from './growth-families';
 import {successFetch} from '@/lib/school-success/client';
 import {PLAYBOOKS,METRICS,playbook,fillMessage} from '@/lib/school-success/growth-playbooks';
 import {STAGES,STAGE_LABELS,OPEN_STAGES,INTERESTS,LOST_REASONS,CHANNEL_KINDS} from '@/lib/school-success/growth';
@@ -39,7 +40,7 @@ export default function Growth({school,compact=false}){
  const head=<div className="gr-head">
   <div><small>{home.season?'Season '+home.season.label:'No season yet'} · {school}</small><h2>School Growth 360°</h2></div>
   <button type="button" className="icon" aria-label="Refresh" onClick={()=>void load()}><RefreshCw size={16}/></button></div>;
- const tabs=<nav className="gr-tabs" aria-label="Growth 360°">{[['today',CalendarClock,'Today'],['enquiries',Users,'Enquiries'],['campaigns',Megaphone,'Campaigns'],['setup',Settings2,'Setup']].map(([k,Icon,l])=><button type="button" key={k} aria-current={tab===k?'page':undefined} className={tab===k?'on':''} onClick={()=>{setTab(k);setOpen(null);setCamp(null);setAdding(false);}}><Icon size={16}/>{l}{k==='today'&&home.calls?.length>0&&<b className="gr-count">{home.calls.length}</b>}</button>)}</nav>;
+ const tabs=<nav className="gr-tabs" aria-label="Growth 360°">{[['today',CalendarClock,'Today'],['enquiries',Users,'Enquiries'],['campaigns',Megaphone,'Campaigns'],['families',HeartHandshake,'Families'],['report',ChartColumn,'Report'],['setup',Settings2,'Setup']].map(([k,Icon,l])=><button type="button" key={k} aria-current={tab===k?'page':undefined} className={tab===k?'on':''} onClick={()=>{setTab(k);setOpen(null);setCamp(null);setAdding(false);}}><Icon size={16}/>{l}{k==='today'&&home.calls?.length>0&&<b className="gr-count">{home.calls.length}</b>}</button>)}</nav>;
  const alerts=<>{error&&<div className="alert error" role="alert">{error}</div>}{notice&&<div className="alert success" role="status">{notice}</div>}</>;
  const wrap=body=><section className={'card gr'+(compact?' compact':'')}>{head}{tabs}{alerts}{body}</section>;
  if(!home.season&&tab!=='setup')return wrap(<div className="gr-empty"><p>Start by setting the admission season and seats to fill.</p><button type="button" className="button primary" onClick={()=>setTab('setup')}>Set up the season</button></div>);
@@ -60,6 +61,8 @@ export default function Growth({school,compact=false}){
  }
  if(tab==='enquiries')return wrap(<EnquiryList home={home} onOpen={setOpen} onAdd={()=>setAdding(true)}/>);
  if(tab==='campaigns')return wrap(<Campaigns home={home} busy={busy} act={act} onOpen={setCamp} reload={load} setNotice={setNotice}/>);
+ if(tab==='families')return wrap(<Families home={home} school={school} busy={busy} act={act} setNotice={setNotice}/>);
+ if(tab==='report')return wrap(<Report home={home} school={school} busy={busy} act={act} setNotice={setNotice}/>);
  return wrap(<Setup home={home} school={school} busy={busy} act={act} reload={load} setNotice={setNotice}/>);
 }
 
@@ -263,7 +266,7 @@ function Setup({home,school,busy,act,reload,setNotice}){
  const [f,setF]=useState(()=>({label:s?.label||sug.label,startsOn:s?.starts_on||sug.startsOn,endsOn:s?.ends_on||sug.endsOn,renewalTargetPct:s?.renewal_target_pct??'',targets:(home.targets||[]).length?home.targets.map(t=>({grade:t.grade,seats:String(t.seats_target)})):['Nursery','LKG','UKG','Grade 1'].map(grade=>({grade,seats:''}))}));
  const [chan,setChan]=useState({name:'',kind:'website'});
  const setT=(i,k,v)=>setF(x=>({...x,targets:x.targets.map((t,j)=>j===i?{...t,[k]:v}:t)}));
- const general=(home.channels||[]).filter(c=>!c.campaignId);
+ const general=(home.channels||[]).filter(c=>!c.campaignId&&c.kind!=='referral');
  const origin=typeof location!=='undefined'?location.origin:'';
  return <>
   <form className="gr-form" onSubmit={e=>{e.preventDefault();void act('season',{action:'season-save',...(s?{id:s.id}:{}),label:f.label,startsOn:f.startsOn,endsOn:f.endsOn,renewalTargetPct:f.renewalTargetPct===''?null:Number(f.renewalTargetPct),targets:f.targets.filter(t=>t.grade.trim()&&t.seats!=='').map(t=>({grade:t.grade.trim(),seats:Number(t.seats)}))},async()=>{setNotice('Season saved.');await reload();});}}>

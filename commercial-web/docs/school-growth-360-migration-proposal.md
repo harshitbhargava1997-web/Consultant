@@ -1,8 +1,8 @@
-# School Growth 360°: storage proposal (not applied)
+# School Growth 360°: storage proposal (applied to live 8 December 2026)
 
 Status: **proposal for the owner's review, 7 December 2026.** Nothing here has been run on staging or production.
 Update 8 December: decisions 0, 1, 2 and 4 answered (below); stage 1 code that uses these tables is on a branch
-(`school-growth-360-stage-1.md`). The tables are still not applied anywhere.
+(`school-growth-360-stage-1.md`). The tables were applied to the live database (`amtjvwroaennfypurkji`) on 8 December 2026 as Supabase migration `school_growth_360`, on the owner's approval.
 
 - SQL: `migrations/proposed/school-growth-360.sql`
 - Rollback: `migrations/proposed/school-growth-360-rollback.sql`

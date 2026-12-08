@@ -203,3 +203,14 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Owner: there is one app and one live database; the separate "staging" Supabase project is an old paused copy. So "staging first" means the owner applies the tables with a backup when ready; nothing was run on any live database.
 - Built on branch `claude/growth-360-stage-1` (not merged): Growth 360° menu for staff and principals, counsellor sign-in that sees only Growth, teacher Growth button, public bilingual enquiry form. Details and gaps: `school-growth-360-stage-1.md`.
 - QR picture deferred: adding the `qrcode` package needs the owner's approval.
+- Released stage 1 as PR 112 (8 December) on the owner's "release PR 112". Live check: the public form answers "closed" while the tables are not applied.
+
+## 8 December: School Growth 360° stage 2
+- Owner asked for stage 2. Built on branch `claude/growth-360-stage-2` with the already-proposed tables (no new SQL): renewals, referring families, Google review counts, monthly report with PDF and WhatsApp share.
+- Choices made while building (owner can change): renewals (student names) are for leaders and the School Success team, not the admissions counsellor; class teachers do not mark renewals yet (would be a new teacher permission); the agreed referral thank-you can be marked only after a friend's child is admitted; nothing past its delete date is removed (retention, decision 3, still open). Details: `school-growth-360-stage-2.md`.
+
+## 8 December: Growth 360° tables applied to live
+- Owner said "Apply the Growth tables to live". Applied `migrations/proposed/school-growth-360.sql` unchanged (one transaction) to the live database `amtjvwroaennfypurkji` as Supabase migration `school_growth_360`. There was no staging run first: the owner chose to go straight to live. On the Free plan there is no downloadable backup, and the change only adds new tables.
+- Checked after applying: 13 `growth_*` tables, all with RLS on, no policies, no access for anon or authenticated, and service role can write. The two functions run for the service role only. No other table changed. The live public form still answers, and Vercel showed no runtime errors in the hour after.
+- Supabase's security check flags the two growth functions for "search_path not fixed" (WARN). Neither is callable by anon or signed-in users. Fixing it is optional and not done.
+- The add-on stays off for every school until Super Admin switches it on.

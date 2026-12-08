@@ -12,7 +12,7 @@ const S='Sunrise Public School',T='Other School',today=growth.istToday();
 const SEASON={id:'season-1',school:S,starts_on:'2020-01-01',ends_on:'2099-12-31'};
 const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 
-function harness(actor){
+function harness(actor,extra={}){
  const state={actor,config:new Map(),audit:[],enquiries:[],campaigns:[],team:[],tallies:[],seasons:[SEASON]};
  const cfg={async get(k){const v=state.config.get(k);return v?{value:v.value,revision:v.revision}:null;},
   async list(p){return [...state.config].filter(([k])=>k.startsWith(p)).map(([key,v])=>({key,value:v.value}));},
@@ -40,10 +40,12 @@ function harness(actor){
   '@/lib/school-success/database':{service:()=>({})},
   '@/lib/school-success/teacher-pin':{configStore:()=>cfg},
   '@/lib/school-success/module-schools':{moduleSchools:async()=>[S,T]},
-  '@/lib/school-success/growth-store':store});
+  '@/lib/school-success/growth-store':{...store,...extra},
+  '@/lib/school-success/students':{studentsKey:s=>'students:'+s,readStudents:()=>({students:[]})}});
  const call=async body=>{const res=await route.POST(new Request('https://schoolsuccess.in/api/school-success/growth',{method:'POST',body:JSON.stringify(body)}));return {status:res.status,body:await res.json()};};
  return {state,call};
 }
+const harnessWith=extra=>harness(superAdmin,extra);
 const superAdmin={role:'admin',isSuperAdmin:true,email:'s@x.test',name:'Owner',userId:'s1',allowedSchools:null};
 const consultant={role:'admin',email:'c@x.test',name:'Consultant',userId:'c1',allowedSchools:[S]};
 const principal={role:'admin',leader:true,email:'p@x.test',name:'Principal',userId:'p1',allowedSchools:[S]};
@@ -122,4 +124,51 @@ test('server fence: a counsellor reaches only the Growth routes; existing staff 
  const a=await server.withRequest(req('/api/school-success/growth'),()=>server.actor());
  assert.equal(a.role,'growth');assert.equal(a.counsellor,true);assert.equal(a.leader,false);assert.equal(a.isSuperAdmin,false);assert.deepEqual(a.allowedSchools,[S]);assert.equal(a.canAddSchools,false);
  assert.ok(await server.withRequest(req('/api/school-success/growth/form'),()=>server.actor()));
+});
+
+test('stage 2: renewals are for leaders and the team, never the counsellor; referral thank-yous follow the rules',async()=>{
+ const ren=[{id:uuid(500),school:S,season_id:SEASON.id,student_label:'Diya Verma',class_label:'Grade 1 A',parent_name:null,status:'unknown',manual_flags:[],meeting_on:null,exit_reason:null,note:null,version:1,updated_at:'2026-12-01T00:00:00Z'}];
+ const refs=[{id:uuid(600),school:S,season_id:SEASON.id,referrer_name:'Neha Singh',referrer_kind:'current_parent',channel_id:null,thanked_at:null,rewarded_at:null}];
+ let h2;
+ const extra={renewals:async()=>h2.state.renewals,referrals:async()=>h2.state.referrals,channels:async()=>[],gradeTargets:async()=>[],reviewSnapshots:async()=>h2.state.reviews,stageEvents:async()=>[],expiredCount:async()=>3,
+  referral:async(db,school,id)=>{const r=h2.state.referrals.find(x=>x.id===id&&x.school===school);if(!r)throw Error('404:not found');return r;},
+  markReferral:async(db,{id,mark})=>{h2.state.marked.push([id,mark]);},
+  saveReview:async(db,{input})=>{h2.state.reviews.push({recorded_on:input.recordedOn,review_count:input.reviewCount,rating:input.rating});},
+  updateRenewal:async(db,{input})=>({...ren[0],...growth.renewalChange(input),version:input.version+1}),
+  addRenewals:async(db,{rows})=>({added:rows.length,skipped:0})};
+ h2=harnessWith(extra);
+ await h2.call({action:'addon',school:S,enabled:true});
+ h2.state.renewals=ren;h2.state.referrals=refs;h2.state.marked=[];h2.state.reviews=[];
+
+ h2.state.actor=principal;
+ const list=await h2.call({action:'renewals',school:S});
+ assert.equal(list.status,200,JSON.stringify(list.body));assert.equal(list.body.renewals[0].student,'Diya Verma');assert.equal(list.body.summary.byStatus.unknown,1);
+ assert.equal((await h2.call({action:'renewal-update',school:S,id:ren[0].id,version:1,status:'leaving'})).status,400,'leaving needs a reason');
+ const up=await h2.call({action:'renewal-update',school:S,id:ren[0].id,version:1,status:'leaving',exitReason:'fees'});
+ assert.equal(up.status,200);assert.equal(up.body.renewal.exitReason,'fees');
+ h2.state.actor=counsellor;
+ for(const body of [{action:'renewals',school:S},{action:'renewal-add',school:S,students:[{student:'A',classLabel:'B'}]},{action:'renewal-roster',school:S},{action:'renewal-update',school:S,id:ren[0].id,version:1,status:'confirmed'}])
+  assert.equal((await h2.call(body)).status,403,body.action+' is refused for the counsellor');
+ const rep=await h2.call({action:'report',school:S,month:today.slice(0,7)});
+ assert.equal(rep.status,200,JSON.stringify(rep.body));assert.equal(rep.body.report.renewals,null,'the counsellor’s report has no renewals');assert.equal(rep.body.expired,null,'only Super Admin sees the delete-date count');
+ h2.state.actor=superAdmin;assert.equal((await h2.call({action:'report',school:S,month:today.slice(0,7)})).body.expired,3);
+ assert.equal((await h2.call({action:'report',school:S,month:'2099-01'})).status,400,'no future month');
+
+ // Thank-yous: thanked after a friend enquires, rewarded only after the friend's child joins.
+ h2.state.actor=principal;
+ assert.match((await h2.call({action:'referral-mark',school:S,id:refs[0].id,mark:'thanked'})).body.error,/friend they referred has enquired/);
+ h2.state.enquiries.push({...growth.newEnquiry({school:S,seasonId:SEASON.id,input:{...family,referralId:refs[0].id},source:'public_form',by:'public-form',today,now:new Date().toISOString()}),id:uuid(700),version:1,created_at:new Date().toISOString()});
+ assert.equal((await h2.call({action:'referral-mark',school:S,id:refs[0].id,mark:'thanked'})).status,200);
+ assert.match((await h2.call({action:'referral-mark',school:S,id:refs[0].id,mark:'rewarded'})).body.error,/only after a referred child joins/);
+ h2.state.enquiries.at(-1).stage='admitted';
+ assert.equal((await h2.call({action:'referral-mark',school:S,id:refs[0].id,mark:'rewarded'})).status,200);
+ assert.deepEqual(h2.state.marked.map(m=>m[1]),['thanked','rewarded']);
+ assert.equal((await h2.call({action:'referral-mark',school:T,id:refs[0].id,mark:'thanked'})).status,403,'another school');
+
+ // Review counts: no future dates; a rating above 5 is refused.
+ assert.equal((await h2.call({action:'review-save',school:S,recordedOn:'2099-01-01',reviewCount:5})).status,400);
+ assert.equal((await h2.call({action:'review-save',school:S,recordedOn:today,reviewCount:5,rating:6})).status,400);
+ assert.equal((await h2.call({action:'review-save',school:S,recordedOn:today,reviewCount:5,rating:4.6})).status,200);
+ // Audit rows hold ids only.
+ assert.equal(JSON.stringify(h2.state.audit).includes('Neha Singh'),false);
 });

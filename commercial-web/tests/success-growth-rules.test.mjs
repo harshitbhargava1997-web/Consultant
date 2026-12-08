@@ -108,3 +108,58 @@ test('the counsellor grant: its own role and title, no school adding',()=>{
  assert.equal(readModuleGrant(JSON.stringify({userId,enabled:true,schools:['S'],role:'leader',title:'Principal'}),userId).role,'leader','existing leader grants unchanged');
  assert.equal(readModuleGrant(JSON.stringify({userId,enabled:true,schools:['S']}),userId).role,'consultant','existing consultant grants unchanged');
 });
+
+// ---------------------------------------------------------------------------------------------- stage 2
+test('stage 2 rules: renewal changes, the student list, renewal counts, referral thank-yous',async()=>{
+ const g=await import('../lib/school-success/growth.js');
+ assert.throws(()=>g.renewalChange({status:'leaving'}),/why the family is leaving/);
+ assert.deepEqual(g.renewalChange({status:'confirmed',exitReason:'fees',flags:['moving','moving'],note:'  '}),{status:'confirmed',manual_flags:['moving'],meeting_on:null,exit_reason:null,note:null});
+ const list=[{name:'Diya Verma',grade:'Grade 1',section:'A'},{name:'Old Boy',grade:'Grade 1',section:'A',archived:true},{name:'Kabir',grade:'UKG',section:''},{name:'Diya Verma',grade:'Grade 1',section:'A'},{name:'No Class',grade:''}];
+ assert.deepEqual(g.rosterRows(list,[{class_label:'UKG',student_label:'kabir'}]),[{student:'Diya Verma',classLabel:'Grade 1 A'}],'active, with a class, not already listed, once');
+ const rows=[{class_label:'1A',status:'confirmed',manual_flags:[]},{class_label:'1A',status:'leaving',exit_reason:'fees',manual_flags:['fee_overdue'],meeting_on:'2026-12-01'},{class_label:'1B',status:'undecided',manual_flags:['fee_overdue']},{class_label:'1B',status:'confirmed',manual_flags:[]}];
+ const s=g.renewalSummary(rows,'90.00');
+ assert.deepEqual([s.total,s.byStatus.confirmed,s.confirmedPct,s.targetPct,s.meetings],[4,2,50,90,1]);
+ assert.deepEqual(s.exits,{fees:1});assert.deepEqual(s.flags,{fee_overdue:2});assert.deepEqual(s.byClass['1B'],{total:2,unknown:0,confirmed:1,undecided:1,leaving:0});
+ assert.equal(g.renewalSummary([]).confirmedPct,null,'no students: no percentage, not 0%');
+ const ref={id:'r1'},enq=[{referral_id:'r1',stage:'new'},{referral_id:'r1',stage:'admitted'},{referral_id:'r1',stage:'prospect'},{referral_id:'r2',stage:'admitted'}];
+ assert.deepEqual(g.referralResults(ref,enq),{enquiries:2,admitted:1});
+ assert.match(g.referralMarkError('thanked',{enquiries:0,admitted:0}),/has enquired/);
+ assert.match(g.referralMarkError('rewarded',{enquiries:1,admitted:0}),/only after a referred child joins/);
+ assert.equal(g.referralMarkError('rewarded',{enquiries:1,admitted:1}),'');
+ assert.equal(g.istMonth('2026-11-30T19:00:00Z'),'2026-12','India time decides the month');
+ assert.ok(g.growthRequest.safeParse({action:'report',school:'X',month:'2026-12'}).success);
+ assert.equal(g.growthRequest.safeParse({action:'report',school:'X',month:'2026-13'}).success,false);
+ assert.equal(g.growthRequest.safeParse({action:'renewal-add',school:'X',students:Array(301).fill({student:'A',classLabel:'B'})}).success,false,'up to 300 at a time');
+});
+
+test('the monthly report: counts only, from what was recorded, never guessed',async()=>{
+ const {monthlyReport,reportText,monthBounds}=await import('../lib/school-success/growth-report.js');
+ assert.deepEqual(monthBounds('2027-02'),{from:'2027-02-01',to:'2027-02-28'});
+ const season={label:'2027-28',starts_on:'2026-12-01',ends_on:'2027-06-30',response_target_hours:24,renewal_target_pct:90};
+ const e=(id,x)=>({id,stage:'new',created_at:'2026-12-03T05:00:00Z',consent_source:'staff_recorded',channel_id:null,campaign_id:null,referral_id:null,parent_name:'Secret Parent',child_first_name:'Secret',child_grade:'Nursery',...x});
+ const enquiries=[
+  e('a',{stage:'admitted',closed_at:'2026-12-10T05:00:00Z',first_contacted_at:'2026-12-03T09:00:00Z',channel_id:'ch1',campaign_id:'c1'}),
+  e('b',{stage:'lost',lost_reason:'Fees',closed_at:'2026-12-12T05:00:00Z',first_contacted_at:'2026-12-05T05:00:00Z',campaign_id:'c1'}),
+  e('c',{consent_source:'teacher_recorded'}),
+  e('d',{stage:'prospect'}),
+  e('old',{created_at:'2026-11-20T05:00:00Z',stage:'admitted',closed_at:'2026-11-25T05:00:00Z'})];
+ const r=monthlyReport({school:'Sunrise',month:'2026-12',season,targets:[{grade:'nursery',seats_target:3}],enquiries,
+  events:[{enquiry_id:'a',kind:'stage',to_stage:'visited',created_at:'2026-12-06T05:00:00Z'},{enquiry_id:'a',kind:'stage',to_stage:'visited',created_at:'2026-12-07T05:00:00Z'},{enquiry_id:'x',kind:'stage',to_stage:'visited',created_at:'2026-11-07T05:00:00Z'}],
+  campaigns:[{id:'c1',name:'Green Park doors',playbook:'door_to_door',starts_on:'2026-12-01',ends_on:'2026-12-31'},{id:'c0',name:'Old',playbook:'door_to_door',starts_on:'2026-10-01',ends_on:'2026-10-31'}],
+  tallies:[{campaign_id:'c1',metric:'spend_inr',delta:6000,recorded_at:'2026-12-02T05:00:00Z'},{campaign_id:'c1',metric:'homes_visited',delta:40,recorded_at:'2026-12-02T05:00:00Z'},{campaign_id:'c1',metric:'spend_inr',delta:9999,recorded_at:'2026-11-02T05:00:00Z'}],
+  channels:[{id:'ch1',name:'Gate banner',kind:'outdoor'}],renewals:[],referrals:[],reviews:[]});
+ assert.deepEqual([r.enquiries.month,r.enquiries.season,r.enquiries.visits,r.enquiries.admitted,r.enquiries.admittedSeason,r.enquiries.lost],[3,4,1,1,2,1]);
+ assert.deepEqual(r.enquiries.sources,{'Gate banner (Outdoor)':1,'Recorded by the school':1,'Recorded by teachers':1});
+ assert.deepEqual(r.enquiries.lostReasons,{Fees:1});
+ assert.deepEqual([r.response.contacted,r.response.withinTarget,r.response.medianHours,r.response.notYet],[2,1,26,1]);
+ assert.deepEqual(r.spend,{month:6000,costPerEnquiry:2000,costPerAdmission:6000},'only this month’s spend');
+ assert.equal(r.campaigns.length,1,'only campaigns running in the month');
+ assert.deepEqual([r.campaigns[0].enquiries,r.campaigns[0].spend,r.campaigns[0].costPerEnquiry,r.campaigns[0].counts.homes_visited],[2,6000,3000,40]);
+ assert.deepEqual(r.seats,[{grade:'nursery',target:3,admitted:2,open:1}],'class names match ignoring case');
+ assert.equal(r.review,null);assert.equal(r.renewals.confirmedPct,null);
+ const text=reportText(r);
+ assert.match(text,/Enquiries: 3 this month \(4 this season\)/);assert.match(text,/Spend: ₹6,000/);
+ for(const s of [JSON.stringify(r),text])assert.equal(s.includes('Secret'),false,'no names');
+ const empty=monthlyReport({school:'Sunrise',month:'2026-12',season});
+ assert.deepEqual([empty.enquiries.month,empty.spend.costPerEnquiry,empty.response.medianHours],[0,null,null],'nothing recorded: dashes, not zeros for rates');
+});

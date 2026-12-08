@@ -3,7 +3,7 @@
 // Until that migration is applied, every call fails with a plain "not set up yet" message instead of a database error.
 // Never logs names, phone numbers or tokens.
 import {randomBytes} from 'node:crypto';
-import {newEnquiry,enquiryChange,tallyTotals,funnel,todaysCalls,duplicatesOf,phoneKey,currentSeason,STAGE_LABELS} from './growth.js';
+import {newEnquiry,enquiryChange,tallyTotals,funnel,todaysCalls,duplicatesOf,phoneKey,currentSeason,STAGE_LABELS,renewalChange} from './growth.js';
 import {checklist} from './growth-playbooks.js';
 
 export const NOT_SET_UP='503:School Growth 360° storage is not set up yet. Ask School Success to finish the set-up.';
@@ -48,6 +48,8 @@ export async function addEnquiry(db,{school,seasonId,input,source,by,today,now,a
   const same=existing?duplicatesOf(existing,key):await run(db.from('growth_enquiries').select('id,stage,child_first_name,child_grade,created_at').eq('school',school).eq('season_id',seasonId).eq('phone_key',key));
   if(same.length)return {duplicate:same.map(e=>({id:e.id,stage:e.stage,stageLabel:STAGE_LABELS[e.stage],child:e.child_first_name,grade:e.child_grade,createdAt:e.created_at}))};
  }
+ // An enquiry through a family's personal referral link carries that referral.
+ if(input.channelId&&!input.referralId){const r=await run(db.from('growth_referrals').select('id').eq('school',school).eq('channel_id',input.channelId).maybeSingle());if(r)input={...input,referralId:r.id};}
  const [saved]=await run(db.from('growth_enquiries').insert(newEnquiry({school,seasonId,input,source,by,today,now})).select('*'));
  await event(db,{enquiry_id:saved.id,school,kind:'created',to_stage:saved.stage,note:input.note||null,actor:by});
  return {enquiry:saved};
@@ -107,7 +109,7 @@ export async function setTeachers(db,{school,id,teachers,by}){
  if(added.length)await run(db.from('growth_campaign_team').insert(added.map(member=>({campaign_id:id,member,added_by:by}))));
 }
 export const addTally=(db,{campaignId,metric,delta,channelId=null,by})=>run(db.from('growth_campaign_tallies').insert({campaign_id:campaignId,metric,delta,channel_id:channelId,actor:by}));
-export const tallies=(db,ids)=>ids.length?run(db.from('growth_campaign_tallies').select('campaign_id,metric,delta,actor,channel_id').in('campaign_id',ids)):Promise.resolve([]);
+export const tallies=(db,ids)=>ids.length?run(db.from('growth_campaign_tallies').select('campaign_id,metric,delta,actor,channel_id,recorded_at').in('campaign_id',ids)):Promise.resolve([]);
 export async function campaignDetail(db,school,id){
  const c=await campaign(db,school,id);
  const [steps,team,rows,chans,enq]=await Promise.all([
@@ -153,4 +155,49 @@ export async function home(db,{school,today}){
  const out=new Set(opt.map(o=>o.phone_key));
  return {seasons:all,season,targets,enquiries:enq.map(e=>({...e,opted_out:out.has(e.phone_key)})),campaigns:camps.map(c=>({...c,teachers:team.filter(t=>t.campaign_id===c.id&&t.member.startsWith('teacher:')).length,totals:tallyTotals(rows.filter(r=>r.campaign_id===c.id))})),
   channels:chans,calls:todaysCalls(enq,today).map(e=>e.id),funnel:funnel(enq)};
+}
+
+// ------------------------------------------------------------------------------------------------ stage 2: renewals
+export const renewals=(db,school,seasonId)=>run(db.from('growth_renewals').select('*').eq('school',school).eq('season_id',seasonId).order('class_label').order('student_label').limit(5000));
+// New students for the season; a student already listed in the same class is skipped (the table is unique on it).
+export async function addRenewals(db,{school,seasonId,rows,by}){
+ const have=await renewals(db,school,seasonId),key=(c,n)=>c.trim().toLowerCase()+'\0'+n.trim().toLowerCase(),seen=new Set(have.map(r=>key(r.class_label,r.student_label)));
+ const fresh=[];for(const r of rows){const k=key(r.classLabel,r.student);if(seen.has(k))continue;seen.add(k);fresh.push({school,season_id:seasonId,student_label:r.student.trim(),class_label:r.classLabel.trim(),parent_name:r.parentName?.trim()||null,updated_by:by});}
+ if(fresh.length)await run(db.from('growth_renewals').insert(fresh));
+ return {added:fresh.length,skipped:rows.length-fresh.length};
+}
+// Compare-and-set on version, as for enquiries.
+export async function updateRenewal(db,{school,input,by,now}){
+ const rows=await run(db.from('growth_renewals').update({...renewalChange(input),version:input.version+1,updated_by:by,updated_at:now}).eq('id',input.id).eq('school',school).eq('version',input.version).select('*'));
+ if(!rows.length)throw Error('409:This student was changed by someone else just now. It has been loaded again: check it and make your change again.');
+ return rows[0];
+}
+
+// ------------------------------------------------------------------------------------------------ stage 2: referrals
+export const referrals=(db,school,seasonId)=>run(db.from('growth_referrals').select('*').eq('school',school).eq('season_id',seasonId).order('created_at'));
+// A referring family with their own form link (a channel of kind 'referral').
+export async function addReferral(db,{school,seasonId,input,by}){
+ const [channel]=await run(db.from('growth_channels').insert({school,season_id:seasonId,name:('Referral · '+input.name.trim()).slice(0,80),kind:'referral',form_token:formToken(),created_by:by}).select('*'));
+ const [saved]=await run(db.from('growth_referrals').insert({school,season_id:seasonId,referrer_name:input.name.trim(),referrer_kind:input.kind,channel_id:channel.id,note:input.note||null,created_by:by}).select('*'));
+ return {referral:saved,channel};
+}
+export async function referral(db,school,id){const r=await run(db.from('growth_referrals').select('*').eq('id',id).eq('school',school).maybeSingle());if(!r)throw Error('404:This referring family was not found.');return r;}
+export async function markReferral(db,{school,id,mark,now}){
+ const col=mark==='thanked'?'thanked_at':'rewarded_at';
+ const rows=await run(db.from('growth_referrals').update({[col]:now}).eq('id',id).eq('school',school).is(col,null).select('*'));
+ return rows[0]||referral(db,school,id);
+}
+
+// ------------------------------------------------------------------------------------------------ stage 2: reviews
+export const reviewSnapshots=(db,school)=>run(db.from('growth_review_snapshots').select('recorded_on,review_count,rating').eq('school',school).order('recorded_on',{ascending:false}).limit(120));
+export const saveReview=(db,{school,input,by})=>run(db.from('growth_review_snapshots').upsert({school,recorded_on:input.recordedOn,review_count:input.reviewCount,rating:input.rating??null,recorded_by:by,recorded_at:new Date().toISOString()},{onConflict:'school,recorded_on'}));
+
+// ------------------------------------------------------------------------------------------------ stage 2: report
+// Stage changes in a date range (for visits in the month). Ids and stages only.
+export const stageEvents=(db,school,from,to)=>run(db.from('growth_enquiry_events').select('enquiry_id,kind,to_stage,created_at').eq('school',school).eq('kind','stage').gte('created_at',from+'T00:00:00+05:30').lte('created_at',to+'T23:59:59.999+05:30').limit(20000));
+// Records past their delete date (retention). Counted for Super Admin only; removing them is a separate, manual step.
+export async function expiredCount(db,school,today){
+ const {count,error}=await db.from('growth_enquiries').select('id',{count:'exact',head:true}).eq('school',school).lt('purge_after',today);
+ if(error)fail(error);
+ return count||0;
 }

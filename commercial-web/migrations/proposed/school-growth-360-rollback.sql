@@ -1,4 +1,4 @@
--- PROPOSAL ONLY: rollback for school-growth-360.sql. NOT APPLIED.
+-- Rollback for school-growth-360.sql (applied to live 8 December 2026). NOT RUN. Deletes all Growth data: owner approval only.
 -- Removes every growth_* table and function, and with them ALL School Growth 360° data (enquiries, history,
 -- renewals, referrals, opt-outs). Before running: export the tables (owner approval needed for both steps).
 -- Touches nothing outside School Growth 360°.
