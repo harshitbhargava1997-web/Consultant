@@ -3,7 +3,7 @@
 How the School Success module is built, as of 1 December 2026. For the rules, read `../CLAUDE.md` first; for each feature, `school-success-features.md`.
 
 ## 1. Where it lives
-- One Next.js 15 / React 19 app in `commercial-web/` (repo `harshitbhargava1997-web/Consultant`, branch `commercial-staging`), deployed on Vercel (project `vision-school-commercial-staging`) at **schoolsuccess.in** (domain from GoDaddy, DNS on Cloudflare).
+- One Next.js 15 / React 19 app in `commercial-web/` (repo `harshitbhargava1997-web/Consultant`, branch `commercial-staging`), deployed on Vercel (project `school-success`, renamed from `vision-school-commercial-staging` on 8 December 2026) at **schoolsuccess.in** (domain from GoDaddy, DNS on Cloudflare).
 - The app holds two programmes. **Vision literacy** is at `/`. **School Success** is at `/school-success`, with its own schools, teachers, access, data and reports. They are not joined: never mix their IDs or make one's access depend on the other (CLAUDE.md, "Two programmes").
 
 ## 2. Code layout (School Success only)
