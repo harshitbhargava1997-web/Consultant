@@ -1,8 +1,7 @@
 # School Growth 360°: stage 2 (built on a branch, 8 December 2026)
 
 Status: **code on branch `claude/growth-360-stage-2`, not merged.** Uses the same proposed `growth_*` tables as stage 1
-(`migrations/proposed/school-growth-360.sql`); **no new SQL**. The tables are still **not applied to any live
-database**, so these screens say "not set up yet" until the owner applies them. Stage 1: `school-growth-360-stage-1.md`.
+(`migrations/proposed/school-growth-360.sql`); **no new SQL**. The tables were **applied to the live database on 8 December 2026** (Supabase migration `school_growth_360`, owner's approval). Stage 1: `school-growth-360-stage-1.md`.
 
 ## What is built
 Two new tabs in Growth 360° (staff portal, principal app More → School Growth 360°, counsellor app):
