@@ -16,7 +16,7 @@ This is a **separate Next.js application** located in commercial-web/, intention
 1. In Vercel, create a **new project** linked to the existing Consultant repository. Set **Root Directory = commercial-web**. Deploy **commercial-staging**, not main.
 2. Configure NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY (public publishable/anon key), SUPABASE_SERVICE_ROLE_KEY (private server-only variable) in Vercel **Preview** scope. Point to a separately provisioned staging Supabase project before using test accounts.
 3. Configure Supabase Auth Site URL / Redirect URLs to include the exact Vercel staging deployment URL, including /reset. Never leave localhost:3000 for email recovery.
-4. Use the existing assessment_migration.sql and platform_admin_migration.sql **on staging**, then test with synthetic schools and students. These are not bundled for automatic execution here.
+4. The original Vision literacy SQL (`migrations/vision-literacy-history/`, including assessment_migration.sql and platform_admin_migration.sql) is already applied to the live database; do not run it again. Test new changes with synthetic schools and students.
 5. Do not enable public commercial sign-ups or connect the existing production service-role key until the permissions and security audit is complete.
 
 ## What works in source
