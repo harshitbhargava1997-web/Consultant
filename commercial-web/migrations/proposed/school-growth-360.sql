@@ -1,5 +1,6 @@
 -- PROPOSAL ONLY: School Growth 360° (playbook campaigns, admissions, renewals and referrals for School Success schools).
 -- APPLIED to the live database on 8 December 2026 (Supabase migration school_growth_360, owner's approval). Do not run again.
+-- Follow-up, also applied 8 December 2026: school-growth-360-search-path.sql fixes the two functions' search path.
 -- Design and reasons: docs/school-growth-360-migration-proposal.md. Rollback: school-growth-360-rollback.sql.
 --
 -- Rules followed (as for every School Success table):
