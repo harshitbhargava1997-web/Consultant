@@ -1,4 +1,4 @@
-# School Success: handover for a new Claude session (updated 7 December 2026)
+# School Success: handover for a new Claude session (updated 8 December 2026)
 
 Read `commercial-web/CLAUDE.md` first (two programmes, safety rules). This file is the working context that previously lived only in chat. Start from `docs/README.md` (reading order). Architecture: `school-success-architecture.md`. Features and where their code is: `school-success-features.md`. The full decision history, date by date, is in `school-success-decision-log.md`.
 
@@ -8,7 +8,7 @@ Read `commercial-web/CLAUDE.md` first (two programmes, safety rules). This file 
 - App: Next.js in `commercial-web/`. Branch `commercial-staging` (never `main`). Vercel project `vision-school-commercial-staging` (team `team_fHHqNVdYsWxTue6yribMawd3`, project `prj_xBPUsY6pGbZYyu7gWao8Q3np2WSm`), live at schoolsuccess.in. Do not touch the separate "consultant" Vercel project.
 - Flow for every change: **mock-up first → owner approves → branch from `commercial-staging` → tests + build + browser check → PR**. Merge and deploy **only** when the owner says "release PR N".
 - Release: merge with `gh api -X PUT repos/harshitbhargava1997-web/Consultant/pulls/N/merge -f sha=<head> -f merge_method=merge`, then a Vercel production deployment from `commercial-staging` at the merge sha (Vercel connector `create_deployment`, gitSource github, target production); wait ~100 s and check it is READY with the schoolsuccess.in alias. `gh pr create` (GraphQL) is blocked: create PRs with `gh api repos/.../pulls -f title -f head -f base -F body=@file`.
-- Local checks: `NEXT_PUBLIC_SUPABASE_URL=https://fixture.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=fixture-anon-key npm run build`, `npx next start -p 3100`, Playwright with mocked `/api/school-success/**` (admin: localStorage `sb-fixture-auth-token`; teacher: `school-success:teacher-session` + `?access=…`). Tests: `node --test tests/*.test.mjs tests/*.cjs` (606 tests, 2 skipped, 0 failing on 7 December).
+- Local checks: `NEXT_PUBLIC_SUPABASE_URL=https://fixture.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=fixture-anon-key npm run build`, `npx next start -p 3100`, Playwright with mocked `/api/school-success/**` (admin: localStorage `sb-fixture-auth-token`; teacher: `school-success:teacher-session` + `?access=…`). Tests: `node --test tests/*.test.mjs tests/*.cjs` (624 tests, 3 skipped, 0 failing on 8 December).
 - Wait for the PR's CI checks ("Unit tests and Next.js build" and the `vision-school-commercial-staging` Vercel check) to finish green before merging. The "Vercel – consultant" check is the separate old project and always fails; ignore it.
 - Never: database migrations, destructive DB operations, credential changes, merges without approval; never log tokens, signed URLs or teacher/student details. Owner's email and phone are private.
 - Owner writes informally (often voice-typed, sometimes Hindi). Answer plainly; give mock-ups as images or clickable HTML.
@@ -32,13 +32,14 @@ Recorded sentence by sentence so voice and screen stay in sync: one Sarvam TTS c
 - Open questions to confirm with the owner: optional Topic level enough?; first activity types; quizzes teacher-led only?; load NCF/NCERT code list?; approve migration proposal; Hindi versions of text; "Continue" follows today's lesson plan, then where the class stopped.
 
 ## In review (not merged)
-- Nothing.
+- **School Growth 360° stage 1** (branch `claude/growth-360-stage-1`): add-on switch, enquiries, campaigns, counsellor role, teacher Growth button, public form. Needs the `growth_*` tables applied by the owner (staging first, with a backup) before it works live. Note: `school-growth-360-stage-1.md`.
 
 ## Parked (owner's ideas, not being built)
 - Monthly 360° redesign: `school-success-report-ideas.md` (mock-up linked there). Start only when the owner asks. (The weekly principal report was built: PR 103.)
 
 ## Suggested next step
 **Open:**
+- Growth 360°: owner to review the stage 1 PR, approve the `qrcode` package (QR picture), apply the tables, answer retention (3) and bot protection (5). Then stage 2 (renewals, referrals, reviews, monthly report).
 - Content (book) usage missing from Teacher 360°: likely activity names in the usage file that the portal skips (`school-success-report-ideas.md`, last section). Waiting for the owner to send the activity names from the file.
 - Weekly principal report (PR 103): owner to try Share on WhatsApp once on a real phone (not testable in a headless browser).
 - Offered, not answered: add the review-draft panel to the lesson-list review pop-up; re-run the Grade 1 B week after PR 101 and check the reply.

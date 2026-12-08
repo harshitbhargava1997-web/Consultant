@@ -6,17 +6,20 @@ import {moduleSchools} from '@/lib/school-success/module-schools';
 import {normalizePhone,mobileLoginEmail} from '@/lib/auth';
 export const runtime='nodejs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
-// School leaders (principals and coordinators) managed by Super Admin from School Success → Schools & teachers.
+// School leaders (principals and coordinators) and admissions counsellors (School Growth 360° only) managed by Super Admin from School Success → Schools & teachers.
 // Adding a leader creates a new mobile-number sign-in (a number that already has an account is refused) and grants
 // School leader access to that school. A starting password must be replaced at first sign-in (Vision's existing
 // first-login screen). Accounts created here are marked so that only they can have their password reset here.
 const text=z.string().trim();
 const body=z.discriminatedUnion('action',[
  z.object({action:z.literal('list'),school:text.min(1).max(1000)}),
- z.object({action:z.literal('add'),school:text.min(1).max(1000),name:text.min(2).max(160),title:z.enum(['Principal','Coordinator','School management']),mobile:text.min(10).max(20),password:z.string().min(6).max(128)}),
+ z.object({action:z.literal('add'),school:text.min(1).max(1000),name:text.min(2).max(160),title:z.enum(['Principal','Coordinator','School management','Admissions counsellor']),mobile:text.min(10).max(20),password:z.string().min(6).max(128)}),
  z.object({action:z.literal('reset'),school:text.min(1).max(1000),userId:z.string().uuid(),password:z.string().min(6).max(128)}),
  z.object({action:z.literal('remove'),school:text.min(1).max(1000),userId:z.string().uuid()})
 ]);
+// An admissions counsellor is a separate role (School Growth 360° only); every other title is a school leader.
+const roleOf=title=>title==='Admissions counsellor'?'counsellor':'leader';
+const managedRole=g=>g?.enabled&&(g.role==='leader'||g.role==='counsellor');
 const digits=p=>String(p||'').replace(/\D/g,'');
 async function grants(){
  const rows=await checked(service().from('success_config').select('key,value').like('key','moduleAccess:%'));
@@ -59,7 +62,7 @@ async function handlePOST(req){
   if(input.action==='list'){
    const leaders=[];
    for(const g of all.values()){
-    if(!g.enabled||g.role!=='leader'||!g.schools.includes(input.school))continue;
+    if(!managedRole(g)||!g.schools.includes(input.school))continue;
     const {data}=await auth.getUserById(g.userId);let u=data?.user;
     if(u?.app_metadata?.school_success_leader)u=await ensureMobileLogin(auth,u);
     leaders.push({userId:g.userId,name:u?.user_metadata?.full_name||'',mobile:u?.phone?'+'+digits(u.phone):'',email:u?.email&&!u.email.endsWith('@mobile.schoolsuccess.in')?u.email:'',title:g.title||'',status:u?statusOf(u):'Account missing',managed:Boolean(u?.app_metadata?.school_success_leader)});
@@ -75,19 +78,19 @@ async function handlePOST(req){
    const existing=await userByPhone(phone);
    if(existing){
     const g=all.get(existing.id);
-    if(g?.enabled&&g.role==='leader'&&g.schools.includes(input.school))throw Error('409:This mobile number is already a school leader for '+input.school+'. Use Reset password in the list if they cannot sign in.');
+    if(managedRole(g)&&g.schools.includes(input.school))throw Error('409:This mobile number is already '+(g.role==='counsellor'?'an admissions counsellor':'a school leader')+' for '+input.school+'. Use Reset password in the list if they cannot sign in.');
     throw Error('409:This mobile number is already registered. Please change the details and use a different mobile number.');
    }
    const made=await auth.createUser({phone,phone_confirm:true,email:mobileLoginEmail(phone),email_confirm:true,password:input.password,user_metadata:{full_name:input.name},app_metadata:{must_change_password:true,school_success_leader:true}});
    if(made.error)throw Error(/already|registered|exists/i.test(made.error.message||'')?'409:This mobile number is already registered. Please change the details and use a different mobile number.':/password/i.test(made.error.message||'')?'The sign-in service rejected this starting password. Use at least 6 characters.':'409:Could not create the sign-in for this mobile number.');
    let user=made.data.user;const created=true;
-   const g=all.get(user.id),schools=[...new Set([...(g?.enabled&&g.role==='leader'?g.schools:[]),input.school])];
-   try{await saveGrant({userId:user.id,enabled:true,schools,role:'leader',title:input.title},a,'grant-school-leader');}
+   const role=roleOf(input.title),g=all.get(user.id),schools=[...new Set([...(g?.enabled&&g.role===role?g.schools:[]),input.school])];
+   try{await saveGrant({userId:user.id,enabled:true,schools,role,title:input.title},a,role==='counsellor'?'grant-admissions-counsellor':'grant-school-leader');}
    catch(e){if(created)await auth.deleteUser(user.id);throw e;}
    return Response.json({ok:true,created,status:statusOf(user)},{headers});
   }
   const g=all.get(input.userId);
-  if(!g?.enabled||g.role!=='leader'||!g.schools.includes(input.school))throw Error('403:Choose a school leader of this school');
+  if(!managedRole(g)||!g.schools.includes(input.school))throw Error('403:Choose a school leader or counsellor of this school');
   if(input.action==='reset'){
    const {data}=await auth.getUserById(input.userId);const u=data?.user;
    if(!u?.app_metadata?.school_success_leader)throw Error('403:This sign-in was not created here. Reset its password where it was created.');

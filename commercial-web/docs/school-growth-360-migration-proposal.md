@@ -1,7 +1,8 @@
 # School Growth 360°: storage proposal (not applied)
 
 Status: **proposal for the owner's review, 7 December 2026.** Nothing here has been run on staging or production.
-No code uses these tables yet.
+Update 8 December: decisions 0, 1, 2 and 4 answered (below); stage 1 code that uses these tables is on a branch
+(`school-growth-360-stage-1.md`). The tables are still not applied anywhere.
 
 - SQL: `migrations/proposed/school-growth-360.sql`
 - Rollback: `migrations/proposed/school-growth-360-rollback.sql`
@@ -100,6 +101,10 @@ Rules in the database, not only in code:
 - **Not stored:** no WhatsApp content is sent from the server, and no provider or AI sees the data.
 
 ## Decisions needed from the owner
+
+Answered 8 December 2026: **0 approved; 1 approved, staging first; 2 approved, new role "Admissions counsellor"
+(built as a School Success leader grant with its own role, not a `success_members` row); 4 paid add-on, switched on per
+school.** Still open: 3 and 5.
 
 0. **Teachers record families (Growth button).** A signed-in teacher could add families only to a campaign they are on,
    while it runs, and see only what they added. This is a new permission for teachers and needs approval.

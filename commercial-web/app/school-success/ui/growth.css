@@ -1,0 +1,123 @@
+/* School Growth 360° (8 December 2026). Scoped like the rest of School Success; the public form has its own page. */
+.success-app .gr{max-width:960px}
+.success-app .gr.compact{max-width:none}
+.success-app .gr h3{font-size:16px;margin:18px 0 8px}
+.success-app .gr h4{font-size:14.5px;margin:18px 0 6px;display:flex;gap:10px;align-items:center}
+.success-app .gr section{margin-top:6px}
+.success-app .gr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.success-app .gr-head small{color:var(--muted);font-size:12.5px}
+.success-app .gr-head h2{margin:2px 0 8px}
+.success-app .gr-tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 0 12px}
+.success-app .gr-tabs button{display:flex;align-items:center;gap:6px;border:0;background:none;padding:10px 12px;border-bottom:3px solid transparent;color:var(--muted);font-weight:600;white-space:nowrap}
+.success-app .gr-tabs button.on{color:var(--green);border-color:var(--green)}
+.success-app .gr-count{background:#d9452f;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}
+.success-app .gr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:6px 0 4px}
+.success-app .gr-stats>div{background:#f4f8f5;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.success-app .gr-stats b{font-size:22px;color:var(--ink)}
+.success-app .gr-stats b small{font-size:14px;color:var(--muted)}
+.success-app .gr-stats span{font-size:12.5px;color:var(--muted)}
+.success-app .gr-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 8px}
+.success-app .gr-row h3{margin:0;flex:1}
+.success-app .gr-empty{color:var(--muted);font-size:13.5px;padding:10px 0}
+.success-app .gr-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.success-app .gr-item{width:100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+.success-app .gr-item:hover{border-color:#b9d3c3}
+.success-app .gr-item-main{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.success-app .gr-item-main small{color:var(--muted);font-size:12.5px}
+.success-app .gr-stage{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;background:#eef1f6;color:#3b4a66;white-space:nowrap}
+.success-app .gr-stage.new{background:#e6f0fb;color:#1f5aa6}
+.success-app .gr-stage.called,.success-app .gr-stage.visit_booked{background:#fff3dc;color:#8a5a00}
+.success-app .gr-stage.visited,.success-app .gr-stage.interaction,.success-app .gr-stage.offer{background:#efe9fb;color:#5b3aa6}
+.success-app .gr-stage.admitted{background:#e3f3e8;color:#1f6b3a}
+.success-app .gr-stage.lost{background:#f6e7e5;color:#9a2f22}
+.success-app .gr-stage.prospect{background:#f1f1ee;color:#5e5e55}
+.success-app .gr-due{font-size:12px;color:var(--muted)}
+.success-app .gr-due.late{color:#b3261e;font-weight:700}
+.success-app .gr-filters{display:flex;flex-wrap:wrap;gap:10px}
+.success-app .gr-filters .field{flex:1 1 160px;margin:0}
+.success-app .gr-meta{font-size:13px;color:var(--muted);margin:4px 0 10px;display:block}
+.success-app .gr-contact,.success-app .gr-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.success-app .gr-actions{justify-content:flex-end;margin-top:10px}
+.success-app .gr-foot{justify-content:flex-start;border-top:1px solid var(--line);padding-top:10px;margin-top:16px}
+.success-app .gr-update{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:#f8faf8;border-radius:14px;padding:12px;margin:12px 0}
+.success-app .gr-update .field{margin:0;flex:1 1 160px}
+.success-app .gr-update .gr-wide{flex-basis:100%}
+.success-app .gr-msgs .gr-msg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.success-app .gr-msg p{margin:6px 0;white-space:pre-wrap;font-size:13.5px}
+.success-app .gr-msg .gr-actions{justify-content:flex-start;margin:0}
+.success-app .gr-consent{background:#fff8e6;border:1px solid #f0dba8;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13.5px}
+.success-app .gr-consent p{margin:4px 0}
+.success-app .gr-check{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0}
+.success-app .gr-check input{width:18px;height:18px;flex:none}
+.success-app .gr-history{font-size:13px;padding-left:18px}
+.success-app .gr-history small{color:var(--muted)}
+.success-app .gr-playbooks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.success-app .gr-pb{text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.success-app .gr-pb:hover{border-color:#b9d3c3}
+.success-app .gr-pb small{color:var(--muted);font-size:12.5px;line-height:1.4}
+.success-app .gr-pb em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--green)}
+.success-app .gr-archived{margin-top:14px}
+.success-app .gr-steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.success-app .gr-steps label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:12px;background:#fafbfa}
+.success-app .gr-steps li.done label{background:#eef7f0}
+.success-app .gr-steps input{width:18px;height:18px;margin-top:2px;flex:none}
+.success-app .gr-steps span{display:flex;flex-direction:column;gap:2px}
+.success-app .gr-steps small{color:var(--muted);font-size:12.5px}
+.success-app .gr-totals{display:flex;flex-wrap:wrap;gap:8px}
+.success-app .gr-totals span{background:#f4f8f5;border-radius:10px;padding:6px 10px;font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:baseline}
+.success-app .gr-totals b{color:var(--ink);font-size:15px}
+.success-app .gr-inline{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.success-app .gr-inline input,.success-app .gr-inline select{flex:1 1 140px;min-width:0}
+.success-app .gr-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+.success-app .gr-table th,.success-app .gr-table td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+.success-app .gr-table input{width:100%}
+.success-app .gr-team{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 12px}
+.success-app .gr-chans{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.success-app .gr-chans li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.success-app .gr-chans li>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.success-app .gr-chans small{color:var(--muted);font-size:12px}
+.success-app .gr-chans code{font-size:11.5px;word-break:break-all;color:#3b4a66}
+.success-app .gr-rules{font-size:13.5px;padding-left:18px}
+.success-app .gr-off{text-align:left}
+.success-app .gr-off h2{margin:8px 0}
+.success-app .text-button.danger{color:#b3261e}
+.success-app .gr-app{max-width:960px;margin:0 auto;padding:0 12px 40px}
+/* Teacher Growth button */
+.success-app .gr-tbtn{width:100%}
+.success-app .gr-teacher .ta-card{margin-bottom:12px}
+.success-app .gr-counters{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.success-app .gr-counter{display:flex;align-items:center;gap:10px}
+.success-app .gr-counter span{flex:1;font-size:14px}
+.success-app .gr-counter b{min-width:32px;text-align:center;font-size:18px}
+.success-app .gr-counter .icon{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;display:grid;place-items:center}
+.success-app .gr-big{width:100%;justify-content:center;padding:14px;margin-bottom:12px;font-size:15px}
+.success-app .gr-mine{list-style:none;padding:0;margin:0}
+.success-app .gr-mine li{display:flex;flex-direction:column;padding:8px 0;border-bottom:1px solid var(--line)}
+.success-app .gr-mine small{color:var(--muted)}
+.success-app .gr-agree{font-weight:700}
+.success-app .gr-interest{border:0;padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:8px}
+.success-app .gr-interest legend{font-size:13px;color:var(--muted);margin-bottom:6px}
+.success-app .gr-interest label{border:1px solid var(--line);border-radius:999px;padding:8px 14px;display:flex;gap:6px;align-items:center;font-size:14px}
+.success-app .gr-interest label.on{border-color:var(--green);background:#eef7f0;color:var(--green);font-weight:700}
+.success-app .gr-interest input{position:absolute;opacity:0;width:1px;height:1px}
+/* Public enquiry form */
+.success-app .gr-public{min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:24px 16px;background:#f4f8f5}
+.success-app .gr-public-card{width:100%;max-width:460px;background:#fff;border-radius:20px;padding:22px 20px;box-shadow:0 4px 24px rgba(20,50,30,.08);position:relative}
+.success-app .gr-public-card h1{font-size:22px;margin:4px 0 16px}
+.success-app .gr-public-card small{color:var(--muted)}
+.success-app .gr-public-card .button.primary{width:100%;justify-content:center;padding:13px;margin-top:8px}
+.success-app .gr-lang{position:absolute;right:16px;top:16px}
+.success-app .gr-consent-text{font-size:12.5px;color:var(--muted);background:#f8faf8;border-radius:10px;padding:10px;margin:10px 0 0}
+.success-app .gr-error{color:#b3261e;font-size:13.5px}
+.success-app .gr-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+/* Phone fixes (browser check, 8 December 2026): tick boxes beside their text inside the teacher app, counts on one
+   line, one heading when the screen already has a title, all four tabs visible. */
+.success-app .tp .gr-check,.success-app .ta-app .gr-check{flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:10px}
+.success-app .tp .gr-check input,.success-app .ta-app .gr-check input{margin:0}
+.success-app .gr-stats b{white-space:nowrap}
+.success-app .gr.compact .gr-head h2{display:none}
+.success-app .gr.compact .gr-tabs{gap:0}
+.success-app .gr.compact .gr-tabs button{flex:1 1 0;justify-content:center;padding:10px 4px;font-size:13.5px}
+.success-app .gr.compact .gr-tabs button svg{display:none}
+.success-app .gr-teacher,.success-app .gr-app{padding-bottom:96px}
+.success-app .gr-stats b small{display:inline;margin-left:4px}

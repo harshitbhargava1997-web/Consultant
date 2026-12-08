@@ -13,8 +13,14 @@ export function database(){return localDatabase();}
 export async function actor(req){
  const state=context.getStore();req=req||state?.request;if(!req)throw Error('401:Sign in through Vision');
  if(state?.actor)return state.actor;
- const identity=await identify(req);if(state)state.actor=identity;return identity;
+ const identity=await identify(req);
+ // Admissions counsellors (front office) use School Growth 360° only. Every other School Success route refuses them
+ // here, before any route-level check, so a route that forgets to check the role still fails closed.
+ if(identity.counsellor&&!growthPath(req.url))throw Error(GROWTH_ONLY);
+ if(state)state.actor=identity;return identity;
 }
+export const GROWTH_ONLY='403:Your School Success sign-in is for School Growth 360° only.';
+export const growthPath=url=>{const p=new URL(url).pathname;return p==='/api/school-success/growth'||p.startsWith('/api/school-success/growth/');};
 export async function sessionIdentity(req){
  const db=service(),token=(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'');
  if(!token)throw Error('401:Sign in to Vision to open the School Success folder');
@@ -69,6 +75,8 @@ async function identify(req){
  const saved=isSuperAdmin?null:await checked(db.from('success_config').select('value').eq('key','moduleAccess:'+user.id).maybeSingle());
  const grant=readModuleGrant(saved?.value,user.id);
  if(!isSuperAdmin&&!grant)throw Error('403:Ask Super Admin to assign your School Success module access');
+ // A counsellor is not School Success staff: role 'growth' (never 'admin'), so every staff check refuses them too.
+ if(!isSuperAdmin&&grant.role==='counsellor')return {email:user.email||user.phone,name:user.user_metadata?.full_name||user.email||user.phone||'Counsellor',role:'growth',counsellor:true,leader:false,staffRole:'counsellor',visionRole:'counsellor',isSuperAdmin:false,title:grant.title,userId:user.id,school:'',allowedSchools:[...grant.schools],canAddSchools:false,addedSchools:[]};
  // A consultant's schools are those Super Admin allocated plus those they added or imported (30 November 2026).
  return {email:user.email||user.phone,name:user.user_metadata?.full_name||user.email||user.phone||'Administrator',role:'admin',leader:!isSuperAdmin&&grant?.role==='leader',staffRole:isSuperAdmin?'super_admin':grant.role,visionRole:isSuperAdmin?'super_admin':grant.role==='leader'?'school_leader':'consultant',isSuperAdmin,title:!isSuperAdmin&&grant?.role==='leader'?grant.title||'':undefined,userId:user.id,school:'',allowedSchools:isSuperAdmin?null:grantSchools(grant),
   canAddSchools:isSuperAdmin||Boolean(grant?.canAddSchools),addedSchools:isSuperAdmin?[]:grant.added};
