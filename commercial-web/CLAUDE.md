@@ -5,7 +5,7 @@ You are working on **Vision School Platform**, a Next.js application deployed th
 - GitHub: `harshitbhargava1997-web/Consultant`
 - Application branch: `commercial-staging` (NOT `main`).
 - Application root: `commercial-web/` (this directory).
-- Vercel project: `vision-school-commercial-staging`.
+- Vercel project: `school-success` (renamed from `vision-school-commercial-staging` on 8 December 2026; same project id `prj_xBPUsY6pGbZYyu7gWao8Q3np2WSm`; the old `vision-school-commercial-staging.vercel.app` address still works).
 - Vision route: `/`; integrated School Success route: `/school-success`.
 - This application is separate from the legacy Streamlit files at repository root, even though it shares the GitHub repository.
 - Confirm branch, diff, deployment environment, and live code before each change. Do not assume the branch or docs are current.

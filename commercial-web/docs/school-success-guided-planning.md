@@ -81,6 +81,6 @@
   - physical iPhone Safari and Android devices.
 
 ## Release
-- Deploy only to `vision-school-commercial-staging` from `commercial-staging`.
+- Deploy only to `school-success` (was `vision-school-commercial-staging`) from `commercial-staging`.
 - No database migration or environment-variable change is required.
 - Rollback: revert the PR. Saved lessons are ordinary records and remain valid.
