@@ -10,7 +10,11 @@ export default function EnquiryPage(){
  const [info,setInfo]=useState(null),[lang,setLang]=useState('en'),[f,setF]=useState({parentName:'',phone:'',childFirstName:'',childGrade:'',consent:false,website:''});
  const [started]=useState(()=>Date.now()),[state,setState]=useState(''),[error,setError]=useState('');
  const t=(en,hi)=>lang==='hi'?hi:en;
- useEffect(()=>{fetch('/api/school-success/growth/form?token='+encodeURIComponent(token)).then(r=>r.json()).then(setInfo).catch(()=>setInfo({closed:true,message:'This form could not be opened. Please try again.'}));},[token]);
+ // A server error (for example the database briefly unreachable) returns {error}, not the form: show a plain message
+ // instead of reading the missing consent text, which used to leave parents on a blank page.
+ useEffect(()=>{const failed={closed:true,message:'This form could not be opened. Please try again later or call the school.'};
+  fetch('/api/school-success/growth/form?token='+encodeURIComponent(token)).then(r=>r.json())
+   .then(d=>setInfo(d?.closed?d:d?.school&&d?.consent?.en&&d?.consent?.hi?d:failed)).catch(()=>setInfo(failed));},[token]);
  const set=k=>e=>setF(x=>({...x,[k]:e.target.type==='checkbox'?e.target.checked:e.target.value}));
  async function send(e){
   e.preventDefault();setState('sending');setError('');
