@@ -228,3 +228,13 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Parent enquiry form: if the server has an error, the page now says "This form could not be opened. Please try again later or call the school." instead of going blank (PR 116, live).
 - Owner: "fix the function warning". Applied to live (Supabase migration `growth_functions_fixed_search_path`): `growth_events_append_only` and `growth_purge_expired` now run with an empty search path, which clears the Supabase "Function Search Path Mutable" warning. No data, table, role or policy changed. Checked afterwards: the append-only guard still blocks changes (tested on a temporary table that was rolled back), and the purge function still runs. Record: `migrations/proposed/school-growth-360-search-path.sql`.
 - Other Supabase advisor notices were left alone: they belong to the Vision literacy programme's older functions and tables, or are dashboard settings (leaked-password protection), and need separate owner decisions.
+
+## 9 December: Growth 360° visual polish
+- Look and layout only; no data, route, permission or database change. Growth 360° now has a branded header with the season chip, pill-style tabs, icon stat tiles (with a seats meter), initials avatars on enquiry rows, playbook icons and "when" chips, and a clearer campaign checklist (checkbox beside the text).
+- Rows use a grid (avatar, text, stage chip, arrow) so nothing wraps on a phone. Checked with Playwright on a desktop and a phone viewport against the real routes on a throwaway local database: no horizontal overflow on any tab, no console errors. `npm run build` passes; growth tests: 27 pass, 0 fail (the PostgreSQL-backed ones need a database).
+- Next (owner order): the Promote prompt kit, then printable templates.
+
+## 9 December: Growth 360° Promote kit
+- Owner: the Promote tab is for the School Success team, principals, owners and the admissions counsellor; save each school's facts card and drafts: yes.
+- Built: a Promote tab with a school facts card and 17 kinds of material (brochure, flyer, poster, hoarding, admissions-open, open day invite, social posts, WhatsApp, Google and Facebook/Instagram ads, review request, 30 s and 60 s video scripts, storyboard, English/Hindi voice-over, AI picture and video prompts). "Copy for your AI chat" builds the instructions in the browser; the reply is pasted back and kept as a draft. The portal never calls an AI. Counsellors use the card but do not edit it.
+- Storage is a proposal only (`migrations/proposed/school-growth-360-promote.sql`), not applied. Until it is approved and run, prompts still work but the card and drafts are not saved. Details: `docs/school-growth-360-promote.md`.

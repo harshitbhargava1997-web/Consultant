@@ -172,3 +172,41 @@ test('stage 2: renewals are for leaders and the team, never the counsellor; refe
  // Audit rows hold ids only.
  assert.equal(JSON.stringify(h2.state.audit).includes('Neha Singh'),false);
 });
+
+test('promote kit: everyone on the school team copies prompts; only leaders and the team change the facts card',async()=>{
+ const card={facts:null,version:0},drafts=[];let h;
+ const extra={
+  schoolFacts:async()=>card.facts?{facts:card.facts,version:card.version,updated_at:'2026-12-09T00:00:00Z'}:null,
+  saveFacts:async(db,{facts,version})=>{if(version!==card.version)throw Error('409:Someone else saved the facts card just now.');card.facts=facts;card.version++;return {facts,version:card.version,updated_at:'2026-12-09T00:00:00Z'};},
+  promoDrafts:async()=>drafts,
+  saveDraft:async(db,{input})=>{const d={id:uuid(900+drafts.length),kind:input.kind,title:input.title,body:input.body,version:1};drafts.push(d);return d;},
+  archiveDraft:async()=>{}};
+ h=harnessWith(extra);
+ h.state.actor=principal;assert.equal((await h.call({action:'promote',school:S})).status,403,'off until the add-on is on');
+ h.state.actor=superAdmin;await h.call({action:'addon',school:S,enabled:true});
+
+ h.state.actor=principal;
+ const first=await h.call({action:'promote',school:S});
+ assert.equal(first.status,200,JSON.stringify(first.body));assert.equal(first.body.storage,true);assert.equal(first.body.canEdit,true);
+ assert.equal(first.body.facts.name,S);assert.equal(first.body.version,0);
+ const saved=await h.call({action:'facts-save',school:S,version:0,facts:{...first.body.facts,board:'CBSE'}});
+ assert.equal(saved.status,200,JSON.stringify(saved.body));assert.equal(saved.body.version,1);assert.equal(h.state.audit.at(-1)[2],'Growth 360° facts card saved');
+ assert.equal((await h.call({action:'facts-save',school:S,version:0,facts:first.body.facts})).status,409,'a stale card is refused');
+
+ h.state.actor=counsellor;
+ const c=await h.call({action:'promote',school:S});
+ assert.equal(c.body.canEdit,false);assert.equal(c.body.facts.board,'CBSE');
+ assert.equal((await h.call({action:'facts-save',school:S,version:1,facts:c.body.facts})).status,403,'the counsellor does not change the card');
+ const d=await h.call({action:'draft-save',school:S,kind:'poster',language:'en',title:'Poster',body:'Admissions open'});
+ assert.equal(d.status,200,JSON.stringify(d.body));
+ assert.equal((await h.call({action:'draft-save',school:S,kind:'poster',language:'en',title:'Poster',body:'x',campaignId:uuid(1)})).status,404,'a campaign of no school');
+ assert.equal((await h.call({action:'draft-archive',school:S,id:d.body.draft.id})).status,200);
+ h.state.actor=elsewhere;assert.equal((await h.call({action:'promote',school:S})).status,403,'another school');
+ h.state.actor=asha;assert.equal((await h.call({action:'promote',school:S})).status,403,'teachers do not see it');
+
+ // Before the tables exist, prompts still work from an unsaved card.
+ const h3=harnessWith({schoolFacts:async()=>{throw Error('503:not set up');},promoDrafts:async()=>[]});
+ await h3.call({action:'addon',school:S,enabled:true});
+ const ns=await h3.call({action:'promote',school:S});
+ assert.equal(ns.status,200);assert.equal(ns.body.storage,false);assert.equal(ns.body.facts.name,S);
+});

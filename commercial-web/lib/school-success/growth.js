@@ -10,6 +10,7 @@
 // Parents never sign in: the public form posts through a channel's form token.
 import {z} from 'zod';
 import {PLAYBOOK_IDS,METRICS,playbook,growthButtonShown} from './growth-playbooks.js';
+import {promoteRequests} from './growth-promote.js';
 
 export const STAGES=['prospect','new','called','visit_booked','visited','interaction','offer','admitted','lost'];
 export const STAGE_LABELS={prospect:'Prospect',new:'New',called:'Called',visit_booked:'Visit booked',visited:'Visited',
@@ -116,6 +117,8 @@ export const growthRequest=z.discriminatedUnion('action',[
  z.object({action:z.literal('referral-mark'),school,id:uuid,mark:z.enum(['thanked','rewarded'])}),
  z.object({action:z.literal('review-save'),school,recordedOn:date,reviewCount:z.number().int().min(0).max(100000),rating:z.number().min(1).max(5).nullable().optional()}),
  z.object({action:z.literal('report'),school,month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/,'Choose a month')}),
+ // Promote kit (9 December 2026): the facts card and drafts (growth-promote.js)
+ ...promoteRequests,
  // Super Admin: the per-school add-on switch (owner decision 4: a paid add-on, switched on per school)
  z.object({action:z.literal('addons')}),
  z.object({action:z.literal('addon'),school,enabled:z.boolean()}),
