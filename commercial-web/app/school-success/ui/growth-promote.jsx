@@ -5,7 +5,8 @@
 // never calls an AI. Prompts carry only the facts card, the campaign and the season's classes: never a family's or
 // student's details. Leaders and the School Success team change the card; the counsellor uses it.
 import {useEffect,useMemo,useState} from 'react';
-import {Copy,ClipboardPaste,Archive,Pencil,Save,FileText,Share2,Clapperboard,ImageIcon,TriangleAlert,Check,ChevronDown,WandSparkles,Store} from 'lucide-react';
+import {Copy,ClipboardPaste,Archive,Pencil,Save,FileText,Share2,Clapperboard,ImageIcon,TriangleAlert,Check,ChevronDown,WandSparkles,Store,Printer,FileDown,QrCode} from 'lucide-react';
+import {TEMPLATES,THEMES,LIMITS,suggestedLines,printContent} from '@/lib/school-success/growth-print';
 import {KINDS,KIND_GROUPS,TONES,LANGS,FACT_LABELS,FACT_MAX,readFacts,promptFor,missingFacts,openPlaceholders,draftTitle,kind as kindOf} from '@/lib/school-success/growth-promote';
 
 const GROUP_LOOK={'Print':[FileText,1],'Online':[Share2,2],'Video':[Clapperboard,3],'AI pictures and video':[ImageIcon,4]};
@@ -115,7 +116,7 @@ export function Promote({home,school,busy,act,setNotice}){
      <span className="gr-item-main"><b>{d.title}</b><small>{LANGS[d.language]} · {when(d.updated_at||d.created_at)}{openPlaceholders(d.body).length?' · '+openPlaceholders(d.body).length+' to fill in':''}</small></span></button></li>)}</ul>}
  </section>;
 
- return <div className="gr-pr">{card}{maker}{steps}{drafts}</div>;
+ return <div className="gr-pr">{card}{maker}{steps}<PrintPanel home={home} facts={facts} campaigns={campaigns} setNotice={setNotice}/>{drafts}</div>;
 }
 
 function DraftEditor({d,busy,act,onSaved,onArchived,onClose}){
@@ -132,4 +133,54 @@ function DraftEditor({d,busy,act,onSaved,onArchived,onClose}){
    <button type="button" className="text-button" onClick={onClose}>Close</button>
   </div>
  </li>;
+}
+
+// Printable poster, flyer or QR cards with one of the school's form links as the QR code (phase 3). The PDF code loads
+// only when the user downloads. Text comes from the facts card and the lines typed here.
+function PrintPanel({home,facts,campaigns,setNotice}){
+ const origin=typeof location!=='undefined'?location.origin:'';
+ const live=(home.channels||[]).filter(c=>c.active&&c.formPath);
+ const [campaignId,setCampaignId]=useState(''),[channelId,setChannelId]=useState(''),[template,setTemplate]=useState('poster'),[theme,setTheme]=useState('green'),[twoUp,setTwoUp]=useState(true);
+ const campaign=campaigns.find(c=>c.id===campaignId)||null;
+ const grades=(home.targets||[]).map(t=>t.grade);
+ const fresh=()=>{const l=suggestedLines({facts,campaign,season:home.season,grades});return {...l,points:l.points.join('\n')};};
+ const [lines,setLines]=useState(fresh),[busy,setBusy]=useState(false),[problems,setProblems]=useState([]);
+ const links=live.filter(c=>campaign?c.campaignId===campaign.id||!c.campaignId:true);
+ useEffect(()=>{setLines(fresh());setProblems([]);},[campaignId]);
+ // The chosen link, or the first one that fits the campaign.
+ const channel=links.find(c=>c.id===channelId)||links[0]||null;
+ const set=k=>e=>{setLines(l=>({...l,[k]:e.target.value}));setProblems([]);};
+ async function download(){
+  const r=printContent({facts,lines:{...lines,points:lines.points.split('\n')},url:channel?origin+channel.formPath:''});
+  if(r.problems){setProblems(r.problems);return;}
+  setBusy(true);setProblems([]);
+  try{
+   const {createPrintPdf}=await import('@/lib/school-success/growth-print-pdf');
+   const {blob,name}=await createPrintPdf({template,content:r.content,theme,twoUp:template==='flyer'&&twoUp});
+   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+   setNotice('Downloaded. Print a test copy and scan the QR code with a phone before printing many.');
+  }catch(e){setProblems([e.message||'The PDF could not be made. Please try again.']);}finally{setBusy(false);}
+ }
+ return <section className="gr-pr-print">
+  <h3><Printer size={17}/>Print with a QR code</h3>
+  <p className="hint">A ready poster, flyer or set of cards with the school’s details and a QR code that opens one of your enquiry form links, so you can see which print brings families.</p>
+  {!live.length?<p className="gr-pr-warn"><QrCode size={15}/>There is no form link yet. Add one in Campaigns → a campaign → Form links (for example “Gate poster”), then come back.</p>:<>
+  <div className="gr-pr-tpls">{Object.entries(TEMPLATES).map(([k,t])=><button type="button" key={k} aria-pressed={template===k} className={'gr-pr-kind'+(template===k?' on':'')} onClick={()=>setTemplate(k)}>
+   <span className={'gr-pr-thumb '+k} aria-hidden="true"><i/><u/></span><span><b>{t.label}</b><small>{t.hint}</small></span></button>)}</div>
+  <div className="gr-pr-grid">
+   <label className="field"><span>Campaign (optional)</span><select value={campaignId} onChange={e=>setCampaignId(e.target.value)}><option value="">The school in general</option>{campaigns.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+   <label className="field"><span>QR code opens this form link</span><select value={channel?.id||''} onChange={e=>setChannelId(e.target.value)}>{!links.length&&<option value="">No form link for this campaign yet</option>}{links.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><small>Use a separate link for each place you put prints, to see which works.</small></label>
+   <label className="field"><span>Colours</span><select value={theme} onChange={e=>setTheme(e.target.value)}>{Object.entries(THEMES).map(([k,t])=><option key={k} value={k}>{t.label}</option>)}</select></label>
+   {template==='flyer'&&<label className="field gr-pr-check"><input type="checkbox" checked={twoUp} onChange={e=>setTwoUp(e.target.checked)}/><span>Two flyers on one A4 sheet</span></label>}
+   <label className="field wide"><span>Headline</span><input maxLength={LIMITS.headline} value={lines.headline} onChange={set('headline')}/></label>
+   <label className="field wide"><span>Line under the headline</span><input maxLength={LIMITS.subline} value={lines.subline} onChange={set('subline')}/></label>
+   {template!=='cards'&&<label className="field wide"><span>Points (up to {LIMITS.points}, one per line)</span><textarea rows={4} value={lines.points} onChange={set('points')}/><small>From the facts card. Keep only what is true and visitors can see.</small></label>}
+   <label className="field wide"><span>Under the QR code</span><input maxLength={LIMITS.cta} value={lines.cta} onChange={set('cta')}/></label>
+  </div>
+  <p className="hint">Phone, address and office hours come from the facts card. English only for now.</p>
+  {problems.length>0&&<div className="gr-pr-warn" role="alert"><TriangleAlert size={15}/><span>{problems.join(' ')}</span></div>}
+  <div className="gr-actions"><button type="button" className="button primary" disabled={busy||!channel} onClick={()=>void download()}><FileDown size={15}/>{busy?'Making the PDF…':'Download PDF'}</button>
+   <button type="button" className="text-button" onClick={()=>{setLines(fresh());setProblems([]);}}>Reset the lines</button></div>
+  </>}
+ </section>;
 }

@@ -298,3 +298,17 @@
 .success-app .gr-pr .gr-actions{justify-content:flex-start}
 .success-app .gr-pr-drafts .gr-item>button{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;text-align:left;width:100%}
 .success-app .gr-pr-drafts .gr-item-main{text-align:left}
+
+/* Print with a QR code (phase 3) */
+.success-app .gr-pr-tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:12px 0}
+.success-app .gr-pr-tpls .gr-pr-kind{align-items:flex-start}
+.success-app .gr-pr-tpls .gr-pr-kind small{display:block;font-weight:400;color:var(--muted);font-size:12px;line-height:1.4;margin-top:2px}
+.success-app .gr-pr-thumb{flex:none;position:relative;width:34px;height:46px;border-radius:4px;background:#fff;border:1px solid var(--line);overflow:hidden}
+.success-app .gr-pr-thumb i{position:absolute;left:0;right:0;top:0;height:42%;background:var(--green)}
+.success-app .gr-pr-thumb u{position:absolute;right:4px;bottom:6px;width:13px;height:13px;background:repeating-conic-gradient(#20322e 0 25%,#fff 0 50%) 0 0/4px 4px;border:1px solid #20322e}
+.success-app .gr-pr-thumb.flyer{width:30px;height:42px}
+.success-app .gr-pr-thumb.cards{width:46px;height:34px}
+.success-app .gr-pr-thumb.cards i{height:30%}
+.success-app .gr-pr-check{flex-direction:row!important;align-items:center;gap:8px!important;align-self:end;padding-bottom:10px}
+.success-app .gr-pr-check input{width:18px;height:18px}
+.success-app .gr-pr-print .gr-pr-warn span{min-width:0}

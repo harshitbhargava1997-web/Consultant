@@ -1,5 +1,6 @@
--- PROPOSAL ONLY, NOT APPLIED: School Growth 360° "Promote" kit (owner's answer, 9 December 2026: save each school's
--- facts card and the drafts made from it). Needs the owner's approval before it is run on the live database.
+-- APPLIED to the live database on 9 December 2026 with the owner's approval (Supabase migration
+-- `school_growth_360_promote`). Do not run it again. School Growth 360° "Promote" kit (owner's answer, 9 December 2026:
+-- save each school's facts card and the drafts made from it).
 -- Rollback: school-growth-360-promote-rollback.sql (run it BEFORE school-growth-360-rollback.sql: drafts reference
 -- growth_campaigns). Design: docs/school-growth-360-promote.md.
 --
