@@ -4,8 +4,9 @@
 // (their own app). Tabs: Today (calls due) · Enquiries · Campaigns · Families (stage 2) · Report (stage 2) · Setup. Messages are copied or opened in
 // WhatsApp on the staff member's own phone; nothing is sent by the server. Server: /api/school-success/growth.
 import {useEffect,useMemo,useState} from 'react';
-import {Phone,MessageCircle,Plus,ChevronRight,ArrowLeft,Copy,RefreshCw,Check,X,Megaphone,CalendarClock,Users,Settings2,Link2,Archive,Ban,History,LogOut,HeartHandshake,ChartColumn,Inbox,Eye,Target,UserPlus,DoorOpen,Gift,GraduationCap,Mic,Store,PhoneCall,Star,MousePointerClick,Handshake,Newspaper,CalendarCheck,Sparkles} from 'lucide-react';
+import {Phone,MessageCircle,Plus,ChevronRight,ArrowLeft,Copy,RefreshCw,Check,X,Megaphone,CalendarClock,Users,Settings2,Link2,Archive,Ban,History,LogOut,HeartHandshake,ChartColumn,Inbox,Eye,Target,UserPlus,DoorOpen,Gift,GraduationCap,Mic,Store,PhoneCall,Star,MousePointerClick,Handshake,Newspaper,CalendarCheck,Sparkles,WandSparkles} from 'lucide-react';
 import {Families,Report} from './growth-families';
+import {Promote} from './growth-promote';
 import {successFetch} from '@/lib/school-success/client';
 import {PLAYBOOKS,METRICS,playbook,fillMessage} from '@/lib/school-success/growth-playbooks';
 import {STAGES,STAGE_LABELS,OPEN_STAGES,INTERESTS,LOST_REASONS,CHANNEL_KINDS} from '@/lib/school-success/growth';
@@ -43,10 +44,10 @@ export default function Growth({school,compact=false}){
  const head=<div className="gr-head">
   <div className="gr-title"><span className="gr-mark" aria-hidden="true"><Megaphone size={20}/></span><div><small>{school}</small><h2>School Growth 360°</h2></div></div>
   <div className="gr-head-r">{home.season&&<span className="gr-season"><CalendarCheck size={13}/>Season {home.season.label}</span>}<button type="button" className="icon" aria-label="Refresh" onClick={()=>void load()}><RefreshCw size={16}/></button></div></div>;
- const tabs=<nav className="gr-tabs" aria-label="Growth 360°">{[['today',CalendarClock,'Today'],['enquiries',Users,'Enquiries'],['campaigns',Megaphone,'Campaigns'],['families',HeartHandshake,'Families'],['report',ChartColumn,'Report'],['setup',Settings2,'Setup']].map(([k,Icon,l])=><button type="button" key={k} aria-current={tab===k?'page':undefined} className={tab===k?'on':''} onClick={()=>{setTab(k);setOpen(null);setCamp(null);setAdding(false);}}><Icon size={16}/>{l}{k==='today'&&home.calls?.length>0&&<b className="gr-count">{home.calls.length}</b>}</button>)}</nav>;
+ const tabs=<nav className="gr-tabs" aria-label="Growth 360°">{[['today',CalendarClock,'Today'],['enquiries',Users,'Enquiries'],['campaigns',Megaphone,'Campaigns'],['families',HeartHandshake,'Families'],['report',ChartColumn,'Report'],['promote',WandSparkles,'Promote'],['setup',Settings2,'Setup']].map(([k,Icon,l])=><button type="button" key={k} aria-current={tab===k?'page':undefined} className={tab===k?'on':''} onClick={()=>{setTab(k);setOpen(null);setCamp(null);setAdding(false);}}><Icon size={16}/>{l}{k==='today'&&home.calls?.length>0&&<b className="gr-count">{home.calls.length}</b>}</button>)}</nav>;
  const alerts=<>{error&&<div className="alert error" role="alert">{error}</div>}{notice&&<div className="alert success" role="status">{notice}</div>}</>;
  const wrap=body=><section className={'card gr'+(compact?' compact':'')}>{head}{tabs}{alerts}{body}</section>;
- if(!home.season&&tab!=='setup')return wrap(<div className="gr-empty"><p>Start by setting the admission season and seats to fill.</p><button type="button" className="button primary" onClick={()=>setTab('setup')}>Set up the season</button></div>);
+ if(!home.season&&tab!=='setup'&&tab!=='promote')return wrap(<div className="gr-empty"><p>Start by setting the admission season and seats to fill.</p><button type="button" className="button primary" onClick={()=>setTab('setup')}>Set up the season</button></div>);
 
  if(open){const e=byId.get(open);if(e)return wrap(<EnquiryDetail e={e} home={home} school={school} busy={busy} act={act} onBack={()=>setOpen(null)} reload={load} setNotice={setNotice}/>);}
  if(camp)return wrap(<CampaignDetail id={camp} home={home} school={school} busy={busy} act={act} onBack={()=>{setCamp(null);void load();}} setNotice={setNotice}/>);
@@ -69,6 +70,7 @@ export default function Growth({school,compact=false}){
  if(tab==='enquiries')return wrap(<EnquiryList home={home} onOpen={setOpen} onAdd={()=>setAdding(true)}/>);
  if(tab==='campaigns')return wrap(<Campaigns home={home} busy={busy} act={act} onOpen={setCamp} reload={load} setNotice={setNotice}/>);
  if(tab==='families')return wrap(<Families home={home} school={school} busy={busy} act={act} setNotice={setNotice}/>);
+ if(tab==='promote')return wrap(<Promote home={home} school={school} busy={busy} act={act} setNotice={setNotice}/>);
  if(tab==='report')return wrap(<Report home={home} school={school} busy={busy} act={act} setNotice={setNotice}/>);
  return wrap(<Setup home={home} school={school} busy={busy} act={act} reload={load} setNotice={setNotice}/>);
 }

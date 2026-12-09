@@ -233,3 +233,8 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Look and layout only; no data, route, permission or database change. Growth 360° now has a branded header with the season chip, pill-style tabs, icon stat tiles (with a seats meter), initials avatars on enquiry rows, playbook icons and "when" chips, and a clearer campaign checklist (checkbox beside the text).
 - Rows use a grid (avatar, text, stage chip, arrow) so nothing wraps on a phone. Checked with Playwright on a desktop and a phone viewport against the real routes on a throwaway local database: no horizontal overflow on any tab, no console errors. `npm run build` passes; growth tests: 27 pass, 0 fail (the PostgreSQL-backed ones need a database).
 - Next (owner order): the Promote prompt kit, then printable templates.
+
+## 9 December: Growth 360° Promote kit
+- Owner: the Promote tab is for the School Success team, principals, owners and the admissions counsellor; save each school's facts card and drafts: yes.
+- Built: a Promote tab with a school facts card and 17 kinds of material (brochure, flyer, poster, hoarding, admissions-open, open day invite, social posts, WhatsApp, Google and Facebook/Instagram ads, review request, 30 s and 60 s video scripts, storyboard, English/Hindi voice-over, AI picture and video prompts). "Copy for your AI chat" builds the instructions in the browser; the reply is pasted back and kept as a draft. The portal never calls an AI. Counsellors use the card but do not edit it.
+- Storage is a proposal only (`migrations/proposed/school-growth-360-promote.sql`), not applied. Until it is approved and run, prompts still work but the card and drafts are not saved. Details: `docs/school-growth-360-promote.md`.

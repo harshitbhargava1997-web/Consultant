@@ -7,6 +7,7 @@ import {monthlyReport,monthBounds} from '@/lib/school-success/growth-report';
 import {studentsKey,readStudents} from '@/lib/school-success/students';
 import * as store from '@/lib/school-success/growth-store';
 import {growthButtonShown} from '@/lib/school-success/growth-playbooks';
+import {PROMOTE_ACTIONS,FACTS_EDITORS_ONLY,readFacts} from '@/lib/school-success/growth-promote';
 export const runtime='nodejs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const ok=data=>Response.json(data,{headers});
@@ -16,6 +17,7 @@ const ok=data=>Response.json(data,{headers});
 //     campaign-team, campaign-tally, channel-add, channel-rotate, channel-archive.
 //   Stage 2: renewals, renewal-add, renewal-roster, renewal-update (not counsellors), referrals, referral-add,
 //     referral-mark, review-save, report.
+//   Promote kit (9 December 2026): promote, facts-save (not counsellors), draft-save, draft-archive.
 //   Super Admin: addons (every school's switch), addon (switch one school on or off). Off unless switched on.
 //   Teachers with a PIN session: teacher-home, teacher-record, teacher-tally (the Growth button).
 // Every action except home and the Super Admin ones needs the school's add-on on. Counsellors reach this route only
@@ -100,6 +102,20 @@ async function handle(req){
   }
   if(!on)throw Error(OFF);
   if(RENEWAL_ACTIONS.includes(input.action)&&a.counsellor)throw Error('403:Renewals are for the school’s leaders and the School Success team.');
+  if(PROMOTE_ACTIONS.includes(input.action)){
+   if(FACTS_EDITORS_ONLY.includes(input.action)&&a.counsellor)throw Error('403:The school’s leaders and the School Success team change the facts card.');
+   const canEdit=!a.counsellor;
+   if(input.action==='promote'){
+    // Before the Promote tables exist (proposal awaiting approval), prompts still work from an unsaved card.
+    try{
+     const [card,drafts]=await Promise.all([store.schoolFacts(db,school),store.promoDrafts(db,school)]);
+     return ok({storage:true,canEdit,facts:readFacts(card?.facts,school),version:card?.version||0,updatedAt:card?.updated_at||null,drafts});
+    }catch(e){if(e.message===store.NOT_SET_UP)return ok({storage:false,canEdit,facts:readFacts(null,school),version:0,updatedAt:null,drafts:[]});throw e;}
+   }
+   if(input.action==='facts-save'){const r=await store.saveFacts(db,{school,facts:input.facts,version:input.version,by});await audit(a,'Growth 360° facts card saved',school);return ok({facts:readFacts(r.facts,school),version:r.version,updatedAt:r.updated_at});}
+   if(input.action==='draft-save'){if(input.id&&!input.version)throw Error('Refresh and try again.');if(input.campaignId)await store.campaign(db,school,input.campaignId);return ok({draft:await store.saveDraft(db,{school,input,by})});}
+   await store.archiveDraft(db,{school,id:input.id});await audit(a,'Growth 360° promote draft archived',input.id);return ok({saved:true});
+  }
   if(input.action==='season-save'){
    if(input.endsOn<=input.startsOn)throw Error('The season ends before it starts.');
    const saved=await store.saveSeason(db,{school,input,by});await audit(a,'Growth 360° season saved',saved.id);return ok({season:saved});

@@ -201,3 +201,31 @@ export async function expiredCount(db,school,today){
  if(error)fail(error);
  return count||0;
 }
+
+// ------------------------------------------------------------------------------------------------ promote kit
+// Tables: migrations/proposed/school-growth-360-promote.sql (proposal; not applied until the owner approves).
+export const schoolFacts=(db,school)=>run(db.from('growth_school_facts').select('facts,version,updated_at').eq('school',school).maybeSingle());
+// Compare-and-set: version 0 means "no card yet". A change made meanwhile by someone else is refused, never overwritten.
+export async function saveFacts(db,{school,facts,version,by}){
+ const now=new Date().toISOString();
+ if(version===0){
+  const [r]=await run(db.from('growth_school_facts').insert({school,facts,version:1,updated_by:by,updated_at:now}).select('facts,version,updated_at'));
+  return r;
+ }
+ const [r]=await run(db.from('growth_school_facts').update({facts,version:version+1,updated_by:by,updated_at:now}).eq('school',school).eq('version',version).select('facts,version,updated_at'));
+ if(!r)throw Error('409:Someone else saved the facts card just now. It has been loaded again: check it and save again.');
+ return r;
+}
+const DRAFT_COLUMNS='id,campaign_id,kind,language,title,body,version,created_at,updated_at';
+export const promoDrafts=(db,school)=>run(db.from('growth_promo_drafts').select(DRAFT_COLUMNS).eq('school',school).is('archived_at',null).order('created_at',{ascending:false}).limit(200));
+export async function saveDraft(db,{school,input,by}){
+ const now=new Date().toISOString(),row={kind:input.kind,language:input.language,title:input.title,body:input.body,campaign_id:input.campaignId||null,updated_by:by,updated_at:now};
+ if(!input.id){const [r]=await run(db.from('growth_promo_drafts').insert({...row,school,created_by:by}).select(DRAFT_COLUMNS));return r;}
+ const [r]=await run(db.from('growth_promo_drafts').update({...row,version:input.version+1}).eq('id',input.id).eq('school',school).eq('version',input.version).is('archived_at',null).select(DRAFT_COLUMNS));
+ if(!r)throw Error('409:This draft was changed or archived by someone else just now. Refresh and try again.');
+ return r;
+}
+export async function archiveDraft(db,{school,id}){
+ const [r]=await run(db.from('growth_promo_drafts').update({archived_at:new Date().toISOString()}).eq('id',id).eq('school',school).is('archived_at',null).select('id'));
+ if(!r)throw Error('404:This draft was not found. It may have been archived already.');
+}
