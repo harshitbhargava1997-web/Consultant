@@ -4,7 +4,7 @@
 // (their own app). Tabs: Today (calls due) · Enquiries · Campaigns · Families (stage 2) · Report (stage 2) · Setup. Messages are copied or opened in
 // WhatsApp on the staff member's own phone; nothing is sent by the server. Server: /api/school-success/growth.
 import {useEffect,useMemo,useState} from 'react';
-import {Phone,MessageCircle,Plus,ChevronRight,ArrowLeft,Copy,RefreshCw,Check,X,Megaphone,CalendarClock,Users,Settings2,Link2,Archive,Ban,History,LogOut,HeartHandshake,ChartColumn} from 'lucide-react';
+import {Phone,MessageCircle,Plus,ChevronRight,ArrowLeft,Copy,RefreshCw,Check,X,Megaphone,CalendarClock,Users,Settings2,Link2,Archive,Ban,History,LogOut,HeartHandshake,ChartColumn,Inbox,Eye,Target,UserPlus,DoorOpen,Gift,GraduationCap,Mic,Store,PhoneCall,Star,MousePointerClick,Handshake,Newspaper,CalendarCheck,Sparkles} from 'lucide-react';
 import {Families,Report} from './growth-families';
 import {successFetch} from '@/lib/school-success/client';
 import {PLAYBOOKS,METRICS,playbook,fillMessage} from '@/lib/school-success/growth-playbooks';
@@ -20,6 +20,9 @@ async function post(body){
  const r=await successFetch('/api/school-success/growth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Please try again.');return d;
 }
+// One icon and colour tone per playbook card (look only; ids are the playbook ids).
+const PB_LOOK={door_to_door:[DoorOpen,1],referral_drive:[Gift,2],open_day:[GraduationCap,3],public_speaking:[Mic,4],society_stall:[Store,5],warm_calling:[PhoneCall,1],google_reviews:[Star,4],online_ads:[MousePointerClick,2],feeder_partners:[Handshake,3],print_outdoor:[Newspaper,5],renewal_meetings:[CalendarCheck,1]};
+const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 async function copy(text){try{await navigator.clipboard.writeText(text);return true;}catch{return false;}}
 
 export default function Growth({school,compact=false}){
@@ -38,8 +41,8 @@ export default function Growth({school,compact=false}){
   {home.isSuperAdmin&&<button type="button" className="button primary" disabled={!!busy} onClick={()=>void act('addon',{action:'addon',enabled:true},load)}>{busy?'Switching on…':'Switch on for '+school}</button>}</section>;
  const msgs={notice,error};
  const head=<div className="gr-head">
-  <div><small>{home.season?'Season '+home.season.label:'No season yet'} · {school}</small><h2>School Growth 360°</h2></div>
-  <button type="button" className="icon" aria-label="Refresh" onClick={()=>void load()}><RefreshCw size={16}/></button></div>;
+  <div className="gr-title"><span className="gr-mark" aria-hidden="true"><Megaphone size={20}/></span><div><small>{school}</small><h2>School Growth 360°</h2></div></div>
+  <div className="gr-head-r">{home.season&&<span className="gr-season"><CalendarCheck size={13}/>Season {home.season.label}</span>}<button type="button" className="icon" aria-label="Refresh" onClick={()=>void load()}><RefreshCw size={16}/></button></div></div>;
  const tabs=<nav className="gr-tabs" aria-label="Growth 360°">{[['today',CalendarClock,'Today'],['enquiries',Users,'Enquiries'],['campaigns',Megaphone,'Campaigns'],['families',HeartHandshake,'Families'],['report',ChartColumn,'Report'],['setup',Settings2,'Setup']].map(([k,Icon,l])=><button type="button" key={k} aria-current={tab===k?'page':undefined} className={tab===k?'on':''} onClick={()=>{setTab(k);setOpen(null);setCamp(null);setAdding(false);}}><Icon size={16}/>{l}{k==='today'&&home.calls?.length>0&&<b className="gr-count">{home.calls.length}</b>}</button>)}</nav>;
  const alerts=<>{error&&<div className="alert error" role="alert">{error}</div>}{notice&&<div className="alert success" role="status">{notice}</div>}</>;
  const wrap=body=><section className={'card gr'+(compact?' compact':'')}>{head}{tabs}{alerts}{body}</section>;
@@ -54,9 +57,13 @@ export default function Growth({school,compact=false}){
   const visits=['visited','interaction','offer','admitted'].reduce((n,s)=>n+(f.byStage[s]||0),0);
   const seats=(home.targets||[]).reduce((n,t)=>n+t.seats_target,0);
   return wrap(<>
-   <div className="gr-stats"><div><b>{f.total||0}</b><span>Enquiries</span></div><div><b>{visits}</b><span>Visited</span></div><div><b>{f.byStage.admitted||0}{seats?<small> / {seats}</small>:null}</b><span>Admitted{seats?' of seats':''}</span></div><div><b>{f.prospects||0}</b><span>Prospects</span></div></div>
+   <div className="gr-stats">
+    <div className="t-blue"><i><Inbox size={16}/></i><b>{f.total||0}</b><span>Enquiries</span></div>
+    <div className="t-purple"><i><Eye size={16}/></i><b>{visits}</b><span>Visited</span></div>
+    <div className="t-green"><i><Target size={16}/></i><b>{f.byStage.admitted||0}{seats?<small> / {seats}</small>:null}</b><span>Admitted{seats?' of seats':''}</span>{seats>0&&<em className="gr-meter" aria-hidden="true"><u style={{width:Math.min(100,Math.round(100*(f.byStage.admitted||0)/seats))+'%'}}/></em>}</div>
+    <div className="t-grey"><i><UserPlus size={16}/></i><b>{f.prospects||0}</b><span>Prospects</span></div></div>
    <div className="gr-row"><h3>Today’s calls</h3><button type="button" className="button primary" onClick={()=>setAdding(true)}><Plus size={16}/>Add enquiry</button></div>
-   {!calls.length?<p className="gr-empty">No calls due today. New enquiries appear here the day they come in.</p>:<ul className="gr-list">{calls.map(e=><EnquiryRow key={e.id} e={e} today={home.today} onOpen={()=>setOpen(e.id)}/>)}</ul>}
+   {!calls.length?<div className="gr-empty gr-empty-ic"><span aria-hidden="true"><Sparkles size={20}/></span><p>No calls due today. New enquiries appear here the day they come in.</p></div>:<ul className="gr-list">{calls.map(e=><EnquiryRow key={e.id} e={e} today={home.today} onOpen={()=>setOpen(e.id)}/>)}</ul>}
   </>);
  }
  if(tab==='enquiries')return wrap(<EnquiryList home={home} onOpen={setOpen} onAdd={()=>setAdding(true)}/>);
@@ -69,10 +76,11 @@ export default function Growth({school,compact=false}){
 function EnquiryRow({e,today,onOpen}){
  const late=e.nextFollowUpOn&&e.nextFollowUpOn<today;
  return <li><button type="button" className="gr-item" onClick={onOpen}>
-  <span className="gr-item-main"><b>{e.parentName}</b><small>{e.childFirstName} · {e.childGrade}{e.interest?' · '+INTERESTS[e.interest]:''}</small></span>
+  <span className="gr-av" aria-hidden="true">{initials(e.parentName)}</span>
+  <span className="gr-item-main"><b>{e.parentName}</b><small>{e.childFirstName} · {e.childGrade}{e.interest?' · '+INTERESTS[e.interest]:''}</small>
+   {e.nextFollowUpOn&&OPEN_STAGES.includes(e.stage)&&<small className={'gr-due'+(late?' late':'')}>{late?'Overdue · call by ':'Call on '}{day(e.nextFollowUpOn)}</small>}</span>
   <span className={'gr-stage '+e.stage}>{STAGE_LABELS[e.stage]}</span>
-  {e.nextFollowUpOn&&OPEN_STAGES.includes(e.stage)&&<small className={'gr-due'+(late?' late':'')}>{late?'Overdue · ':''}{day(e.nextFollowUpOn)}</small>}
-  <ChevronRight size={16}/></button></li>;
+  <ChevronRight size={16} className="gr-go"/></button></li>;
 }
 
 function EnquiryList({home,onOpen,onAdd}){
@@ -191,13 +199,14 @@ function Campaigns({home,busy,act,onOpen,reload,setNotice}){
  const live=home.campaigns.filter(c=>!c.archived),done=home.campaigns.filter(c=>c.archived);
  const results=id=>home.funnel?.byCampaign?.[id]||{enquiries:0,visits:0,admitted:0};
  return <>
-  <h3>Your campaigns</h3>
+  <div className="gr-row"><h3>Your campaigns</h3></div>
   {!live.length?<p className="gr-empty">No campaigns yet. Choose a playbook below to start one.</p>:<ul className="gr-list">{live.map(c=>{const r=results(c.id),running=c.startsOn<=home.today&&home.today<=c.endsOn;return <li key={c.id}><button type="button" className="gr-item" onClick={()=>onOpen(c.id)}>
-   <span className="gr-item-main"><b>{c.name}</b><small>{playbook(c.playbook)?.name} · {day(c.startsOn)} – {day(c.endsOn)}{c.teachers?' · '+c.teachers+' teachers':''}</small></span>
+   {(()=>{const [Ic,tone]=PB_LOOK[c.playbook]||[Megaphone,1];return <span className={'gr-pb-ic t'+tone} aria-hidden="true"><Ic size={18}/></span>;})()}
+   <span className="gr-item-main"><b>{c.name}</b><small>{playbook(c.playbook)?.name} · {day(c.startsOn)} – {day(c.endsOn)}{c.teachers?' · '+c.teachers+' teachers':''}</small><small className="gr-due">{r.enquiries} enquiries · {r.admitted} admitted</small></span>
    <span className={'gr-stage '+(running?'visited':c.endsOn<home.today?'lost':'new')}>{running?'Running':c.endsOn<home.today?'Ended':'Planned'}</span>
-   <small className="gr-due">{r.enquiries} enquiries · {r.admitted} admitted</small><ChevronRight size={16}/></button></li>;})}</ul>}
-  <h3>Start from a playbook</h3>
-  <div className="gr-playbooks">{PLAYBOOKS.map(p=><button type="button" key={p.id} className="gr-pb" onClick={()=>setStart({playbook:p.id,name:p.name,area:'',startsOn:home.today,endsOn:addDays(home.today,27),budgetInr:''})}><b>{p.name}</b><small>{p.summary}</small>{p.growthButton&&<em>Teachers record families</em>}</button>)}</div>
+   <ChevronRight size={16} className="gr-go"/></button></li>;})}</ul>}
+  <div className="gr-row gr-row-sub"><h3>Start from a playbook</h3><small>Ready-made plans with steps, messages and counts</small></div>
+  <div className="gr-playbooks">{PLAYBOOKS.map(p=><button type="button" key={p.id} className="gr-pb" onClick={()=>setStart({playbook:p.id,name:p.name,area:'',startsOn:home.today,endsOn:addDays(home.today,27),budgetInr:''})}>{(()=>{const [Ic,tone]=PB_LOOK[p.id]||[Megaphone,1];return <span className={'gr-pb-ic t'+tone} aria-hidden="true"><Ic size={18}/></span>;})()}<b>{p.name}</b><small>{p.summary}</small><span className="gr-pb-meta"><i>{p.when}</i>{p.growthButton&&<em>Teachers record families</em>}</span></button>)}</div>
   {done.length>0&&<details className="gr-archived"><summary>Archived campaigns ({done.length})</summary><ul className="gr-list">{done.map(c=><li key={c.id}><button type="button" className="gr-item" onClick={()=>onOpen(c.id)}><span className="gr-item-main"><b>{c.name}</b><small>{day(c.startsOn)} – {day(c.endsOn)}</small></span><ChevronRight size={16}/></button></li>)}</ul></details>}
  </>;
 }
