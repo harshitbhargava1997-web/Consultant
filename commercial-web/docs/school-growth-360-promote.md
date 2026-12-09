@@ -1,13 +1,14 @@
 # School Growth 360° — Promote kit
 
-Status: built on branch `claude/growth-promote-kit` (9 December 2026). The storage it needs is a **proposal, not applied**
-(`migrations/proposed/school-growth-360-promote.sql`). Until the owner approves it, the tab still works: the facts card
-is kept only while the screen is open, and replies cannot be kept as drafts.
+Status: live (PR 119, 9 December 2026). Its storage was approved and **applied** on 9 December 2026 (Supabase migration
+`school_growth_360_promote`, file `migrations/proposed/school-growth-360-promote.sql`). Printable templates with the
+campaign QR code were added afterwards (see "Print templates" below).
 
 ## Owner decisions (9 December 2026)
 - Who sees it: the School Success team, principals, owners and the admissions counsellor (everyone who already uses
   Growth 360° for the school). Teachers do not.
-- Save each school's facts card and the drafts: yes (needs the migration above).
+- Save each school's facts card and the drafts: yes (migration applied 9 December 2026).
+- Printable templates with the campaign QR code, using the `qrcode` package (approved 9 December 2026).
 - Neutral wording: "Copy for your AI chat". No AI or provider name is shown to schools, and the portal never calls an AI.
 
 ## What it does
@@ -41,7 +42,7 @@ Prompts carry only the facts card, the chosen campaign (name, playbook, dates, a
 Never a family's or student's name, phone number or photo (checked by a test and in the browser run). The extra-note
 box says not to type any child's or family's name.
 
-## Storage (proposal)
+## Storage (applied 9 December 2026)
 - `growth_school_facts` (one row per school: `facts` jsonb, `version`).
 - `growth_promo_drafts` (kind, language, title, body up to 20,000 characters, optional campaign, version, archived_at).
   Archived drafts stay in the table; nothing is deleted from the portal.
@@ -62,6 +63,21 @@ Audit rows (ids only): "Growth 360° facts card saved", "Growth 360° promote dr
 - Browser run (Playwright, desktop and phone, real route on a local database): fill and save the card, copy a poster
   prompt (checked contents and that no family data is in it), keep a draft; no overflow, no console errors.
 
-## Next
-Phase 3: printable templates (flyer / pamphlet PDF with the school's details and the campaign QR). Needs the owner's
-approval for the `qrcode` package.
+## Print templates (phase 3)
+A "Print with QR code" panel on the Promote tab makes a ready-to-print PDF in the browser (nothing is sent to a server
+or an AI; the PDF code loads only when the button is pressed).
+- Templates: **Poster** (A4), **Flyer** (A5, or two A5 flyers on one A4 landscape sheet to cut), **QR cards** (8 per A4,
+  dashed cut lines, for the reception desk and visiting cards). Colours: green, blue, maroon, navy.
+- The school's name, tagline, admissions phone, address ("Near <landmark>"), office hours and website come from the
+  facts card. The headline, line under it, up to 4 points and the call to action are suggested from the chosen campaign
+  and can be edited (limits: 60 / 120 / 60 each / 60 characters).
+- The QR code is the enquiry form link of the chosen link (one made for the campaign, or a
+  general one). Leads that arrive through it are counted against that link, as for any other QR code.
+- Print is English only for now: the PDF font has no Devanagari, so Hindi text and emoji are refused with a clear
+  message (the facts card itself can keep Hindi).
+- Files: `lib/school-success/growth-print.js` (pure: templates, limits, suggested lines, checks),
+  `lib/school-success/growth-print-pdf.js` (jsPDF + `qrcode` 1.5.4), `PrintPanel` in
+  `app/school-success/ui/growth-promote.jsx`. Tests: `tests/success-growth-print.test.mjs`.
+- Checked: PDFs rendered to images and looked at (poster, flyer, two-up flyer, cards); the QR in a downloaded poster
+  was decoded back to the campaign's enquiry link; Playwright on desktop and phone against the real route on a local
+  database (poster and cards downloaded, Hindi refused, no overflow, no console errors).
