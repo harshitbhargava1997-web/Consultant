@@ -247,5 +247,5 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 ## 13 December: Parent routine form as a Growth 360° campaign
 - Owner: a retention activity for current families. A two-page sheet (My child's day · holistic development / सर्वांगीण विकास, and Parent involvement · this month) goes home with each child, in English and Hindi, in Nursery–KG and Grade 1–5 versions. Owner reviewed three mock versions; their changes are in. The "look at the sun" idea was changed to morning daylight outdoors, never looking at the sun.
 - Built as a new playbook, "Parent routine form", with a print panel on the campaign screen (browser print, so Hindi prints correctly). Paper only: nothing about a child is stored. Counts use the existing "Copies printed" and "Forms filled".
-- Needs one database change (proposal, not applied): `migrations/proposed/school-growth-360-parent-routine.sql` adds `parent_routine` to the allowed playbooks. Details: `docs/school-growth-360-parent-routine.md`.
+- Owner approved the database change; applied to live as Supabase migration `school_growth_360_parent_routine` (adds `parent_routine` to the allowed playbooks; nothing else changed). Released as PR 121. Details: `docs/school-growth-360-parent-routine.md`.
 

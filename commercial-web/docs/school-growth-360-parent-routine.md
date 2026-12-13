@@ -1,9 +1,9 @@
 # School Growth 360° — Parent routine form campaign
 
-Status: built on branch `claude/growth-parent-routine` (13 December 2026). It needs one small database change, a
-**proposal, not applied**: `migrations/proposed/school-growth-360-parent-routine.sql`. Until the owner approves and runs
-it, the playbook card shows, but starting the campaign says "This playbook needs a small database update before it can
-be used" and nothing is saved.
+Status: live (PR 121, 13 December 2026). Its database change was approved and **applied** on 13 December 2026
+(Supabase migration `school_growth_360_parent_routine`, file
+`migrations/proposed/school-growth-360-parent-routine.sql`): `parent_routine` is now an allowed playbook. Checked
+afterwards: the constraint lists all twelve playbooks, existing campaigns unchanged, RLS still on.
 
 ## What it is (owner, 9–13 December 2026)
 A retention activity for current families. Every child takes home a two-page A4 sheet, in English and Hindi:

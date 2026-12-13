@@ -1,5 +1,6 @@
--- PROPOSAL ONLY, NOT APPLIED: School Growth 360° "Parent routine form" playbook (owner, 13 December 2026: make the
--- parent routine form a campaign in Growth 360°). Needs the owner's approval before it is run on the live database.
+-- APPLIED to the live database on 13 December 2026 with the owner's approval (Supabase migration
+-- `school_growth_360_parent_routine`). Do not run it again. School Growth 360° "Parent routine form" playbook (owner,
+-- 13 December 2026: make the parent routine form a campaign in Growth 360°).
 -- Rollback: school-growth-360-parent-routine-rollback.sql. Design: docs/school-growth-360-parent-routine.md.
 --
 -- What it changes: one CHECK constraint. growth_campaigns.playbook may also be 'parent_routine'. Nothing else:
