@@ -288,3 +288,26 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - The page uses the screen's width, up to 1180 px of content.
   - Pop-up sheets (profile, More, the parent log) open as centred dialogs.
 - **Unchanged:** phones and tablets under 1024 px keep the bottom tabs and More sheet. No screen, data or permission changed.
+
+## 14 December: Principals' Weekly opens on the week overview
+- **Owner:** the principal's Weekly screen should look like the School Success team's Lesson reviews → Week overview, with every teacher's classes and subjects across the week.
+- **Built:**
+  - For principals, coordinators and school management, **Weekly** now opens on the **Week overview** grid: the same grid, filters, counts and School PDF as the team's.
+  - **"Awaiting weekly review"** on a subject opens **Review one subject** for it. A teacher's name opens their **Day-wise review**.
+  - Two buttons, **Week overview** and **Review one subject**, switch between the two views.
+  - A subject tapped on This week still opens straight to its review.
+- **No change** to data, routes or permissions: the overview already allowed school leaders for their own school.
+
+## 14 December: One four-area menu for every school leader
+- **Owner:** principals and school management saw the same screens in different places, and much of the app sat under More. Agreed design (mock): one app with four areas, **Home, Lessons, Teachers, School**, the same for principals, coordinators and school management, with only the landing page changing by role. Step 1 is the menu.
+- **Built:**
+  - The menu (bottom tabs on a phone, left sidebar on a laptop) is now **Home · Lessons · Teachers · School** for every leader. More is gone; nothing is hidden.
+  - Each area shows its screens as a row of buttons under the title bar:
+    - **Lessons:** Week overview, One subject, One day, Reviews given.
+    - **Teachers:** Scorecards (when switched on), Classroom visits, Parent connect (when switched on).
+    - **School:** Scorecard (when switched on), Weekly report, Academic planner, Growth 360°.
+  - Principals and coordinators open on **Home**. School management opens on **School**: the scorecard when it is switched on, otherwise the weekly report.
+  - The screens themselves are unchanged. The profile menu keeps Download lesson PDF, Teacher PINs and Sign out.
+  - The Week overview / Review one subject buttons added earlier the same day are replaced by the Lessons row.
+- **Not changed:** permissions, data, routes, the teacher app and the team (Super Admin) pages.
+- **Next steps (each its own PR):** Lessons with a side review panel, the teacher page as a hub, the Home action list, one date control and one downloads area, then People management once the owner approves the mock.

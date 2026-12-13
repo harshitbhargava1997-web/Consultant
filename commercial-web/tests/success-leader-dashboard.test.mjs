@@ -87,26 +87,25 @@ test('period numbers follow save order on each teacher\'s day',()=>{
  assert.equal(n.get('12'),1);assert.equal(n.get('13'),2);assert.equal(n.get('21'),1);assert.equal(n.get('22'),2);
 });
 
-test('the principal home no longer repeats the old lists; bottom tabs This week, Weekly, Report, Feedback, More (Day and Academic planner under More)',()=>{
+test('the principal home no longer repeats the old lists; every leader has four areas: Home, Lessons, Teachers, School (14 December 2026)',()=>{
  const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
  for(const gone of ['New evidence to review','Lesson plans</h3>','Feedback given','No plan yet</h3>'])assert.ok(!src.includes(gone),gone+' removed');
- for(const tab of ["'This week'","'Weekly'","'Report'","'Feedback'","'More'"])assert.ok(src.includes(tab),tab+' tab');
- assert.match(src,/opt\('day',CalendarDays,'Day-wise review'/);assert.match(src,/opt\('planner',CalendarHeart,'Academic planner'/);assert.match(src,/opt\('visits',ClipboardCheck,'Classroom visits'/);assert.match(src,/UNDER_MORE=\['day','visits','planner','growth','teachers','parents'\]/);assert.match(src,/<ClassroomVisits school=\{school\} roster=\{data\.roster\|\|\[\]\} lessons=\{lessons\} compact\/>/);
+ assert.match(src,/AREAS=\[\['home',House,'Home'\],\['lessons',CalendarRange,'Lessons'\],\['teachers',Users,'Teachers'\],\['school',School,'School'\]\]/);
+ assert.match(src,/AREA_OF=\{home:'home',weekly:'lessons',day:'lessons',feedback:'lessons',teachers:'teachers',visits:'teachers',parents:'teachers',school:'school',report:'school',planner:'school',growth:'school'\}/);
+ for(const gone of ['UNDER_MORE','OWNER_TABS','OWNER_MORE','ta-side-more',"'More'"])assert.ok(!src.includes(gone),gone+' removed: nothing hides under More');
+ assert.match(src,/lessons:\[\['weekly:overview','Week overview'\],\['weekly:weekly','One subject'\],\['day','One day'\],\['feedback','Reviews given'\]\]/);
+ assert.match(src,/school:\[\.\.\.\(scOn\?\[\['school','Scorecard'\]\]:\[\]\),\['report','Weekly report'\],\['planner','Academic planner'\],\['growth','Growth 360°'\]\]/);
+ assert.match(src,/<ClassroomVisits school=\{school\} roster=\{data\.roster\|\|\[\]\} lessons=\{lessons\} compact\/>/);
  assert.match(src,/No plan yet/,'shown as a flag on the teacher');
  assert.match(src,/Weekly reviews<\/option>/);assert.match(src,/Period reviews<\/option>/);
 });
 
-test('scorecards: principals open More → Teachers; school management opens on School · Teachers · Report · More',()=>{
+test('scorecards and parent connect show only when switched on; school management opens on School, others on Home',()=>{
  const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
- assert.match(src,/TABS=\[\['home',House,'This week'\],\['weekly',CalendarRange,'Weekly'\],\['report',ChartColumn,'Report'\],\['feedback',MessageSquareText,'Feedback'\],\['more',Ellipsis,'More'\]\]/,'principal bar unchanged');
- assert.match(src,/OWNER_TABS=\[\['school',School,'School'\],\['teachers',Users,'Teachers'\],\['report',ChartColumn,'Report'\],\['more',Ellipsis,'More'\]\]/);
- assert.match(src,/OWNER_MORE=\['home','weekly','feedback','day','visits','planner','growth','parents'\]/);
  assert.match(src,/isOwner=actor=>actor\?\.title==='School management'/);
- assert.match(src,/'Teachers','Each teacher’s scorecard'/);
- // Off until Super Admin switches the scorecard on for the school: owners then keep the principal's tabs.
  assert.match(src,/scorecardOn=\(data,school\)=>Boolean\(data\.features\?\.\[school\]\?\.scorecard\)/);
- assert.match(src,/owner=isOwner\(actor\)&&scOn,tabs=owner\?OWNER_TABS:TABS/);
- assert.match(src,/:scOn&&opt\('teachers',Users,'Teachers'/);
+ assert.match(src,/useState\(\(\)=>isOwner\(data\.actor\)\?\(scorecardOn\(data,school\)\?'school':'report'\):'home'\)/);
+ assert.match(src,/teachers:\[\.\.\.\(scOn\?\[\['teachers','Scorecards'\]\]:\[\]\),\['visits','Classroom visits'\],\.\.\.\(pcOn\?\[\['parents','Parent connect'\]\]:\[\]\)\]/);
  assert.match(src,/if\(tab==='teachers'&&scOn\)/);assert.match(src,/if\(tab==='school'&&scOn\)/);
 });
 
@@ -114,4 +113,14 @@ test('principal date chips are Today, This week and Dates; the home counts never
  const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
  assert.match(src,/\[\['today','Today'\],\['week','This week'\],\['range','Dates'\]\]/);
  assert.match(src,/leaderHome\(lessons,data\.roster\|\|\[\],ready&&!tooLong\?range:rangeFor\('week',today\)\)/,'Dates with no dates chosen crashed the screen (Invalid time value)');
+});
+
+test('Lessons opens on the week overview grid; "Awaiting weekly review" opens that subject, a name opens the day (14 December 2026)',()=>{
+ const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
+ const rs=readFileSync(new URL('../app/school-success/ui/review-screens.jsx',import.meta.url),'utf8');
+ assert.match(src,/\[weeklyView,setWeeklyView\]=useState\('overview'\)/);
+ assert.match(src,/const open=k=>\{if\(k\.startsWith\('weekly:'\)\)\{setWeeklyView\(k\.slice\(7\)\);setTab\('weekly'\);\}/,'Lessons opens the overview');
+ assert.match(src,/const openWeek=\(teacher,group,week\)=>\{setWeeklyView\('weekly'\)/,'a subject on This week opens that subject');
+ assert.match(src,/onTab=\{\(k,change\)=>\{if\(k==='day'\)go\('day',change\)/);
+ assert.match(rs,/const setTab=\(k,change\)=>shownTab&&onTab\?onTab\(k,change\|\|\{\}\):setOwnTab\(k\);/);
 });
