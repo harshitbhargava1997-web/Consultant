@@ -1,16 +1,18 @@
-// School Growth 360°: the eleven ready-made playbooks (owner decision, 7 December 2026). Content only: the same for
+// School Growth 360°: the ready-made playbooks (eleven from the owner's decision of 7 December 2026, and the parent
+// routine form added on 13 December 2026). Content only: the same for
 // every school, kept in code so it can be improved without a migration. A school starts a playbook as a campaign; the
 // campaign shows these steps as its checklist, these messages to copy (sent by staff from their own phone), and the
 // counts listed in `metrics`. Nothing here reads or writes data, and no message is ever sent by the server.
 //
 // Ids and metric names mirror the storage proposal (migrations/proposed/school-growth-360.sql, PR 110): playbook
-// check list and growth_campaign_tallies.metric. Keep them in step if either changes.
+// check list and growth_campaign_tallies.metric; parent_routine is added by school-growth-360-parent-routine.sql.
+// Keep them in step if either changes.
 //
 // Placeholders use {key}, as in crm-templates.js. School facts the playbook cannot know ({school}, {date}, {link}...)
 // are filled from the campaign or typed by staff; a message with a missing placeholder is never offered as ready.
 
 export const PLAYBOOK_IDS=['door_to_door','referral_drive','open_day','public_speaking','society_stall','warm_calling',
- 'google_reviews','online_ads','feeder_partners','print_outdoor','renewal_meetings'];
+ 'google_reviews','online_ads','feeder_partners','print_outdoor','renewal_meetings','parent_routine'];
 
 export const METRICS={
  homes_visited:'Homes visited',families_met:'Families met',calls_made:'Calls made',calls_connected:'Calls answered',
@@ -223,7 +225,27 @@ export const PLAYBOOKS=[
   messages:[
    m('invite','Meeting invite','Hello {parent}, I’m {teacher}, {child}’s class teacher. I’d like to spend 15 minutes with you on {child}’s progress this year and plans for next year. Would {time} suit you?','नमस्ते {parent} जी, मैं {child} की क्लास टीचर {teacher} हूँ। मैं आपके साथ {child} की इस साल की प्रगति और अगले साल के बारे में 15 मिनट बात करना चाहती हूँ। क्या {time} आपके लिए ठीक रहेगा?'),
    m('reminder','Reminder to confirmed families','Re-admission for {child} for {season} closes on {date}. Details: {link}. Thank you for staying with us.','{child} का {season} के लिए री-एडमिशन {date} को बंद होगा। जानकारी: {link}। हमारे साथ बने रहने के लिए धन्यवाद।')],
-  rules:['Status and reasons are seen only by the school’s staff; reports outside show counts, never names.','No pressure, threats about seats, or deadlines that aren’t real.','A family that leaves gets records and certificates on time.']}
+  rules:['Status and reasons are seen only by the school’s staff; reports outside show counts, never names.','No pressure, threats about seats, or deadlines that aren’t real.','A family that leaves gets records and certificates on time.']},
+
+ {id:'parent_routine',name:'Parent routine form',
+  summary:'A two-page sheet sent home with every child: a day in hourly blocks for holistic development (सर्वांगीण विकास) and a month of small family activities. Keeps current families close to the school.',
+  bestFor:'Current families, before parent meetings and renewals',when:'One month at a time; new activities each month',
+  team:'Principal, class teachers, front office (printing)',growthButton:false,
+  metrics:['copies','forms'],
+  steps:[
+   s('Set up the form','Choose the age groups, pick the week 3 and 4 activities (or leave them for class teachers), the colour and the QR link. Print one test copy.'),
+   s('Check the Hindi','A Hindi-speaking teacher reads the test copy once before printing for every class.'),
+   s('Brief the class teachers','Ten minutes: why the form matters, how to explain it, appreciate and never grade, no photos of children in groups.'),
+   s('Tell parents first','The class teacher sends the introduction message (text or a one-minute voice note) a day before the sheet goes home.'),
+   s('Send it home','One sheet per child in the bag or diary. Add the number printed to “Copies printed”.'),
+   s('Weekly nudge','Each Monday, the class teacher sends that week’s activity to the class group.'),
+   s('Collect and appreciate','When sheets come back: a stamp or sticker, a word of thanks and the teacher’s note. Add the number returned to “Forms filled”.'),
+   s('Review','At the month’s end: sheets returned per class and what parents said. Use it in parent meetings and renewal meetings.')],
+  messages:[
+   m('intro','Introduction to parents','Dear parents, tomorrow your child will bring home a two-page sheet from {school}: “My child’s day” and this month’s family activities. It helps us work together on your child’s all-round development. It is not a test and there are no marks. Please fill page 1 for one normal day, and try the small activity each week.','प्रिय अभिभावक, कल आपका बच्चा {school} से दो पेज का एक पत्रक घर लाएगा: “मेरे बच्चे का दिन” और इस महीने की पारिवारिक गतिविधियाँ। इससे हम मिलकर आपके बच्चे के सर्वांगीण विकास पर काम कर सकेंगे। यह कोई परीक्षा नहीं है और इसमें कोई अंक नहीं हैं। कृपया पहला पेज किसी एक सामान्य दिन के लिए भरें, और हर हफ़्ते की छोटी गतिविधि करके देखें।'),
+   m('weekly','Weekly reminder','This week’s family activity from {school}: {activity}. Tick each day you do it on the sheet. Thank you for joining in!','{school} की इस हफ़्ते की पारिवारिक गतिविधि: {activity}। जिस दिन करें, पत्रक पर ✓ लगाएँ। साथ देने के लिए धन्यवाद!'),
+   m('thanks','Thank you','Thank you for filling in the routine sheet. We enjoyed reading what your family noticed. If you like, share one line about your month in the class group.','रूटीन पत्रक भरने के लिए धन्यवाद। आपके परिवार ने जो देखा, उसे पढ़कर अच्छा लगा। चाहें तो इस महीने के बारे में एक पंक्ति कक्षा के ग्रुप में साझा करें।')],
+  rules:['Never grade, rank or compare families; thank every family that sends the sheet back.','Nothing about a child is entered in the portal; the sheet stays with the family or the class teacher.','In class groups, share words or drawings; no photos of children without the parent’s consent.','Keep the health advice as printed: morning daylight outdoors, never looking at the sun.']}
 ];
 
 export const playbook=id=>PLAYBOOKS.find(p=>p.id===id)||null;

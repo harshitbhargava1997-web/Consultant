@@ -11,6 +11,7 @@ export const NOT_SET_UP='503:School Growth 360° storage is not set up yet. Ask 
 function fail(error){
  if(error?.code==='PGRST205'||error?.code==='42P01'||/relation .* does not exist|Could not find the table/i.test(error?.message||''))throw Error(NOT_SET_UP);
  if(error?.code==='23505')throw Error('409:This already exists. Refresh and try again.');
+ if(error?.code==='23514'&&/growth_campaigns_playbook_check/.test(error.message||''))throw Error('This playbook needs a small database update before it can be used. Ask the School Success team.');
  if(error?.code==='23514')throw Error('Please check the details: '+(error.message.match(/constraint "([^"]+)"/)?.[1]||'a rule was not met')+'.');
  throw Error('503:Growth 360° could not be saved just now. Try again.');
 }

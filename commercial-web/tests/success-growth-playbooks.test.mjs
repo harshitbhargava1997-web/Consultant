@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {PLAYBOOK_IDS,METRICS,PLAYBOOKS,playbook,placeholders,fillMessage,checklist,growthButtonShown} from '../lib/school-success/growth-playbooks.js';
 
-test('the eleven playbooks the owner confirmed, in order, each complete',()=>{
- assert.equal(PLAYBOOKS.length,11);
+test('the eleven playbooks the owner confirmed and the parent routine form, in order, each complete',()=>{
+ assert.equal(PLAYBOOKS.length,12);
  assert.deepEqual(PLAYBOOKS.map(p=>p.id),PLAYBOOK_IDS);
  for(const p of PLAYBOOKS){
   for(const k of ['name','summary','bestFor','when','team'])assert.ok(typeof p[k]==='string'&&p[k].trim().length>3,p.id+' '+k);
@@ -75,6 +75,9 @@ test('the Growth button shows only for field playbooks, while the campaign runs 
 test('ids and counts match the storage proposal (migrations/proposed/school-growth-360.sql)',()=>{
  const sql=readFileSync(new URL('../migrations/proposed/school-growth-360.sql',import.meta.url),'utf8');
  const list=re=>[...sql.match(re)[1].matchAll(/'([a-z_]+)'/g)].map(x=>x[1]);
- assert.deepEqual(list(/playbook text not null check \(playbook in \(([^)]*)\)/s),PLAYBOOK_IDS);
+ const added=readFileSync(new URL('../migrations/proposed/school-growth-360-parent-routine.sql',import.meta.url),'utf8');
+ assert.deepEqual([...list(/playbook text not null check \(playbook in \(([^)]*)\)/s),'parent_routine'],PLAYBOOK_IDS);
+ const widened=[...added.match(/check \(playbook in \(([^)]*)\)\)/s)[1].matchAll(/'([a-z_]+)'/g)].map(x=>x[1]);
+ assert.deepEqual(widened,PLAYBOOK_IDS,'the parent routine migration lists every playbook');
  assert.deepEqual(list(/metric text not null check \(metric in \(([^)]*)\)/s).sort(),Object.keys(METRICS).sort());
 });

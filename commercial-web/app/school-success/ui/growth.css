@@ -312,3 +312,14 @@
 .success-app .gr-pr-check{flex-direction:row!important;align-items:center;gap:8px!important;align-self:end;padding-bottom:10px}
 .success-app .gr-pr-check input{width:18px;height:18px}
 .success-app .gr-pr-print .gr-pr-warn span{min-width:0}
+
+/* Parent routine form campaign (growth-routine.jsx) */
+.gr-rt{border:1px solid #d9e7df;background:#f7fbf8;border-radius:14px;padding:14px 16px;display:grid;gap:10px}
+.gr-rt h4{display:flex;align-items:center;gap:6px;margin:0}
+.gr-rt-weeks{border:1px solid #e3e8e5;border-radius:10px;padding:8px 12px 10px;display:grid;gap:8px;margin:0;min-width:0}
+.gr-rt-weeks legend{font-weight:600;padding:0 4px}
+.gr-rt-week{display:grid;grid-template-columns:64px 1fr 1fr;gap:8px;align-items:start}
+.gr-rt-slot{display:grid;gap:6px;min-width:0}
+.gr-rt-slot select,.gr-rt-slot input{width:100%;min-width:0}
+@media (max-width:640px){.gr-rt-week{grid-template-columns:1fr}}
+.gr-rt .gr-team{display:flex;flex-wrap:wrap;gap:8px 20px}

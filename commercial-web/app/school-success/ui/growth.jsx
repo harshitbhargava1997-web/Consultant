@@ -4,9 +4,10 @@
 // (their own app). Tabs: Today (calls due) · Enquiries · Campaigns · Families (stage 2) · Report (stage 2) · Setup. Messages are copied or opened in
 // WhatsApp on the staff member's own phone; nothing is sent by the server. Server: /api/school-success/growth.
 import {useEffect,useMemo,useState} from 'react';
-import {Phone,MessageCircle,Plus,ChevronRight,ArrowLeft,Copy,RefreshCw,Check,X,Megaphone,CalendarClock,Users,Settings2,Link2,Archive,Ban,History,LogOut,HeartHandshake,ChartColumn,Inbox,Eye,Target,UserPlus,DoorOpen,Gift,GraduationCap,Mic,Store,PhoneCall,Star,MousePointerClick,Handshake,Newspaper,CalendarCheck,Sparkles,WandSparkles} from 'lucide-react';
+import {Phone,MessageCircle,Plus,ChevronRight,ArrowLeft,Copy,RefreshCw,Check,X,Megaphone,CalendarClock,Users,Settings2,Link2,Archive,Ban,History,LogOut,HeartHandshake,ChartColumn,Inbox,Eye,Target,UserPlus,DoorOpen,Gift,GraduationCap,Mic,Store,PhoneCall,Star,MousePointerClick,Handshake,Newspaper,CalendarCheck,Sparkles,WandSparkles,ClipboardList} from 'lucide-react';
 import {Families,Report} from './growth-families';
 import {Promote} from './growth-promote';
+import {RoutinePanel} from './growth-routine';
 import {successFetch} from '@/lib/school-success/client';
 import {PLAYBOOKS,METRICS,playbook,fillMessage} from '@/lib/school-success/growth-playbooks';
 import {STAGES,STAGE_LABELS,OPEN_STAGES,INTERESTS,LOST_REASONS,CHANNEL_KINDS} from '@/lib/school-success/growth';
@@ -22,7 +23,7 @@ async function post(body){
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Please try again.');return d;
 }
 // One icon and colour tone per playbook card (look only; ids are the playbook ids).
-const PB_LOOK={door_to_door:[DoorOpen,1],referral_drive:[Gift,2],open_day:[GraduationCap,3],public_speaking:[Mic,4],society_stall:[Store,5],warm_calling:[PhoneCall,1],google_reviews:[Star,4],online_ads:[MousePointerClick,2],feeder_partners:[Handshake,3],print_outdoor:[Newspaper,5],renewal_meetings:[CalendarCheck,1]};
+const PB_LOOK={door_to_door:[DoorOpen,1],referral_drive:[Gift,2],open_day:[GraduationCap,3],public_speaking:[Mic,4],society_stall:[Store,5],warm_calling:[PhoneCall,1],google_reviews:[Star,4],online_ads:[MousePointerClick,2],feeder_partners:[Handshake,3],print_outdoor:[Newspaper,5],renewal_meetings:[CalendarCheck,1],parent_routine:[ClipboardList,2]};
 const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 async function copy(text){try{await navigator.clipboard.writeText(text);return true;}catch{return false;}}
 
@@ -236,6 +237,8 @@ function CampaignDetail({id,home,school,busy,act,onBack,setNotice}){
     <button type="submit" className="button" disabled={!!busy||!count.metric||!Number(count.delta)}>Add</button></form>
    {Object.keys(d.byTeacher).length>0&&<table className="gr-table"><thead><tr><th>Teacher</th>{(p?.metrics||[]).map(m=><th key={m}>{METRICS[m]}</th>)}</tr></thead><tbody>{Object.entries(d.byTeacher).map(([t,v])=><tr key={t}><td>{t}</td>{(p?.metrics||[]).map(m=><td key={m}>{Math.max(0,v[m]||0)}</td>)}</tr>)}</tbody></table>}
   </section>
+
+  {c.playbook==='parent_routine'&&<RoutinePanel home={home} school={school} campaign={c} channels={d.channels} act={act} setNotice={setNotice}/>}
 
   {p?.growthButton&&<section><h4>Teachers on this campaign</h4><p className="hint">While the campaign runs, these teachers see a Growth button in their app to record families who agree and to count homes visited.</p>
    {team===null?<><p>{d.teachers.length?d.teachers.join(', '):'No teachers yet.'}</p><button type="button" className="button" onClick={()=>setTeam(d.teachers)}><Users size={14}/>Choose teachers</button></>
