@@ -1,0 +1,116 @@
+# Parent connect and teacher scorecard: design note
+
+**Status:** proposal for the owner's approval, 13 December 2026. Nothing is built. The database change is a file only (`migrations/proposed/school-parent-connect.sql`, rollback `school-parent-connect-rollback.sql`) and has **not** been applied to any live database.
+**Mock-up agreed with the owner:** https://claude.ai/artifact/2q3kohPMh9yGEYdBTzzF6m (four screens, sample data).
+
+## Why
+School Success has a strong academic front (plans, evidence, reviews, visits) and a marketing front (Growth 360°). The third front is **renewal**: existing parents should see what happens in class, through the channels they already use, and principals, management and the School Success team should see that this contact is happening.
+
+On 13 December the live portal had, over 30 days: 554 lesson plans from 40 teachers in 8 schools, 48 of them with evidence, 45 lesson reviews (read-only count, totals only). Parents see none of this today. The weekly class update turns the week's plans and evidence into a message for the class group, which also gives teachers a reason to add evidence.
+
+## One rule for every channel
+**WhatsApp and the phone carry the message; the portal keeps the record.** The portal cannot read WhatsApp or see calls. Every contact therefore starts from a button in the portal, so recording it is part of doing it:
+- **Class update:** Share opens WhatsApp (with the picture when the phone allows sharing files) and the portal records "Shared".
+- **Call:** the teacher calls from their own phone; the portal asks "How did it go?" with one-tap answers.
+- **Personal WhatsApp, meeting:** logged in a few taps.
+- **PTM:** tick the families who came.
+- **Principal to teacher:** unchanged: reviews and visits in the portal, Noted by the teacher.
+
+## Where it sits (owner decision, 13 December)
+Teachers already use the app, so their bars do not change.
+
+| Who | Place | Unchanged |
+|---|---|---|
+| Teacher | **More → Parents** | Home · Plan · Evidence · Feedback · More |
+| Principal, Coordinator | **More → Teachers** | This week · Weekly · Report · Feedback · More |
+| School management (owners) | New first tab **School**: School · Teachers · Report · More | |
+| School Success team | Staff portal: **Overview → School health** and **School 360°** | No new menu |
+
+## Screens
+**Teacher, More → Parents** (for the classes on their lesson plans in the last 30 days)
+- *Weekly class update:* filled from the week's lesson plans for that class (subject and topic per day) and up to 3 of the class's own evidence photos chosen by the teacher. English, Hindi or both. Edit, then Share. One update per class per week; whoever shares first records it, others see "Shared by …".
+- *Call a parent:* the class's children (from the student list), with the last contact date; never-contacted families first. After the call: outcome (Spoke / No answer), topic, one line, optional follow-up date.
+- *PTM:* create the day, tick who came, note a concern against a child.
+- *My parent connects:* own log, newest first; follow-ups due.
+
+**Principal and coordinator, More → Teachers**
+- Teachers worst first, overall score and the reason ("Low: evidence, parent connect").
+- Teacher page: scorecard, recent parent connects (including private ones), open follow-ups, a "student results: later" card, and **Give feedback** (saved as feedback the teacher sees in Feedback and marks Noted, as today). An optional WhatsApp nudge only links back to the portal.
+- This week gets one line: "Class updates sent: N of M classes".
+
+**School management, School tab**
+- School score, the five areas, last 4 weeks, every teacher's scorecard, the principal's feedback to teachers. Read-only: owners do not give feedback to teachers.
+- Weights and targets for the school (management or principal can change them; every change is recorded).
+
+**School Success team**
+- Overview → School health shows each school's scorecard (colours and reasons as today).
+- School 360° gets a Parent connect section and a monthly meeting pack (one PDF for all chosen schools).
+
+## The scorecard
+Counted when read, for the chosen period (default: this month). Nothing is typed in as a rating and no score is stored. Proposed rules, for the owner to confirm:
+
+| Area | Counted as | Data today |
+|---|---|---|
+| Planning | Share of the teacher's lessons planned ahead or on the day (same timing rule as the weekly report) | Yes |
+| Evidence | Share of those lessons with classroom evidence | Yes |
+| Teaching quality | Average of weekly review levels (planning and execution) and classroom-visit rubric marks: A = 100, B = 70, C = 40 | Yes |
+| Parent connect | Half: weeks with a class update shared, out of school weeks in the period. Half: children on the class list with at least one contact this term, out of all children (capped at 100) | New |
+| Responsiveness | Half: feedback marked Noted within 7 days. Half: follow-ups done by their date | Partly |
+
+- **Overall** = weighted average. Default weights: Planning 20, Evidence 25, Quality 25, Parent connect 20, Responsiveness 10. Each school can change them (stored as a setting in `success_config`, no table).
+- **Colours:** 75 and above green, 50–74 amber, below 50 red, with the reason underneath (as School health).
+- **Not enough data:** an area with fewer than 3 items (lessons, ratings, weeks) shows "Not enough data", is left out of the overall and its weight is spread over the others. A teacher on leave is not marked red for having no plans.
+- **What it is not:** it measures teaching work, not children's learning. Student results join later, when marks are uploaded (a separate step).
+- Holidays and exam days from the academic planner are not counted as school weeks.
+
+## What is stored (the proposed SQL)
+Three new tables, server only (RLS on, no grants to anon or authenticated, no policies), keyed by the School Success school name like every School Success table:
+
+| Table | One row is | Notes |
+|---|---|---|
+| `parent_connect_logs` | One contact with one family | kind (call, whatsapp, meeting, ptm), outcome, topic, child id + first name, note up to 300 characters, private flag, follow-up date, happened on. Archived, never deleted |
+| `parent_connect_ptms` | One PTM for one class on one day | Who came = logs of kind `ptm` pointing to it (once per child) |
+| `parent_class_updates` | One class's update for one week | Message up to 1,500 characters, up to 3 evidence references (not copies), draft or shared |
+
+**Not stored:** parent names, phone numbers, addresses, health details, scores. Notes refuse anything that looks like a phone number. The database cannot see what WhatsApp delivered; "Shared" means the teacher pressed Share.
+
+Checked on a throwaway local Postgres 16 on 13 December: the SQL applies; wrong combinations are refused (a call marked "met", a PTM row without a PTM, a phone number in a note, a week not starting on Monday, a shared update without a time, more than 3 photos, the same child twice at one PTM); RLS is on and only `service_role` has grants; the rollback refuses while any row exists, removes the three tables when empty, and the SQL applies again afterwards. A read-only check of the live database found no existing table with these names.
+
+## Who sees what
+| | Logs and PTMs | Private notes | Class updates | Scorecards |
+|---|---|---|---|---|
+| Teacher | Own | Own | Their classes | Not shown (owner to decide) |
+| Principal, Coordinator | Whole school | Yes | Whole school | Whole school |
+| School management | Whole school | Yes | Whole school | Whole school |
+| Consultant | Their schools | No | Their schools | Their schools |
+| Super Admin | All schools | No | All schools | All schools |
+
+"Private" is for family matters a teacher wants only school leaders to read (the note is hidden from the School Success team; the count still shows). Wrong entries are archived by their author or a school leader, never deleted. Nothing is ever sent to an AI; photos stay the school's evidence.
+
+## Things that need care
+- **Children's data.** Only the id and first name already on the student list (owner decision 30 November) or a typed first name. Under India's DPDP Act 2023 schools must have parents' consent for children's data; they usually collect it at admission. The school confirms this when the feature is switched on.
+- **Photos in class groups** go to every parent in the group. The screen says: choose photos of the class at work, no close-ups of one child. A per-school switch can turn photos off.
+- **Student lists.** Families-connected needs the class list (roll number, first name, class), which today only pilot schools have uploaded. Without a list, teachers type a first name and only the class-update half of Parent connect is counted.
+- **Class teacher.** The portal does not know who the class teacher is; a teacher's classes are those on their lesson plans. Any teacher of a class can share its update.
+- **Switch.** Off by default; Super Admin turns it on per school, as with Growth 360°.
+
+## Mobile numbers and phone sign-in (later, separate proposal)
+The owner plans to add mobile numbers for teachers and students in User Management, and later let teachers sign in with their mobile number, as principals, coordinators, management and Super Admin already sign in with accounts. This is **not** part of this proposal, because it changes sign-in and stores personal numbers. It needs its own note covering:
+- a student's number is in practice a parent's number: consent, who can see it, and archiving when a child leaves;
+- sign-in by one-time code: Supabase phone sign-in needs an SMS provider, and SMS in India needs DLT registration of the sender and templates (a WhatsApp code is an alternative); cost per message;
+- how it sits beside today's school link + name + PIN, which keeps working;
+- with numbers stored, the Call and WhatsApp buttons in Parents can open the right number directly. The tables above do not change for that; the note field still refuses phone numbers.
+
+## Build order (after approval, each a PR released only on "release PR N")
+1. Scorecard from today's data (no database change): principal More → Teachers, owners' School tab, team's School health. Settings for weights.
+2. Apply the SQL (owner approval in words), then teacher More → Parents: class update, calls, PTM, logs; principal's teacher page shows parent connects.
+3. Parent connect in the scorecard, This week line, weekly report section, School 360° section and monthly meeting pack.
+4. Later: link to Growth 360° renewals (families with no contact or an open concern shown as at risk), student results, mobile numbers.
+
+## Questions for the owner
+1. Approve the three tables as written?
+2. The scorecard rules and default weights above: keep or change?
+3. Should teachers see their own scorecard?
+4. Who may share a class update: any teacher of the class (proposed) or only a chosen class teacher?
+5. Keep logs for how long? Proposed: the current and previous academic session, then archived from screens.
+6. Should the School Success team read non-private notes (proposed) or only counts?
