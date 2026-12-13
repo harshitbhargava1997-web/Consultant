@@ -6,17 +6,17 @@ import {FEATURE_IDS,featureKey,featureTable,flagsOf,isOn,schoolFeatures,featureO
 const store=rows=>({get:async k=>{const r=rows.find(x=>x.key===k);return r?{value:r.value,revision:'r'}:null;},list:async p=>rows.filter(r=>r.key.startsWith(p))});
 
 test('every feature is off unless switched on for that school',async()=>{
- assert.deepEqual(FEATURE_IDS,['scorecard']);
+ assert.deepEqual(FEATURE_IDS,['scorecard','parentConnect']);
  const rows=[{key:featureKey('scorecard','Sunrise: Main'),value:{enabled:true,at:'2026-12-13T10:00:00Z',by:'u'}},
   {key:featureKey('scorecard','Hill View'),value:{enabled:false}},{key:'feature:unknown:Sunrise: Main',value:{enabled:true}},{key:'growthAddon:Sunrise: Main',value:{enabled:true}}];
  const table=featureTable(rows);
- assert.deepEqual(flagsOf(table,'Sunrise: Main'),{scorecard:true},'school names may contain a colon');
- assert.deepEqual(flagsOf(table,'Hill View'),{scorecard:false});
- assert.deepEqual(flagsOf(table,'Never set'),{scorecard:false});
+ assert.deepEqual(flagsOf(table,'Sunrise: Main'),{scorecard:true,parentConnect:false},'school names may contain a colon');
+ assert.deepEqual(flagsOf(table,'Hill View'),{scorecard:false,parentConnect:false});
+ assert.deepEqual(flagsOf(table,'Never set'),{scorecard:false,parentConnect:false});
  assert.equal(await isOn(store(rows),'scorecard','Sunrise: Main'),true);
  assert.equal(await isOn(store(rows),'scorecard','Never set'),false);
- assert.deepEqual(await schoolFeatures(store(rows),['Sunrise: Main','Never set']),{'Sunrise: Main':{scorecard:true},'Never set':{scorecard:false}});
- assert.deepEqual(await schoolFeatures({list:async()=>{throw Error('down');}},['A']),{A:{scorecard:false}},'a failed read leaves features off');
+ assert.deepEqual(await schoolFeatures(store(rows),['Sunrise: Main','Never set']),{'Sunrise: Main':{scorecard:true,parentConnect:false},'Never set':{scorecard:false,parentConnect:false}});
+ assert.deepEqual(await schoolFeatures({list:async()=>{throw Error('down');}},['A']),{A:{scorecard:false,parentConnect:false}},'a failed read leaves features off');
  assert.match(featureOff('scorecard'),/^403:Teacher scorecard is not switched on/);
 });
 

@@ -1,8 +1,11 @@
 // Per-school feature switches (owner decision, 13 December 2026): new features are off for every school until
 // Super Admin switches them on for that school, as School Growth 360° is. Stored in success_config as
-// 'feature:<id>:<school>' = {enabled, at, by}. Nothing else changes when a switch is off: data already saved stays.
+// 'feature:<id>:<school>' = {enabled, at, by, consent?}. Nothing else changes when a switch is off: data already saved stays.
 export const FEATURES={
- scorecard:{label:'Teacher scorecard',help:'Principal and coordinator: More → Teachers. School management: School and Teachers tabs. Team: Overview → Teacher scorecards.'}
+ scorecard:{label:'Teacher scorecard',help:'Principal and coordinator: More → Teachers. School management: School and Teachers tabs. Team: Overview → Teacher scorecards.'},
+ // Stores parents' names and mobile numbers: switching it on needs Super Admin to confirm the school has parents' consent.
+ parentConnect:{label:'Parent connect',help:'Teachers: More → Parents (parents’ numbers, Call and WhatsApp, call log, follow-ups). Principal, coordinator and management: More → Parent connect.',
+  consent:'The school has parents’ consent to store their names and mobile numbers for teachers to contact them.'}
 };
 export const FEATURE_IDS=Object.keys(FEATURES);
 export const FEATURE_PREFIX='feature:';

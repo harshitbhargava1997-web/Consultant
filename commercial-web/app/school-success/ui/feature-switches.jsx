@@ -16,8 +16,10 @@ export default function FeatureSwitches(){
  async function flip(school,feature,enabled){
   const label=data.features.find(f=>f.id===feature)?.label||feature;
   if(!enabled&&!window.confirm('Switch '+label+' off for '+school+'? Their screens stop showing it; nothing saved is removed.'))return;
+  const f=data.features.find(x=>x.id===feature),consent=enabled&&f?.consent?window.confirm('Switch '+label+' on for '+school+'?\n\n'+f.consent+'\n\nPress OK to confirm.'):null;
+  if(enabled&&f?.consent&&!consent)return;
   setBusy(school+'|'+feature);setError('');
-  try{await call({action:'set',school,feature,enabled});
+  try{await call({action:'set',school,feature,enabled,...(consent?{consent:true}:{})});
    setData(d=>({...d,schools:d.schools.map(s=>s.school===school?{...s,on:{...s.on,[feature]:enabled}}:s)}));}
   catch(e){setError(e.message);}finally{setBusy('');}
  }

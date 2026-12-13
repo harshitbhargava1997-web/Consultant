@@ -43,6 +43,12 @@ export async function weekLessonRows({school,teacher='',from,to}) {
     }
     return {records,reviews,notes};
 }
+// Parent connect (13 December 2026): the grade and section of one teacher's own lesson plans since a date. Only those
+// two columns are read.
+export async function teacherClassRows({school,teacher,from}) {
+    const rows=await all('teacher_records','id',{Center:'eq.'+school,FullName:'eq.'+teacher,planned_lesson_on:'gte.'+from,select:'Center,FullName,Grade,Section,planned_lesson_on'});
+    return rows.filter(r=>r.Center===school&&r.FullName===teacher&&r.planned_lesson_on>=from).map(r=>({Grade:r.Grade,Section:r.Section}));
+}
 // "Teachers active" on My day (owner decision, 30 November 2026): who planned at least one lesson in these dates,
 // within the caller's schools. Only the school, teacher and planned date are read.
 export async function weekPlanners(a,from,to) {

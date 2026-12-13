@@ -1,6 +1,10 @@
 # Parent connect and teacher scorecard: design note
 
-**Status:** 13 December 2026. **Step 1 (the scorecard from today's data) is built and released** with the default weights (owner: "keep the weights"); the weights are fixed in code for now, with no settings screen yet. Since the same day the scorecard is **off for every school until Super Admin switches it on** (School switches, below). Parent connect itself is still a proposal: none of it is built. The owner approved the tables, then asked (same day) to also store parents' names and mobile numbers and to call from the portal, so the database change was revised to **four** tables and is waiting for the owner's approval of this revised version. It is a file only (`migrations/proposed/school-parent-connect.sql`, rollback `school-parent-connect-rollback.sql`) and has **not** been applied to any live database.
+**Status:** 13 December 2026.
+- **Step 1, the scorecard, is built and released.** It is off for every school until Super Admin switches it on (School switches, below).
+- **The four tables are applied to the live database** (Supabase migration `school_parent_connect`, owner's approval in words: "yes, create the four tables").
+- **The Parents screens are built** (step 2, first part): teacher More → Parents and the school leaders' More → Parent connect, behind the **Parent connect** switch. They are not released yet.
+- **Not built yet:** the weekly class update, PTMs, Parent connect in the scorecard, and counts for the School Success team.
 **Mock-up agreed with the owner:** https://claude.ai/artifact/2q3kohPMh9yGEYdBTzzF6m (four screens, sample data).
 
 ## Why
@@ -94,7 +98,7 @@ Owner decision, 13 December 2026: new features are off for every school until Su
 - off: principals and coordinators do not see More → Teachers, school management keeps the principal's tabs (This week · Weekly · Report · Feedback · More), the scorecard route refuses the school, and the team's Teacher scorecards card lists the school by name as switched off;
 - on: as described in Screens.
 
-**Parent connect** gets its own switch with the Parents screen. Switching it on will ask Super Admin to confirm the school has parents' consent for storing their names and numbers. The academic planner and School 360° have no switch today and stay on for every school; they can be put behind a switch later if the owner wants.
+**Parent connect** has its own switch (built with the Parents screen). Switching it on asks Super Admin to confirm the school has parents' consent for storing their names and numbers. The academic planner and School 360° have no switch today and stay on for every school; they can be put behind a switch later if the owner wants.
 
 "Private" is for family matters a teacher wants only school leaders to read (the note is hidden from the School Success team; the count still shows). Wrong entries are archived by their author or a school leader, never deleted. Nothing is ever sent to an AI; photos stay the school's evidence.
 
@@ -116,7 +120,7 @@ The owner plans to add mobile numbers for teachers and students in User Manageme
 
 ## Build order (after approval, each a PR released only on "release PR N")
 1. **Built (13 December):** the scorecard from today's data, no database change: principal and coordinator More → Teachers, school management's School tab, a Teacher scorecards card under School health on the team's Overview (loaded on request, up to 40 schools). Not yet: weight settings per school, the scorecard in School 360°, the monthly meeting pack.
-2. Apply the revised SQL (owner approval in words), then teacher More → Parents: parents' numbers with Call and WhatsApp buttons, class update, call logs, PTM; principal's teacher page shows parent connects; the Parent connect switch. **Done first (13 December):** per-school switches, with the scorecard behind one.
+2. **SQL applied (13 December).** **Built (13 December):** the Parent connect switch (asks Super Admin to confirm parents' consent), teacher More → Parents (their plan classes, children from the student list or typed, parents' numbers with Call and WhatsApp buttons, a log after every contact, follow-ups, their own log) and school leaders' More → Parent connect (per-teacher counts, open follow-ups, every contact including private notes). **Still to build in this step:** the weekly class update, PTMs, and the principal's teacher page showing parent connects.
 3. Parent connect in the scorecard, This week line, weekly report section, School 360° section and monthly meeting pack.
 4. Later: link to Growth 360° renewals (families with no contact or an open concern shown as at risk), student results, mobile numbers.
 
@@ -127,3 +131,30 @@ The owner plans to add mobile numbers for teachers and students in User Manageme
 4. Who may share a class update: any teacher of the class (proposed) or only a chosen class teacher?
 5. Keep logs for how long? Proposed: the current and previous academic session, then archived from screens.
 6. Should the School Success team read non-private notes (proposed) or only counts?
+
+## What is built (13 December 2026)
+**Teacher, More → Parents.** This entry shows only when Parent connect is switched on for the school.
+- **Classes.** The teacher's classes come from their own lesson plans in the last 120 days. A plan with no section (for example "Nursery") covers every listed section of that grade.
+- **Children.** Children come from the school's student list. Those never contacted are shown first, with "Last: date · kind · result" for the rest. If a class has no list, the teacher types a first name.
+- **Parents.** **Add parent** saves a name, relation, a 10-digit mobile number (+91, spaces and dashes are accepted) and whether this is the main contact.
+- **Call and WhatsApp.** These open the teacher's phone. The number is shown masked on screen (98••••••10).
+- **After a contact.** "How did it go?" opens with: what it was (Call, WhatsApp, Meeting), the result, a topic, one line (no phone numbers), the date (last 30 days), an optional follow-up date and a Private tick box.
+- **Follow-ups and log.** Open follow-ups have a **Done** button. The teacher's own contacts from the last 100 days are listed, and each can be removed (archived).
+
+**Principal, coordinator, school management: More → Parent connect.** This entry also shows only when Parent connect is switched on.
+- **Dates:** last 30 days, this month or last month.
+- **Teachers table:** contacts, calls, spoke, WhatsApp, families reached and open follow-ups. Tapping a teacher filters the lists.
+- **Open follow-ups**, and every contact with its note. Private notes are included and marked.
+
+**Server** (`api/school-success/parents`, `lib/parent-connect.js`, `lib/parent-connect-store.js`):
+- When the switch is off, every action except `status` is refused.
+- A teacher can use only their own plan classes. A child picked from the list must be on that class's list.
+- A teacher changes only their own entries, though any teacher of the class can remove a wrong number.
+- School leaders see their school only. The School Success team and consultants get 403 until the team view is built.
+- Saves are sent once, so a dropped connection cannot log the same call twice. Nothing is deleted, and names, numbers and notes are never written to logs.
+
+**Checked:**
+- Unit tests (`tests/success-parent-connect.test.mjs`).
+- A phone-sized browser run of the real route and storage code on a throwaway local Postgres with the applied SQL. It covered: add a parent, Call, log with a follow-up, a phone number in the note refused, follow-up Done, the principal's view, another class refused, the team refused. There were no page errors and no sideways scrolling.
+
+**Not checked:** a click-through on the live site.

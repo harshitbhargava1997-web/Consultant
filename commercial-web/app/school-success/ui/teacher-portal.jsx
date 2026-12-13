@@ -15,6 +15,7 @@ import OnboardingVideo, {videoApi, TrainingButton, TrainingSheet} from './onboar
 import SchoolSharingLinks from './school-sharing-links';
 import LessonEvidence from './lesson-evidence';
 import {SchoolCalendar} from './school-calendar';
+import {TeacherParents} from './parents';
 import TeacherGrowth, {GrowthButton} from './growth-teacher';
 import {VisitFeedback} from './classroom-visits';
 import {unnotedCount} from '@/lib/school-success/classroom-visits';
@@ -91,8 +92,12 @@ export default function TeacherPortal({ data, school, refresh }) {
     useEffect(() => { setSummary(null); if (language) void loadSummary(); }, [selectedSchool, teacherValue, language]);
     // Library pilot (30 November 2026): the Library tab shows only when Super Admin has turned the pilot on for this teacher.
     const [libraryOpen, setLibraryOpen] = useState(false);
+    // Parent connect (13 December 2026): More → Parents shows only when it is switched on for the school.
+    const [parentsOpen, setParentsOpen] = useState(false);
     // The school's published academic planner (School calendar), loaded once for the Home line.
     const [calendar, setCalendar] = useState(null);
+    // Reads retry; saves are sent once so a dropped connection never logs the same call twice.
+    const parentsApi = body => requestJson(() => successFetch('/api/school-success/parents', {method: 'POST', headers: {'Content-Type': 'application/json', ...contextHeaders()}, body: JSON.stringify(body)}), {attempts: body.action === 'status' || body.action === 'home' ? 3 : 1});
     const calendarApi = () => requestJson(() => successFetch('/api/school-success/academic-planner', {method: 'POST', headers: {'Content-Type': 'application/json', ...contextHeaders()}, body: JSON.stringify({action: 'calendar'})}));
     // School Growth 360°: the Growth button while a campaign the teacher is on runs (8 December 2026). Silent when the
     // school does not have the add-on or nothing is running.
@@ -105,6 +110,7 @@ export default function TeacherPortal({ data, school, refresh }) {
     const [visitNew, setVisitNew] = useState(0);
     useEffect(() => { setVisitNew(0); if (!schoolLink || !teacherValue) return; let live = true; requestJson(() => successFetch('/api/school-success/classroom-visits', {method: 'POST', headers: {'Content-Type': 'application/json', ...contextHeaders()}, body: JSON.stringify({action: 'mine'})})).then(r => { if (live) setVisitNew(unnotedCount(r.visits)); }).catch(() => {}); return () => { live = false; }; }, [schoolLink, teacherValue]);
     const myGrades = [...new Set((summary?.lessons || []).flatMap(l => l.periods || []).map(p => p.grade).filter(Boolean))];
+    useEffect(() => { setParentsOpen(false); if (!schoolLink || !teacherValue) return; let live = true; parentsApi({action: 'status'}).then(v => { if (live) setParentsOpen(Boolean(v?.on)); }).catch(() => {}); return () => { live = false; }; }, [schoolLink, teacherValue]);
     useEffect(() => { setLibraryOpen(false); if (!schoolLink || !teacherValue) return; let live = true; successFetch('/api/school-success/library').then(r => r.ok ? r.json() : null).then(v => { if (live) setLibraryOpen(Boolean(v?.open)); }).catch(() => {}); return () => { live = false; }; }, [schoolLink, teacherValue]);
     // Training videos (1 December 2026): a Training button in the top bar lists the walkthrough and the lesson plan
     // training video; neither is a gate after the first walkthrough.
@@ -202,11 +208,12 @@ export default function TeacherPortal({ data, school, refresh }) {
          {mode === 'evidence' && <div id="lesson-evidence"><LessonEvidence language={language} key={selectedSchool + '|' + teacherValue + '|' + resumeToken} token={resumeToken} headers={contextHeaders} uploadsEnabled={data.uploadsEnabled} school={selectedSchool} teacher={teacherValue} compactSearch lessonChoices={summary?.lessons} onPickLesson={token => openLesson(token)} initialPeriod={evPeriod} onReadPlan={readPlan} onHome={() => go('')} nextLesson={next && { badge: dayLabel(next.plannedOn, language).split(',')[0], title: label(next.periods[0] || {}) + (next.periods.length > 1 ? ' +' + (next.periods.length - 1) : ''), subtitle: (next.periods[0]?.topic || '') + ' · ' + t('Read plan','योजना पढ़ें'), onOpen: () => readPlan(next.resumeToken, 0, next.periods[0]) }} onSaved={async () => { void loadSummary(); }}/></div>}
          {mode === 'growth' && growth && <TeacherGrowth home={growth} api={growthApi} language={language} onBack={() => go('')} reload={loadGrowth}/>}
          {mode === 'calendar' && <SchoolCalendar load={calendarApi} grades={myGrades} school={selectedSchool} language={language} today={summary?.today || day()} onBack={() => go('')}/>}
+         {mode === 'parents' && parentsOpen && <TeacherParents key={selectedSchool + '|' + teacherValue} api={parentsApi} language={language} onBack={() => go('')}/>}
          {mode === 'library' && libraryOpen && <LibraryReader key={selectedSchool + '|' + teacherValue} onEvidence={() => go('evidence')} planApi={planApi}/>}
          {mode === 'feedback' && <div className="ta-feedback">{schoolLink && teacherValue && <VisitFeedback language={language} contextHeaders={contextHeaders} onCount={setVisitNew}/>}<FeedbackCard summary={summary} language={language} who={who} onOpen={token => readPlan(token, 0)} onNote={noteFeedback} filters/></div>}
          {mode === 'preparation' && <LessonPlanForm key={draftKey} language={language} plan={plan} setPlan={setPlan} identity={identity} submit={submit} busy={busy} error={error} canSave={!!selectedSchool && !!teacherValue} draftStatus={draftStatus} today={day()} savedLessons={summary?.lessons || []} onReadSaved={schoolLink ? readPlan : null} dayApi={selectedSchool && teacherValue ? dayApi : undefined} plannerItems={calendar?.published?.items} plannerGrades={myGrades}/>}
          {mode !== 'preparation' && error && <div className="alert error" role="alert">{error}</div>}
-         <TabBar mode={mode} onGo={tab} badge={mode === 'feedback' ? 0 : newFeedbackCount(summary, who) + visitNew} language={language} disabled={!!busy} library={libraryOpen}/>
+         <TabBar mode={mode} onGo={tab} badge={mode === 'feedback' ? 0 : newFeedbackCount(summary, who) + visitNew} language={language} disabled={!!busy} library={libraryOpen} parents={parentsOpen}/>
          {trainingSheet && <TrainingSheet items={trainingItems} language={language} onClose={() => setTrainingSheet(false)} onPlay={kind => { setTrainingSheet(false); if (kind === 'walkthrough') setVideo(v => ({ ...v, replay: true })); else setTraining(x => ({ ...x, open: true })); }}/>}
          <ProfileSheet open={sheet} onClose={() => setSheet(false)} name={teacherValue} school={selectedSchool} language={language} onLanguage={chooseLanguage} onChangePin={() => { setSheet(false); setPinNotice(''); setPinPanel(true); requestAnimationFrame(() => top.current?.scrollIntoView({ block: 'start' })); }} onLogout={() => { setSheet(false); void signOut(); }} onVideo={video.id ? () => { setSheet(false); setVideo(v => ({ ...v, replay: true })); } : undefined}/>
         </div>;

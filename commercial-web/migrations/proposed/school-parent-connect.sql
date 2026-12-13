@@ -1,5 +1,5 @@
--- PROPOSAL ONLY: Parent connect (teachers' contact with families) for School Success schools. NOT APPLIED.
--- Do not run until the owner approves it in words. Design and reasons: docs/school-success-parent-connect.md.
+-- Parent connect (teachers' contact with families) for School Success schools.
+-- APPLIED to the live database on 13 December 2026 (Supabase migration school_parent_connect, owner's approval in words: "yes, create the four tables"). Do not run again.
 -- Rollback: school-parent-connect-rollback.sql.
 --
 -- Rules followed (as for every School Success table):

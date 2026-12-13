@@ -91,7 +91,7 @@ test('the principal home no longer repeats the old lists; bottom tabs This week,
  const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
  for(const gone of ['New evidence to review','Lesson plans</h3>','Feedback given','No plan yet</h3>'])assert.ok(!src.includes(gone),gone+' removed');
  for(const tab of ["'This week'","'Weekly'","'Report'","'Feedback'","'More'"])assert.ok(src.includes(tab),tab+' tab');
- assert.match(src,/Day-wise review<small>/);assert.match(src,/Academic planner<small>/);assert.match(src,/Classroom visits<small>/);assert.match(src,/UNDER_MORE=\['day','visits','planner','growth','teachers'\]/);assert.match(src,/<ClassroomVisits school=\{school\} roster=\{data\.roster\|\|\[\]\} lessons=\{lessons\} compact\/>/);
+ assert.match(src,/Day-wise review<small>/);assert.match(src,/Academic planner<small>/);assert.match(src,/Classroom visits<small>/);assert.match(src,/UNDER_MORE=\['day','visits','planner','growth','teachers','parents'\]/);assert.match(src,/<ClassroomVisits school=\{school\} roster=\{data\.roster\|\|\[\]\} lessons=\{lessons\} compact\/>/);
  assert.match(src,/No plan yet/,'shown as a flag on the teacher');
  assert.match(src,/Weekly reviews<\/option>/);assert.match(src,/Period reviews<\/option>/);
 });
@@ -100,7 +100,7 @@ test('scorecards: principals open More → Teachers; school management opens on 
  const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
  assert.match(src,/TABS=\[\['home',House,'This week'\],\['weekly',CalendarRange,'Weekly'\],\['report',ChartColumn,'Report'\],\['feedback',MessageSquareText,'Feedback'\],\['more',Ellipsis,'More'\]\]/,'principal bar unchanged');
  assert.match(src,/OWNER_TABS=\[\['school',School,'School'\],\['teachers',Users,'Teachers'\],\['report',ChartColumn,'Report'\],\['more',Ellipsis,'More'\]\]/);
- assert.match(src,/OWNER_MORE=\['home','weekly','feedback','day','visits','planner','growth'\]/);
+ assert.match(src,/OWNER_MORE=\['home','weekly','feedback','day','visits','planner','growth','parents'\]/);
  assert.match(src,/isOwner=actor=>actor\?\.title==='School management'/);
  assert.match(src,/Teachers<small>Each teacher’s scorecard<\/small>/);
  // Off until Super Admin switches the scorecard on for the school: owners then keep the principal's tabs.

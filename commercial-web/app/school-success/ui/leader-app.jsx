@@ -5,7 +5,7 @@
 // subject-wise review (with period reviews alongside) and the Feedback list (weekly and period reviews, with the
 // teacher's "Noted"). Reads the same school-scoped data as before.
 import {useEffect,useMemo,useState} from 'react';
-import {CalendarDays,ChevronRight,CircleCheck,KeyRound,LogOut,X,MessageSquareText,ArrowLeft,RefreshCw,House,CalendarRange,CalendarCheck2,FileDown,ChartColumn,Ellipsis,CalendarHeart,ClipboardCheck,Megaphone,Users,School} from 'lucide-react';
+import {CalendarDays,ChevronRight,CircleCheck,KeyRound,LogOut,X,MessageSquareText,ArrowLeft,RefreshCw,House,CalendarRange,CalendarCheck2,FileDown,ChartColumn,Ellipsis,CalendarHeart,ClipboardCheck,Megaphone,Users,School,Phone} from 'lucide-react';
 import {buildLessonRecords,formatDay} from '@/lib/school-success/lesson-records';
 import {MAX_RANGE_DAYS,rangeFor,initials,leaderHome,feedbackItems,subjectLabel} from '@/lib/school-success/leader-home';
 import {weekRange} from '@/lib/school-success/day-periods';
@@ -16,6 +16,7 @@ import LeaderReport from './leader-report';
 import AcademicPlanner from './academic-planner';
 import ClassroomVisits from './classroom-visits';
 import Growth from './growth';
+import {LeaderParents} from './parents';
 import {ScorecardTeachers,ScorecardSchool} from './scorecard';
 import {browserClient} from '@/lib/supabase';
 
@@ -27,12 +28,12 @@ const plural=(n,one,many)=>n+' '+(n===1?one:many);
 const TABS=[['home',House,'This week'],['weekly',CalendarRange,'Weekly'],['report',ChartColumn,'Report'],['feedback',MessageSquareText,'Feedback'],['more',Ellipsis,'More']];
 // Classroom visits joined More on 7 December 2026 (principals and coordinators record visits for their school).
 // School Growth 360° joined More on 8 December 2026 (only shown when the school has the add-on; the screen says so).
-const UNDER_MORE=['day','visits','planner','growth','teachers'];
+const UNDER_MORE=['day','visits','planner','growth','teachers','parents'];
 // Teacher scorecards (owner decision, 13 December 2026): principals and coordinators open them under More → Teachers,
 // so their bar is unchanged; school management opens on a School tab, and their This week, Weekly and Feedback move
 // under More.
 const OWNER_TABS=[['school',School,'School'],['teachers',Users,'Teachers'],['report',ChartColumn,'Report'],['more',Ellipsis,'More']];
-const OWNER_MORE=['home','weekly','feedback','day','visits','planner','growth'];
+const OWNER_MORE=['home','weekly','feedback','day','visits','planner','growth','parents'];
 const isOwner=actor=>actor?.title==='School management';
 // The scorecard shows only when Super Admin has switched it on for the school (features.js). When it is off, school
 // management gets the principal's tabs, as before the scorecard.
@@ -80,7 +81,7 @@ export default function LeaderApp({data,refresh}){
   <button type="button" className="ta-opt" onClick={()=>{setSheet(false);setView('pdf');}}><span className="ta-opt-icon"><FileDown size={18}/></span><span className="ta-opt-label">Download lesson PDF</span><ChevronRight size={18}/></button>
   <button type="button" className="ta-opt" onClick={()=>{setSheet(false);setView('pins');}}><span className="ta-opt-icon"><KeyRound size={18}/></span><span className="ta-opt-label">Teacher PINs</span><ChevronRight size={18}/></button>
   <button type="button" className="ta-opt danger" onClick={()=>void signOut()}><span className="ta-opt-icon"><LogOut size={18}/></span><span className="ta-opt-label">Sign out</span></button></div></>;
- const scOn=scorecardOn(data,school),owner=isOwner(actor)&&scOn,tabs=owner?OWNER_TABS:TABS,shownTab=(owner?OWNER_MORE:UNDER_MORE).includes(tab)?'more':tab;
+ const scOn=scorecardOn(data,school),pcOn=Boolean(data.features?.[school]?.parentConnect),owner=isOwner(actor)&&scOn,tabs=owner?OWNER_TABS:TABS,shownTab=(owner?OWNER_MORE:UNDER_MORE).includes(tab)?'more':tab;
  const tabBar=<nav className="ta-tabs" aria-label="Principal menu">{tabs.map(([k,Icon,l])=><button type="button" key={k} aria-current={shownTab===k&&!view?'page':undefined} className={'ta-tab'+(shownTab===k&&!view?' on':'')} onClick={()=>{if(k==='more'){setMore(true);return;}setTab(k);setView('');}}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='home'&&home.awaiting>0&&<span className="ta-badge">{home.awaiting}</span>}</button>)}</nav>;
  const pick=k=>{setMore(false);setTab(k);setView('');window.scrollTo?.(0,0);};
  const moreEl=more&&<><div className="ta-sheet-bg" onClick={()=>setMore(false)}/><div className="ta-sheet ta-more-sheet" role="dialog" aria-modal="true" aria-label="More"><div className="ta-grab"/><button type="button" className="ta-sheet-x icon" aria-label="Close" onClick={()=>setMore(false)}><X size={18}/></button>
@@ -90,6 +91,7 @@ export default function LeaderApp({data,refresh}){
    <button type="button" className="ta-opt" onClick={()=>pick('weekly')}><span className="ta-opt-icon"><CalendarRange size={18}/></span><span className="ta-opt-label">Weekly review<small>One subject’s week</small></span><ChevronRight size={18}/></button>
    <button type="button" className="ta-opt" onClick={()=>pick('feedback')}><span className="ta-opt-icon"><MessageSquareText size={18}/></span><span className="ta-opt-label">Feedback<small>Reviews given and whether teachers tapped Noted</small></span><ChevronRight size={18}/></button>
   </>:scOn&&<button type="button" className="ta-opt" onClick={()=>pick('teachers')}><span className="ta-opt-icon"><Users size={18}/></span><span className="ta-opt-label">Teachers<small>Each teacher’s scorecard</small></span><ChevronRight size={18}/></button>}
+  {pcOn&&<button type="button" className="ta-opt" onClick={()=>pick('parents')}><span className="ta-opt-icon"><Phone size={18}/></span><span className="ta-opt-label">Parent connect<small>Teachers’ calls and messages with families</small></span><ChevronRight size={18}/></button>}
   <button type="button" className="ta-opt" onClick={()=>pick('day')}><span className="ta-opt-icon"><CalendarDays size={18}/></span><span className="ta-opt-label">Day-wise review<small>Every period of one teacher’s day</small></span><ChevronRight size={18}/></button>
   <button type="button" className="ta-opt" onClick={()=>pick('visits')}><span className="ta-opt-icon"><ClipboardCheck size={18}/></span><span className="ta-opt-label">Classroom visits<small>Observe a class and share feedback with the teacher</small></span><ChevronRight size={18}/></button>
   <button type="button" className="ta-opt" onClick={()=>pick('planner')}><span className="ta-opt-icon"><CalendarHeart size={18}/></span><span className="ta-opt-label">Academic planner<small>Exams, holidays and activities for the year</small></span><ChevronRight size={18}/></button>
@@ -103,6 +105,7 @@ export default function LeaderApp({data,refresh}){
  if(tab==='growth')return shell(<>{title('School Growth 360°','Enquiries · campaigns · form links')}<Growth school={school} compact/></>);
  if(tab==='planner')return shell(<>{title('Academic planner','Plan the year · teachers see what you publish')}<AcademicPlanner school={school} compact/></>);
  const openFeedback=teacher=>{setCustom({from:addDays(today,-29),to:today});setFilter('range');setFb(f=>({...f,teacher}));go('feedback');};
+ if(tab==='parents'&&pcOn)return shell(<>{title('Parent connect','Teachers’ calls and messages with families')}<LeaderParents school={school}/></>);
  if(tab==='teachers'&&scOn)return shell(<>{title('Teachers','Scorecards · weakest first')}<ScorecardTeachers school={school} onOpenFeedback={openFeedback} onOpenDay={t=>openDay(t,today)}/></>);
  if(tab==='school'&&scOn)return shell(<>{title(school||'School','School scorecard')}<ScorecardSchool school={school} onOpenTeachers={()=>go('teachers')}/></>);
  if(tab==='report')return shell(<>{title('Weekly report','From your School Success team')}<LeaderReport school={school}/></>);

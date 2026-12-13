@@ -10,7 +10,7 @@ const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 // switch one feature on or off for one school. Every change is written to the audit log.
 const request=z.discriminatedUnion('action',[
  z.object({action:z.literal('list')}).strict(),
- z.object({action:z.literal('set'),school:z.string().trim().min(1).max(200),feature:z.enum(FEATURE_IDS),enabled:z.boolean()}).strict()
+ z.object({action:z.literal('set'),school:z.string().trim().min(1).max(200),feature:z.enum(FEATURE_IDS),enabled:z.boolean(),consent:z.literal(true).optional()}).strict()
 ]);
 const audit=(a,action,record)=>database().prepare('INSERT INTO portal_audit(id,actor,action,record,created) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),a.email||a.name||'super-admin',action,record,new Date().toISOString()).run();
 
@@ -25,14 +25,15 @@ export async function POST(req){
    if(input.action==='list'){
     const [schools,rows]=await Promise.all([moduleSchools(),cfg.list(FEATURE_PREFIX)]);
     const table=featureTable(rows);
-    return Response.json({features:FEATURE_IDS.map(id=>({id,label:FEATURES[id].label,help:FEATURES[id].help})),
+    return Response.json({features:FEATURE_IDS.map(id=>({id,label:FEATURES[id].label,help:FEATURES[id].help,consent:FEATURES[id].consent||null})),
      schools:schools.map(school=>({school,on:flagsOf(table,school)}))},{headers});
    }
    if(!(await moduleSchools()).includes(input.school))throw Error('Choose a school from the School Success directory');
+   if(input.enabled&&FEATURES[input.feature].consent&&!input.consent)throw Error('Confirm that the school has parents’ consent before switching '+FEATURES[input.feature].label+' on.');
    const key=featureKey(input.feature,input.school),now=new Date().toISOString();
    for(let i=0;i<5;i++){
     const cur=await cfg.get(key);
-    if(await cfg.put(key,{enabled:input.enabled,at:now,by:a.userId||'super-admin'},cur?cur.revision:null)){
+    if(await cfg.put(key,{enabled:input.enabled,at:now,by:a.userId||'super-admin',...(input.enabled&&input.consent?{consent:true}:{})},cur?cur.revision:null)){
      await audit(a,FEATURES[input.feature].label+(input.enabled?' switched on':' switched off'),key);
      return Response.json({school:input.school,feature:input.feature,enabled:input.enabled},{headers});
     }
