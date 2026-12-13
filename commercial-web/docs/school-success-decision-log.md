@@ -262,3 +262,11 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Built with no database change: counted when read from lesson plans, evidence, weekly and period reviews, shared classroom visits and Noted. Parent connect shows "Coming next" and is left out of the overall until it exists. Areas with fewer than 3 items show "Not enough data"; their weight is shared by the others.
 - Placement as agreed: principals and coordinators keep their tab bar and find **More → Teachers**; school management opens on **School · Teachers · Report · More** (This week, Weekly and Feedback moved under More for them); the team gets a **Teacher scorecards** card under School health.
 - Wording: below 50 "Low: …", 50–74 "Watch: …", 75 and above "On track".
+
+## 13 December: Everything new off until switched on; parents' numbers and Call from the portal
+- **Owner:** "all these things which we have created newly now, it should be off by default from the super admins … toggle option should be there", and "put the scorecard behind a switch".
+- **Built:** per-school feature switches in `success_config` (`feature:<feature>:<school>`), a Super Admin route with an audit entry for every change, and a School switches card on Super Admin's Overview. The teacher scorecard is the first switch: off for every school until switched on, including the schools that saw it after the release of PR 123.
+- **Owner:** parents' names and phone numbers may be stored (optional), and teachers should call from the portal and then log the call.
+- **Decided:** a fourth table, `parent_contacts` (name, relation, one 10-digit mobile number per row, one primary per child, archived not deleted). Call and WhatsApp buttons dial from the teacher's phone; calls inside the browser would need a paid calling provider and are not planned now. Numbers are shown to the class's teachers and school leaders only, not to the School Success team. The note field still refuses phone numbers.
+- **Not applied:** the revised SQL waits for the owner's approval in words, because the approval given earlier covered three tables.
+

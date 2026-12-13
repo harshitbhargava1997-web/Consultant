@@ -9,6 +9,7 @@ import {loadPlanChanges} from '@/lib/school-success/plan-change-store';
 import {feedbackItems} from '@/lib/school-success/leader-home';
 import {listVisits} from '@/lib/school-success/classroom-visits-store';
 import {schoolScorecard,MAX_DAYS} from '@/lib/school-success/scorecard';
+import {isOn,featureOff,featureTable,FEATURE_PREFIX} from '@/lib/school-success/features';
 export const runtime='nodejs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const istToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
@@ -16,6 +17,7 @@ const istToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata
 //   school  {school, from, to}    → every teacher of the school and the school as a whole
 //   schools {schools, from, to}   → one row per school (School Success team: Super Admin, consultants for their schools)
 // School leaders (principal, coordinator, school management) read their own school; teachers cannot read scorecards.
+// Off for every school until Super Admin switches 'Teacher scorecard' on for it (features.js, 13 December 2026).
 const day=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(s=>Number.isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s,'Choose a valid date');
 const name=z.string().trim().min(1).max(200);
 const dates={from:day,to:day};
@@ -43,12 +45,13 @@ export async function POST(req){
    if(a.role!=='admin')throw Error('403:Scorecards are for school leaders and the School Success team.');
    let body;try{body=await req.json();}catch{throw Error('Invalid request');}
    const input=request.parse(body),today=istToday(),to=input.to>today?today:input.to;
-   if(input.action==='school'){assertSchool(a,input.school);return Response.json(await scoreSchool(input.school,input.from,to,today),{headers});}
+   if(input.action==='school'){assertSchool(a,input.school);if(!await isOn(configStore(service()),'scorecard',input.school))throw Error(featureOff('scorecard'));return Response.json(await scoreSchool(input.school,input.from,to,today),{headers});}
    if(a.leader)throw Error('403:Only the School Success team compares schools.');
    const schools=[...new Set(input.schools)];for(const s of schools)assertSchool(a,s);
-   const rows=[];
-   for(let i=0;i<schools.length;i+=3){
-    const part=await Promise.all(schools.slice(i,i+3).map(async school=>{
+   const table=featureTable(await configStore(service()).list(FEATURE_PREFIX)),on=schools.filter(s=>table[s]?.scorecard?.enabled);
+   const rows=schools.filter(s=>!on.includes(s)).map(school=>({school,off:true}));
+   for(let i=0;i<on.length;i+=3){
+    const part=await Promise.all(on.slice(i,i+3).map(async school=>{
      try{const s=await scoreSchool(school,input.from,to,today);return {school,...s.school};}
      catch{return {school,error:'Could not be counted. Try again.'};}}));
     rows.push(...part);

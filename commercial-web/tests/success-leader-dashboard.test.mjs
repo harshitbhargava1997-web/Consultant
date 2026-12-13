@@ -103,6 +103,11 @@ test('scorecards: principals open More → Teachers; school management opens on 
  assert.match(src,/OWNER_MORE=\['home','weekly','feedback','day','visits','planner','growth'\]/);
  assert.match(src,/isOwner=actor=>actor\?\.title==='School management'/);
  assert.match(src,/Teachers<small>Each teacher’s scorecard<\/small>/);
+ // Off until Super Admin switches the scorecard on for the school: owners then keep the principal's tabs.
+ assert.match(src,/scorecardOn=\(data,school\)=>Boolean\(data\.features\?\.\[school\]\?\.scorecard\)/);
+ assert.match(src,/owner=isOwner\(actor\)&&scOn,tabs=owner\?OWNER_TABS:TABS/);
+ assert.match(src,/:scOn&&<button type="button" className="ta-opt" onClick=\{\(\)=>pick\('teachers'\)\}>/);
+ assert.match(src,/if\(tab==='teachers'&&scOn\)/);assert.match(src,/if\(tab==='school'&&scOn\)/);
 });
 
 test('principal date chips are Today, This week and Dates; the home counts never run on empty dates',()=>{

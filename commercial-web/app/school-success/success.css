@@ -959,3 +959,8 @@
 .success-app .sc-why{display:block;color:var(--muted);font-size:12px;font-weight:400;white-space:normal}
 .success-app .sc-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#c8d0cc}.success-app .sc-dot.green{background:#2b6d55}.success-app .sc-dot.amber{background:#c58a35}.success-app .sc-dot.red{background:#c4473c}
 @media(max-width:420px){.success-app .sc-bar{grid-template-columns:100px minmax(0,1fr) 28px}}
+/* School switches (Super Admin, 13 December 2026) */
+.fs-help{margin:.25rem 0 .75rem;padding-left:1.1rem;color:var(--muted,#5b6472);font-size:.85rem}
+.fs-search{width:100%;max-width:320px;margin:0 0 .6rem;padding:.45rem .6rem;border:1px solid var(--line,#d9dee5);border-radius:8px;font:inherit}
+.success-app .fs-toggle{display:inline-flex;flex-direction:row;align-items:center;gap:.45rem;margin:0;cursor:pointer;font-size:.85rem}
+.success-app .fs-toggle input{margin:0;width:1.05rem;height:1.05rem;accent-color:#1f7a4d}

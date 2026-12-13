@@ -26,6 +26,8 @@ import { inReportPeriod } from '@/lib/school-success/lesson-plan-items';
 import { listVisits } from '@/lib/school-success/classroom-visits-store';
 import { observationEntry } from '@/lib/school-success/classroom-visits';
 import { assertMemberEmailFree } from '@/lib/school-success/module-access';
+// Per-school feature switches (13 December 2026): school leaders' screens show a feature only when it is switched on.
+import { schoolFeatures } from '@/lib/school-success/features';
 async function hash(s) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(x => x.toString(16).padStart(2, '0')).join(''); }
 async function handlerGET(req) {
     try {
@@ -45,6 +47,7 @@ async function handlerGET(req) {
         const plannerTask = admin ? Promise.resolve().then(() => configStore(service()).list(SUMMARY_PREFIX)).catch(() => []) : Promise.resolve([]);
         // Shared classroom visits (7 December 2026) join the old observations in reports; a failed read never stops the portal.
         const visitTask = admin ? Promise.resolve().then(() => listVisits(configStore(service()), { schools: a.allowedSchools || null, from, to, viewer: { kind: 'leader', owner: '-' } })).catch(() => []) : Promise.resolve([]);
+        const featureTask = a.leader ? schoolFeatures(configStore(service()), a.allowedSchools || []) : Promise.resolve(undefined);
         const [mapped,localRows,saved,allMemberRows,archiveRows,config,crmArchive]=await Promise.all([
          mappedTask,admin?db.prepare("SELECT * FROM portal_entries WHERE kind='school'").all():{results:[]},
          admin?db.prepare("SELECT value FROM portal_config WHERE key='reportSettings'").first():null,
@@ -71,7 +74,7 @@ async function handlerGET(req) {
         // Written after-class reflections are small server-built documents in the lesson's evidence folder;
         // attach their text for the records this caller is already allowed to read.
         await attachReflectionText([...visibleEntries, ...(archivedEntries || [])], reflectionFetcher({ base: publicBase(), get: (key, url) => r2UploadsConfigured(config) ? r2Request(config, key, 'GET') : fetch(url, { signal: AbortSignal.timeout(8000) }) }));
-        return streamJson({ actor: {...a,allowedSchools:undefined,userId:undefined}, entries: visibleEntries, members, directory, crmArchive: a.role === 'admin' && !a.leader ? { createdAt: crmArchive.createdAt, count: crmArchive.ids.length } : undefined, archivedEntries, archivedRoster: a.role === 'admin' ? roster.filter(r => isArchived(archives, r.school, r.name)) : undefined, roster: a.role === 'admin' ? activeRoster : a.role === 'school-teacher' ? a.teachers.map((name) => ({ name, school: a.school })) : [], source: 'Vision · School Success', period: { from, to }, counts: a.role === 'admin' ? mapped.counts : undefined, reportSettings: a.role === 'admin' ? reportSettings : undefined, calendars: a.role === 'admin' ? calendars : undefined, uploadsEnabled: r2UploadsConfigured(config), mediaPublicBase: publicBase(), teacherSubmissionsEnabled: true, importsEnabled: a.role === 'admin' }, { headers: { 'Cache-Control': 'no-store','Server-Timing':`auth;dur=${(authDone-started).toFixed(1)}, data;dur=${(dataDone-authDone).toFixed(1)}, total;dur=${(performance.now()-started).toFixed(1)}` } });
+        return streamJson({ actor: {...a,allowedSchools:undefined,userId:undefined}, entries: visibleEntries, members, directory, features: await featureTask, crmArchive: a.role === 'admin' && !a.leader ? { createdAt: crmArchive.createdAt, count: crmArchive.ids.length } : undefined, archivedEntries, archivedRoster: a.role === 'admin' ? roster.filter(r => isArchived(archives, r.school, r.name)) : undefined, roster: a.role === 'admin' ? activeRoster : a.role === 'school-teacher' ? a.teachers.map((name) => ({ name, school: a.school })) : [], source: 'Vision · School Success', period: { from, to }, counts: a.role === 'admin' ? mapped.counts : undefined, reportSettings: a.role === 'admin' ? reportSettings : undefined, calendars: a.role === 'admin' ? calendars : undefined, uploadsEnabled: r2UploadsConfigured(config), mediaPublicBase: publicBase(), teacherSubmissionsEnabled: true, importsEnabled: a.role === 'admin' }, { headers: { 'Cache-Control': 'no-store','Server-Timing':`auth;dur=${(authDone-started).toFixed(1)}, data;dur=${(dataDone-authDone).toFixed(1)}, total;dur=${(performance.now()-started).toFixed(1)}` } });
     }
     catch (e) {
         return failure(e);
