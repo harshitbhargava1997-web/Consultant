@@ -4,6 +4,7 @@
 import {useMemo,useState} from 'react';
 import {successFetch} from '@/lib/school-success/client';
 import {ScorecardSchools} from './scorecard';
+import FeatureSwitches from './feature-switches';
 import {actionItems,schoolHealth,healthLabel,dayCounts,toConnect,notReachedSchools,callsText,callsThisWeek,consultantIndex,filterSchools,phoneLinks,schoolContact,addDays,UNASSIGNED,periodActivity} from '@/lib/school-success/my-day';
 import {presetRange,rangeText} from '@/lib/school-success/periods';
 import {schoolWeek,closedCall} from '@/lib/school-success/crm';
@@ -211,6 +212,7 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
   </section>
   <section className="card"><Connect/></section></div>
   <Health showConsultant={isSuper}/>
-  <ScorecardSchools schools={scope}/></>}
+  <ScorecardSchools schools={scope}/>
+  {isSuper&&<FeatureSwitches/>}</>}
  </div>;
 }

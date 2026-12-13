@@ -262,3 +262,20 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Built with no database change: counted when read from lesson plans, evidence, weekly and period reviews, shared classroom visits and Noted. Parent connect shows "Coming next" and is left out of the overall until it exists. Areas with fewer than 3 items show "Not enough data"; their weight is shared by the others.
 - Placement as agreed: principals and coordinators keep their tab bar and find **More → Teachers**; school management opens on **School · Teachers · Report · More** (This week, Weekly and Feedback moved under More for them); the team gets a **Teacher scorecards** card under School health.
 - Wording: below 50 "Low: …", 50–74 "Watch: …", 75 and above "On track".
+
+## 13 December: Everything new off until switched on; parents' numbers and Call from the portal
+- **Owner:** "all these things which we have created newly now, it should be off by default from the super admins … toggle option should be there", and "put the scorecard behind a switch".
+- **Built:** per-school feature switches in `success_config` (`feature:<feature>:<school>`), a Super Admin route with an audit entry for every change, and a School switches card on Super Admin's Overview. The teacher scorecard is the first switch: off for every school until switched on, including the schools that saw it after the release of PR 123.
+- **Owner:** parents' names and phone numbers may be stored (optional), and teachers should call from the portal and then log the call.
+- **Decided:** a fourth table, `parent_contacts` (name, relation, one 10-digit mobile number per row, one primary per child, archived not deleted). Call and WhatsApp buttons dial from the teacher's phone; calls inside the browser would need a paid calling provider and are not planned now. Numbers are shown to the class's teachers and school leaders only, not to the School Success team. The note field still refuses phone numbers.
+- **Not applied:** the revised SQL waits for the owner's approval in words, because the approval given earlier covered three tables.
+
+
+## 13 December: Parent connect tables applied; Parents screens built
+- **Owner:** "yes, create the four tables and build Parents screen".
+- **Applied:** `parent_contacts`, `parent_connect_logs`, `parent_class_updates` and `parent_ptm_sessions` in the live database (Supabase migration `school_parent_connect`). Row-level security is on with no policies, so only the server's service role can read or write them. They hold no rows until a school uses the screens.
+- **Built:**
+  - **Parent connect switch:** off for every school. Switching it on asks Super Admin to confirm that the school has parents' consent to store names and numbers, and that confirmation is stored with the switch.
+  - **Teacher, More → Parents:** classes from their own lesson plans; Call and WhatsApp open the teacher's phone and then ask "How did it go?"; follow-ups; their own log.
+  - **School leaders, More → Parent connect:** counts per teacher, open follow-ups, every contact.
+- **Not yet:** the weekly class update, PTMs, Parent connect in the scorecard, and the School Success team's counts view. These tables are still empty.

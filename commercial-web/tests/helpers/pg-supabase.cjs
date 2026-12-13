@@ -1,4 +1,4 @@
-// Test helper: the small part of the supabase-js query builder that growth-store.js uses, run on a local PostgreSQL
+// Test helper: the small part of the supabase-js query builder that growth-store.js and parent-connect-store.js use, run on a local PostgreSQL
 // through the `pg` package. Lets the store be tested against the real proposed SQL (constraints, triggers) without
 // Supabase. Not used by the app. Returns {data,error} like supabase-js; errors carry the Postgres code.
 function adapter(pool){
@@ -14,6 +14,7 @@ function adapter(pool){
   select(c,opts){if(this.op==='select'){this.c=c||'*';this.count=Boolean(opts?.count);}else this.ret=c||'*';return this;}
   eq(c,v){this.w.push(id(c)+' = '+this.arg(v));return this;}
   is(c,v){this.w.push(id(c)+(v===null?' is null':' is not null'));return this;}
+  not(c,op,v){if(op!=='is'||v!==null)throw Error('not: only not(column,\'is\',null) is supported');this.w.push(id(c)+' is not null');return this;}
   in(c,v){this.w.push(id(c)+' = any('+this.arg(v)+')');return this;}
   gte(c,v){this.w.push(id(c)+' >= '+this.arg(v));return this;}
   lte(c,v){this.w.push(id(c)+' <= '+this.arg(v));return this;}

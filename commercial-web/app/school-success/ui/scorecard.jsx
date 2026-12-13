@@ -82,7 +82,7 @@ export function ScorecardSchools({schools}){
  const list=[...new Set(schools||[])].slice(0,40);
  const {data,error,loading,retry}=useScore(asked&&list.length?{action:'schools',schools:list,from:r.from,to:r.to}:null,[asked,r.from,r.to,list.join('|')]);
  const val=(row,k)=>k==='school'?row.school:k==='overall'?row.overall:row.areas?.[k]?.score;
- const rows=[...(data?.schools||[])].sort((a,b)=>{const x=val(a,sort.k),y=val(b,sort.k);if(sort.k==='school')return String(x).localeCompare(String(y))*sort.dir;return ((x??999)-(y??999))*sort.dir||a.school.localeCompare(b.school);});
+ const off=(data?.schools||[]).filter(x=>x.off).map(x=>x.school),rows=(data?.schools||[]).filter(x=>!x.off).sort((a,b)=>{const x=val(a,sort.k),y=val(b,sort.k);if(sort.k==='school')return String(x).localeCompare(String(y))*sort.dir;return ((x??999)-(y??999))*sort.dir||a.school.localeCompare(b.school);});
  const by=k=>setSort(s=>({k,dir:s.k===k?-s.dir:1}));
  const head=(k,l)=><th className={k==='school'?'':'n'}><button type="button" className="sc-sort" onClick={()=>by(k)}>{l}{sort.k===k?(sort.dir>0?' ↑':' ↓'):''}</button></th>;
  return <section className="card sc sc-team"><div className="card-head"><div><h2>Teacher scorecards</h2><p>Every school side by side, weakest first. Counted from lesson plans, evidence, reviews and visits; parent connect is coming next.</p></div>
@@ -90,11 +90,12 @@ export function ScorecardSchools({schools}){
   {!asked&&<button type="button" className="button" disabled={!list.length} onClick={()=>setAsked(true)}>Show scorecards</button>}</div>
   {asked&&<><RangeChips r={r}/>
    {error?<Failed error={error} retry={retry}/>:loading&&!data?<div className="ts-skeleton" aria-busy="true"><span/><span/></div>:
-   <div className="table-scroll"><table className="sc-table"><thead><tr>{head('school','School')}{AREAS.filter(([k])=>k!=='parent').map(([k,l])=>head(k,l.split(' ')[0]))}{head('overall','Overall')}<th>Teachers</th></tr></thead>
+   <>{off.length>0&&<p className="sc-note">Switched off for {off.length===1?'1 school':off.length+' schools'}: {off.join(', ')}. Super Admin switches it on per school in School switches.</p>}
+   {rows.length>0&&<div className="table-scroll"><table className="sc-table"><thead><tr>{head('school','School')}{AREAS.filter(([k])=>k!=='parent').map(([k,l])=>head(k,l.split(' ')[0]))}{head('overall','Overall')}<th>Teachers</th></tr></thead>
     <tbody>{rows.map(row=><tr key={row.school}>{row.error?<><td>{row.school}</td><td colSpan={6} className="md-muted">{row.error}</td></>:<>
      <td><i className={'sc-dot '+row.colour}/>{row.school}<small className="sc-why">{row.reason}</small></td>
      {AREAS.filter(([k])=>k!=='parent').map(([k])=><td key={k} className={'n'+(row.areas[k].score!=null&&row.areas[k].score<50?' low':'')} title={row.areas[k].detail}>{row.areas[k].score??'–'}</td>)}
-     <td className="n"><Score v={row.overall} colour={row.colour}/></td><td>{row.teachers}{row.needSupport?<small className="sc-why">{row.needSupport} need support</small>:null}</td></>}</tr>)}</tbody></table></div>}
+     <td className="n"><Score v={row.overall} colour={row.colour}/></td><td>{row.teachers}{row.needSupport?<small className="sc-why">{row.needSupport} need support</small>:null}</td></>}</tr>)}</tbody></table></div>}</>}
   </>}
  </section>;
 }
