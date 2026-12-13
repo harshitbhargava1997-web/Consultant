@@ -1046,3 +1046,12 @@
 .success-app .la-teachers{padding:20px 24px}
 .success-app .la-subs{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 }
+/* Leader area buttons (Lessons, Teachers, School). Laptop and tablet: full names. Phone: one bar split into equal parts
+   with short names, so every screen is visible without scrolling sideways (owner decision, 14 December 2026). */
+.success-app .la-area-nav .la-short{display:none}
+@media(max-width:639px){
+ .success-app .leader-app .la-area-nav{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:0;overflow:visible;padding:3px;border:1px solid var(--line);border-radius:999px;background:#fff}
+ .success-app .leader-app .la-area-nav .ta-chip{justify-content:center;border:0;border-radius:999px;padding:8px 4px;font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .success-app .leader-app .la-area-nav .la-long{display:none}
+ .success-app .leader-app .la-area-nav .la-short{display:inline}
+}
