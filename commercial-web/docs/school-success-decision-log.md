@@ -279,3 +279,12 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - **Teacher, More → Parents:** classes from their own lesson plans; Call and WhatsApp open the teacher's phone and then ask "How did it go?"; follow-ups; their own log.
   - **School leaders, More → Parent connect:** counts per teacher, open follow-ups, every contact.
 - **Not yet:** the weekly class update, PTMs, Parent connect in the scorecard, and the School Success team's counts view. These tables are still empty.
+
+## 14 December: Laptop layout for principals, school management and teachers
+- **Owner:** on a laptop the principal, teacher and management dashboards looked like a phone app; they should use the screen the way Super Admin does.
+- **Built:**
+  - From 1024 px wide, the bottom tab bar becomes a **left menu**, like Super Admin's.
+  - Everything that was under **More** is listed in the menu directly, so nothing needs the More sheet.
+  - The page uses the screen's width, up to 1180 px of content.
+  - Pop-up sheets (profile, More, the parent log) open as centred dialogs.
+- **Unchanged:** phones and tablets under 1024 px keep the bottom tabs and More sheet. No screen, data or permission changed.

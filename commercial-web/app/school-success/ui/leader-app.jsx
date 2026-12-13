@@ -82,20 +82,25 @@ export default function LeaderApp({data,refresh}){
   <button type="button" className="ta-opt" onClick={()=>{setSheet(false);setView('pins');}}><span className="ta-opt-icon"><KeyRound size={18}/></span><span className="ta-opt-label">Teacher PINs</span><ChevronRight size={18}/></button>
   <button type="button" className="ta-opt danger" onClick={()=>void signOut()}><span className="ta-opt-icon"><LogOut size={18}/></span><span className="ta-opt-label">Sign out</span></button></div></>;
  const scOn=scorecardOn(data,school),pcOn=Boolean(data.features?.[school]?.parentConnect),owner=isOwner(actor)&&scOn,tabs=owner?OWNER_TABS:TABS,shownTab=(owner?OWNER_MORE:UNDER_MORE).includes(tab)?'more':tab;
- const tabBar=<nav className="ta-tabs" aria-label="Principal menu">{tabs.map(([k,Icon,l])=><button type="button" key={k} aria-current={shownTab===k&&!view?'page':undefined} className={'ta-tab'+(shownTab===k&&!view?' on':'')} onClick={()=>{if(k==='more'){setMore(true);return;}setTab(k);setView('');}}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='home'&&home.awaiting>0&&<span className="ta-badge">{home.awaiting}</span>}</button>)}</nav>;
  const pick=k=>{setMore(false);setTab(k);setView('');window.scrollTo?.(0,0);};
- const moreEl=more&&<><div className="ta-sheet-bg" onClick={()=>setMore(false)}/><div className="ta-sheet ta-more-sheet" role="dialog" aria-modal="true" aria-label="More"><div className="ta-grab"/><button type="button" className="ta-sheet-x icon" aria-label="Close" onClick={()=>setMore(false)}><X size={18}/></button>
-  <h2 className="ta-more-title">More</h2>
+ // One list for the phone's More sheet and the laptop's side menu (laptop layout, 14 December 2026).
+ const opt=(k,Icon,l,s)=><button type="button" key={k} aria-current={tab===k&&!view?'page':undefined} className={'ta-opt'+(tab===k&&!view?' on':'')} onClick={()=>pick(k)}><span className="ta-opt-icon"><Icon size={18}/></span><span className="ta-opt-label">{l}<small>{s}</small></span><ChevronRight size={18}/></button>;
+ const moreOpts=<>
   {owner?<>
-   <button type="button" className="ta-opt" onClick={()=>pick('home')}><span className="ta-opt-icon"><House size={18}/></span><span className="ta-opt-label">This week<small>Who planned and what is awaiting review</small></span><ChevronRight size={18}/></button>
-   <button type="button" className="ta-opt" onClick={()=>pick('weekly')}><span className="ta-opt-icon"><CalendarRange size={18}/></span><span className="ta-opt-label">Weekly review<small>One subject’s week</small></span><ChevronRight size={18}/></button>
-   <button type="button" className="ta-opt" onClick={()=>pick('feedback')}><span className="ta-opt-icon"><MessageSquareText size={18}/></span><span className="ta-opt-label">Feedback<small>Reviews given and whether teachers tapped Noted</small></span><ChevronRight size={18}/></button>
-  </>:scOn&&<button type="button" className="ta-opt" onClick={()=>pick('teachers')}><span className="ta-opt-icon"><Users size={18}/></span><span className="ta-opt-label">Teachers<small>Each teacher’s scorecard</small></span><ChevronRight size={18}/></button>}
-  {pcOn&&<button type="button" className="ta-opt" onClick={()=>pick('parents')}><span className="ta-opt-icon"><Phone size={18}/></span><span className="ta-opt-label">Parent connect<small>Teachers’ calls and messages with families</small></span><ChevronRight size={18}/></button>}
-  <button type="button" className="ta-opt" onClick={()=>pick('day')}><span className="ta-opt-icon"><CalendarDays size={18}/></span><span className="ta-opt-label">Day-wise review<small>Every period of one teacher’s day</small></span><ChevronRight size={18}/></button>
-  <button type="button" className="ta-opt" onClick={()=>pick('visits')}><span className="ta-opt-icon"><ClipboardCheck size={18}/></span><span className="ta-opt-label">Classroom visits<small>Observe a class and share feedback with the teacher</small></span><ChevronRight size={18}/></button>
-  <button type="button" className="ta-opt" onClick={()=>pick('planner')}><span className="ta-opt-icon"><CalendarHeart size={18}/></span><span className="ta-opt-label">Academic planner<small>Exams, holidays and activities for the year</small></span><ChevronRight size={18}/></button>
-  <button type="button" className="ta-opt" onClick={()=>pick('growth')}><span className="ta-opt-icon"><Megaphone size={18}/></span><span className="ta-opt-label">School Growth 360°<small>Admissions enquiries and campaigns</small></span><ChevronRight size={18}/></button></div></>;
+   {opt('home',House,'This week','Who planned and what is awaiting review')}
+   {opt('weekly',CalendarRange,'Weekly review','One subject’s week')}
+   {opt('feedback',MessageSquareText,'Feedback','Reviews given and whether teachers tapped Noted')}
+  </>:scOn&&opt('teachers',Users,'Teachers','Each teacher’s scorecard')}
+  {pcOn&&opt('parents',Phone,'Parent connect','Teachers’ calls and messages with families')}
+  {opt('day',CalendarDays,'Day-wise review','Every period of one teacher’s day')}
+  {opt('visits',ClipboardCheck,'Classroom visits','Observe a class and share feedback with the teacher')}
+  {opt('planner',CalendarHeart,'Academic planner','Exams, holidays and activities for the year')}
+  {opt('growth',Megaphone,'School Growth 360°','Admissions enquiries and campaigns')}
+ </>;
+ const tabBar=<nav className="ta-tabs" aria-label="Principal menu"><div className="ta-side-brand"><i>S</i>School Success</div>{tabs.map(([k,Icon,l])=><button type="button" key={k} aria-current={shownTab===k&&!view?'page':undefined} className={'ta-tab'+(k==='more'?' ta-tab-more':'')+(shownTab===k&&!view?' on':'')} onClick={()=>{if(k==='more'){setMore(true);return;}setTab(k);setView('');}}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='home'&&home.awaiting>0&&<span className="ta-badge">{home.awaiting}</span>}</button>)}
+  <div className="ta-side-more">{moreOpts}</div></nav>;
+ const moreEl=more&&<><div className="ta-sheet-bg" onClick={()=>setMore(false)}/><div className="ta-sheet ta-more-sheet" role="dialog" aria-modal="true" aria-label="More"><div className="ta-grab"/><button type="button" className="ta-sheet-x icon" aria-label="Close" onClick={()=>setMore(false)}><X size={18}/></button>
+  <h2 className="ta-more-title">More</h2>{moreOpts}</div></>;
  const shell=body=><div className="teacher-workspace tp ta-app leader-app">{top}{body}{tabBar}{sheetEl}{moreEl}</div>;
  const title=(text,sub)=><div className="ta-hello"><small>{sub}</small><h1>{text}</h1></div>;
 
