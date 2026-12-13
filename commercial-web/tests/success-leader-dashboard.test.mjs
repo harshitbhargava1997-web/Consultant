@@ -93,8 +93,8 @@ test('the principal home no longer repeats the old lists; every leader has four 
  assert.match(src,/AREAS=\[\['home',House,'Home'\],\['lessons',CalendarRange,'Lessons'\],\['teachers',Users,'Teachers'\],\['school',School,'School'\]\]/);
  assert.match(src,/AREA_OF=\{home:'home',weekly:'lessons',day:'lessons',feedback:'lessons',teachers:'teachers',visits:'teachers',parents:'teachers',school:'school',report:'school',planner:'school',growth:'school'\}/);
  for(const gone of ['UNDER_MORE','OWNER_TABS','OWNER_MORE','ta-side-more',"'More'"])assert.ok(!src.includes(gone),gone+' removed: nothing hides under More');
- assert.match(src,/lessons:\[\['weekly:overview','Week overview'\],\['weekly:weekly','One subject'\],\['day','One day'\],\['feedback','Reviews given'\]\]/);
- assert.match(src,/school:\[\.\.\.\(scOn\?\[\['school','Scorecard'\]\]:\[\]\),\['report','Weekly report'\],\['planner','Academic planner'\],\['growth','Growth 360°'\]\]/);
+ assert.match(src,/lessons:\[\['weekly:overview','Week overview','Week'\],\['weekly:weekly','One subject','Subject'\],\['day','One day','Day'\],\['feedback','Reviews given','Reviews'\]\]/);
+ assert.match(src,/school:\[\.\.\.\(scOn\?\[\['school','Scorecard','Scores'\]\]:\[\]\),\['report','Weekly report','Report'\],\['planner','Academic planner','Planner'\],\['growth','Growth 360°','Growth'\]\]/);
  assert.match(src,/<ClassroomVisits school=\{school\} roster=\{data\.roster\|\|\[\]\} lessons=\{lessons\} compact\/>/);
  assert.match(src,/No plan yet/,'shown as a flag on the teacher');
  assert.match(src,/Weekly reviews<\/option>/);assert.match(src,/Period reviews<\/option>/);
@@ -105,7 +105,7 @@ test('scorecards and parent connect show only when switched on; school managemen
  assert.match(src,/isOwner=actor=>actor\?\.title==='School management'/);
  assert.match(src,/scorecardOn=\(data,school\)=>Boolean\(data\.features\?\.\[school\]\?\.scorecard\)/);
  assert.match(src,/useState\(\(\)=>isOwner\(data\.actor\)\?\(scorecardOn\(data,school\)\?'school':'report'\):'home'\)/);
- assert.match(src,/teachers:\[\.\.\.\(scOn\?\[\['teachers','Scorecards'\]\]:\[\]\),\['visits','Classroom visits'\],\.\.\.\(pcOn\?\[\['parents','Parent connect'\]\]:\[\]\)\]/);
+ assert.match(src,/teachers:\[\.\.\.\(scOn\?\[\['teachers','Scorecards','Scores'\]\]:\[\]\),\['visits','Classroom visits','Visits'\],\.\.\.\(pcOn\?\[\['parents','Parent connect','Parents'\]\]:\[\]\)\]/);
  assert.match(src,/if\(tab==='teachers'&&scOn\)/);assert.match(src,/if\(tab==='school'&&scOn\)/);
 });
 
@@ -123,4 +123,12 @@ test('Lessons opens on the week overview grid; "Awaiting weekly review" opens th
  assert.match(src,/const openWeek=\(teacher,group,week\)=>\{setWeeklyView\('weekly'\)/,'a subject on This week opens that subject');
  assert.match(src,/onTab=\{\(k,change\)=>\{if\(k==='day'\)go\('day',change\)/);
  assert.match(rs,/const setTab=\(k,change\)=>shownTab&&onTab\?onTab\(k,change\|\|\{\}\):setOwnTab\(k\);/);
+});
+
+test('on a phone the area buttons are one bar of equal parts with short names; the full name stays for screen readers',()=>{
+ const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../app/school-success/success.css',import.meta.url),'utf8');
+ assert.match(src,/aria-label=\{l\}.*?><span className="la-long">\{l\}<\/span><span className="la-short" aria-hidden="true">\{sh\}<\/span>/);
+ assert.match(src,/style=\{\{'--n':SUBS\[area\]\.length\}\}/);
+ assert.match(css,/@media\(max-width:639px\)\{\n \.success-app \.leader-app \.la-area-nav\{display:grid;grid-template-columns:repeat\(var\(--n,4\),minmax\(0,1fr\)\)/);
 });

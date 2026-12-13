@@ -79,13 +79,15 @@ export default function LeaderApp({data,refresh}){
   <button type="button" className="ta-opt danger" onClick={()=>void signOut()}><span className="ta-opt-icon"><LogOut size={18}/></span><span className="ta-opt-label">Sign out</span></button></div></>;
  const scOn=scorecardOn(data,school),pcOn=Boolean(data.features?.[school]?.parentConnect);
  // Each area's screens; switched-off features are left out. 'weekly:…' picks the Weekly screen's view.
- const SUBS={lessons:[['weekly:overview','Week overview'],['weekly:weekly','One subject'],['day','One day'],['feedback','Reviews given']],
-  teachers:[...(scOn?[['teachers','Scorecards']]:[]),['visits','Classroom visits'],...(pcOn?[['parents','Parent connect']]:[])],
-  school:[...(scOn?[['school','Scorecard']]:[]),['report','Weekly report'],['planner','Academic planner'],['growth','Growth 360°']]};
+ // Each area's screens; switched-off features are left out. 'weekly:…' picks the Weekly screen's view. The third
+ // item is the short name a phone shows, so every button fits on one line (owner decision, 14 December 2026).
+ const SUBS={lessons:[['weekly:overview','Week overview','Week'],['weekly:weekly','One subject','Subject'],['day','One day','Day'],['feedback','Reviews given','Reviews']],
+  teachers:[...(scOn?[['teachers','Scorecards','Scores']]:[]),['visits','Classroom visits','Visits'],...(pcOn?[['parents','Parent connect','Parents']]:[])],
+  school:[...(scOn?[['school','Scorecard','Scores']]:[]),['report','Weekly report','Report'],['planner','Academic planner','Planner'],['growth','Growth 360°','Growth']]};
  const area=AREA_OF[tab]||'home',current=tab==='weekly'?'weekly:'+weeklyView:tab;
  const open=k=>{if(k.startsWith('weekly:')){setWeeklyView(k.slice(7));setTab('weekly');}else setTab(k);setView('');window.scrollTo?.(0,0);};
  const tabBar=<nav className="ta-tabs" aria-label="School leader menu"><div className="ta-side-brand"><i>S</i>School Success</div>{AREAS.map(([k,Icon,l])=><button type="button" key={k} aria-current={area===k&&!view?'page':undefined} className={'ta-tab'+(area===k&&!view?' on':'')} onClick={()=>open(k==='home'?'home':SUBS[k][0][0])}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='home'&&home.awaiting>0&&<span className="ta-badge">{home.awaiting}</span>}</button>)}</nav>;
- const subNav=!view&&area!=='home'&&<div className="ta-filters la-area-nav" role="group" aria-label={AREAS.find(x=>x[0]===area)[2]}>{SUBS[area].map(([k,l])=><button type="button" key={k} aria-pressed={current===k} className={'ta-chip'+(current===k?' on':'')} onClick={()=>open(k)}>{l}</button>)}</div>;
+ const subNav=!view&&area!=='home'&&<div className="ta-filters la-area-nav" role="group" aria-label={AREAS.find(x=>x[0]===area)[2]} style={{'--n':SUBS[area].length}}>{SUBS[area].map(([k,l,sh])=><button type="button" key={k} aria-label={l} aria-pressed={current===k} className={'ta-chip'+(current===k?' on':'')} onClick={()=>open(k)}><span className="la-long">{l}</span><span className="la-short" aria-hidden="true">{sh}</span></button>)}</div>;
  const shell=body=><div className="teacher-workspace tp ta-app leader-app">{top}{subNav}{body}{tabBar}{sheetEl}</div>;
  const title=(text,sub)=><div className="ta-hello"><small>{sub}</small><h1>{text}</h1></div>;
 

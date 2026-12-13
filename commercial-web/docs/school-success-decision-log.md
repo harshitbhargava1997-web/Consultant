@@ -311,3 +311,13 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - The Week overview / Review one subject buttons added earlier the same day are replaced by the Lessons row.
 - **Not changed:** permissions, data, routes, the teacher app and the team (Super Admin) pages.
 - **Next steps (each its own PR):** Lessons with a side review panel, the teacher page as a hub, the Home action list, one date control and one downloads area, then People management once the owner approves the mock.
+
+## 14 December: Area buttons fit on a phone
+- **Owner:** on a phone, the Lessons buttons ran off the screen ("Reviews given" was hidden). The owner chose one bar of equal parts with short names.
+- **Built:**
+  - Below 640 px wide, the area buttons are one rounded bar split into equal parts, with short names:
+    - **Lessons:** Week · Subject · Day · Reviews.
+    - **Teachers:** Scores · Visits · Parents.
+    - **School:** Scores · Report · Planner · Growth.
+  - Tablets and laptops keep the full names. Screen readers always read the full name.
+- **Checked:** Pixel 7 and a 320 px phone: every area fits with no sideways scrolling; the laptop is unchanged.
