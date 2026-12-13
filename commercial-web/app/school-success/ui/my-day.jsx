@@ -3,6 +3,7 @@
 // school, a Consultant filter, one card per consultant and a page per consultant.
 import {useMemo,useState} from 'react';
 import {successFetch} from '@/lib/school-success/client';
+import {ScorecardSchools} from './scorecard';
 import {actionItems,schoolHealth,healthLabel,dayCounts,toConnect,notReachedSchools,callsText,callsThisWeek,consultantIndex,filterSchools,phoneLinks,schoolContact,addDays,UNASSIGNED,periodActivity} from '@/lib/school-success/my-day';
 import {presetRange,rangeText} from '@/lib/school-success/periods';
 import {schoolWeek,closedCall} from '@/lib/school-success/crm';
@@ -209,6 +210,7 @@ export default function MyDay({data,schools,school,today,onOpenRecord,onLogCall,
    <Group title="Later this week" list={items.week}/>
   </section>
   <section className="card"><Connect/></section></div>
-  <Health showConsultant={isSuper}/></>}
+  <Health showConsultant={isSuper}/>
+  <ScorecardSchools schools={scope}/></>}
  </div>;
 }

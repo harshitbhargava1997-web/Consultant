@@ -249,3 +249,16 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - Built as a new playbook, "Parent routine form", with a print panel on the campaign screen (browser print, so Hindi prints correctly). Paper only: nothing about a child is stored. Counts use the existing "Copies printed" and "Forms filled".
 - Owner approved the database change; applied to live as Supabase migration `school_growth_360_parent_routine` (adds `parent_routine` to the allowed playbooks; nothing else changed). Released as PR 121. Details: `docs/school-growth-360-parent-routine.md`.
 
+
+## 13 December: Parent connect and teacher scorecard (proposal)
+- Owner: build a renewal front so parents see what happens in class and teachers' contact with families is visible to principals, management and the School Success team. Agreed a four-level design (teacher, principal, management, corporate) from a clickable mock-up.
+- Placement (owner): teachers' and principals' tab bars stay as they are, because teachers already use the app. Teacher: More → Parents. Principal and coordinator: More → Teachers. School management: a new first tab, School. Team: Overview → School health and School 360°.
+- WhatsApp and the phone carry messages; the portal keeps the record. No parent names or phone numbers are stored in this step.
+- Owner plans mobile numbers for teachers and students and later sign-in by mobile number; kept for a separate proposal.
+- Design note `docs/school-success-parent-connect.md`; SQL proposal `migrations/proposed/school-parent-connect.sql` (three tables), **not applied**, waiting for the owner's approval.
+
+## 13 December: Teacher scorecard built (step 1)
+- Owner: "Keep the weights and build the scorecard first." Default weights Planning 20, Evidence 25, Teaching quality 25, Parent connect 20, Responsiveness 10.
+- Built with no database change: counted when read from lesson plans, evidence, weekly and period reviews, shared classroom visits and Noted. Parent connect shows "Coming next" and is left out of the overall until it exists. Areas with fewer than 3 items show "Not enough data"; their weight is shared by the others.
+- Placement as agreed: principals and coordinators keep their tab bar and find **More → Teachers**; school management opens on **School · Teachers · Report · More** (This week, Weekly and Feedback moved under More for them); the team gets a **Teacher scorecards** card under School health.
+- Wording: below 50 "Low: …", 50–74 "Watch: …", 75 and above "On track".
