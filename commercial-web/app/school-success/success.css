@@ -1010,3 +1010,39 @@
 .success-app .pc-check input{width:18px;height:18px;flex:none;margin:0;accent-color:#1f7a4d}
 .success-app .pc-check span{flex:1;font-weight:500}
 .success-app .pc-x{margin-left:auto}
+/* Laptop layout for the principal, school management and teacher apps (14 December 2026). Phones keep the bottom tab
+   bar; from 1024px wide the tabs and everything under More become a left menu, like Super Admin's, and the page uses
+   the width of the screen. */
+.success-app .ta-side-brand,.success-app .ta-side-more{display:none}
+@media(min-width:1024px){
+.success-app main.teacher-app-shell{max-width:none;margin:0;padding:0 40px 48px 288px}
+.success-app .tp.ta-app{max-width:1180px;margin:0;padding-bottom:0}
+.success-app .ta-top{padding-top:22px}
+.success-app .ta-top .ta-brand{visibility:hidden}
+.success-app .ta-tabs{top:0;bottom:0;left:0;right:auto;width:248px;transform:none;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:22px 14px 24px;overflow-y:auto}
+.success-app .ta-side-brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15px;padding:0 8px 18px}
+.success-app .ta-side-brand i{width:30px;height:30px;border-radius:9px;background:var(--green);color:#fff;display:grid;place-items:center;font-style:normal}
+.success-app .ta-tab{flex-direction:row;justify-content:flex-start;gap:10px;font-size:14px;color:var(--ink);padding:3px 8px;border-radius:12px;text-align:left;min-height:42px}
+.success-app .ta-tab:hover:not(:disabled){background:var(--bg)}
+.success-app .ta-tab-icon{width:30px;height:30px;border-radius:9px;color:var(--muted)}
+.success-app .ta-tab.on{background:var(--mint);color:var(--green)}
+.success-app .ta-tab.on .ta-tab-icon{background:transparent;color:var(--green)}
+.success-app .ta-tab .ta-badge{position:static;margin-left:auto;border:0}
+.success-app .ta-tab.ta-tab-more{display:none}
+.success-app .ta-side-more{display:block;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.success-app .ta-side-more .ta-opt{border:0;padding:3px 8px;min-height:42px;gap:10px;font-size:14px;font-weight:600;border-radius:12px}
+.success-app .ta-side-more .ta-opt:hover:not(:disabled){background:var(--bg)}
+.success-app .ta-side-more .ta-opt.on{background:var(--mint);color:var(--green)}
+.success-app .ta-side-more .ta-opt-icon{width:30px;height:30px;border-radius:9px;background:transparent;color:var(--muted)}
+.success-app .ta-side-more .ta-opt.on .ta-opt-icon{color:var(--green)}
+.success-app .ta-side-more .ta-opt small,.success-app .ta-side-more .ta-opt>svg:last-child{display:none}
+.success-app .ta-app .ev-submit-bar{bottom:12px}
+.success-app .ta-app .lp-submit-bar{bottom:16px}
+.success-app .ta-sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 48px));max-height:calc(100vh - 48px);overflow-y:auto;border-radius:20px;padding:22px 24px 24px}
+.success-app .ta-sheet .ta-grab{display:none}
+.success-app .ta-hello h1{font-size:28px}
+.success-app .la-stats{gap:14px;margin-bottom:16px}
+.success-app .la-stats .ta-stat b{font-size:26px}
+.success-app .la-teachers{padding:20px 24px}
+.success-app .la-subs{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+}

@@ -116,12 +116,17 @@ export function TabBar({mode,onGo,badge,language,disabled,library=false,parents=
  const active=mode==='read'||mode==='growth'?'':mode==='calendar'||mode==='library'||mode==='parents'?'more':mode;
  const pick=k=>{setMore(false);onGo(k);};
  useEffect(()=>{if(!more)return;const k=e=>{if(e.key==='Escape')setMore(false);};addEventListener('keydown',k);return()=>removeEventListener('keydown',k);},[more]);
- return <><nav className="ta-tabs" aria-label={t('Teacher menu','शिक्षक मेनू')}>{tabs.map(([k,Icon,l])=><button type="button" key={k||'home'} disabled={disabled} aria-current={active===k?'page':undefined} className={'ta-tab'+(active===k?' on':'')} onClick={()=>k==='more'?setMore(true):onGo(k)}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='feedback'&&badge>0&&<span className="ta-badge">{badge}</span>}</button>)}</nav>
+ // One list for the phone's More sheet and the laptop's side menu (laptop layout, 14 December 2026).
+ const opt=(k,Icon,l,s)=><button type="button" key={k} disabled={disabled} aria-current={mode===k?'page':undefined} className={'ta-opt'+(mode===k?' on':'')} onClick={()=>pick(k)}><span className="ta-opt-icon"><Icon size={18}/></span><span className="ta-opt-label">{l}<small>{s}</small></span><ChevronRight size={18}/></button>;
+ const moreOpts=<>
+  {parents&&opt('parents',Users,t('Parents','अभिभावक'),t('Call parents and keep a short record','अभिभावकों को कॉल करें और छोटा रिकॉर्ड रखें'))}
+  {opt('calendar',CalendarDays,t('School calendar','विद्यालय कैलेंडर'),t('Exams, holidays and activities','परीक्षाएँ, अवकाश और गतिविधियाँ'))}
+  {library&&opt('library',BookOpen,t('Library','पुस्तकालय'),t('Books to open in class','कक्षा में खोलने के लिए पुस्तकें'))}
+ </>;
+ return <><nav className="ta-tabs" aria-label={t('Teacher menu','शिक्षक मेनू')}><div className="ta-side-brand"><i>S</i>School Success</div>{tabs.map(([k,Icon,l])=><button type="button" key={k||'home'} disabled={disabled} aria-current={active===k?'page':undefined} className={'ta-tab'+(k==='more'?' ta-tab-more':'')+(active===k?' on':'')} onClick={()=>k==='more'?setMore(true):onGo(k)}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='feedback'&&badge>0&&<span className="ta-badge">{badge}</span>}</button>)}
+  <div className="ta-side-more">{moreOpts}</div></nav>
   {more&&<><div className="ta-sheet-bg" onClick={()=>setMore(false)}/><div className="ta-sheet ta-more-sheet" role="dialog" aria-modal="true" aria-label={t('More','और')}><div className="ta-grab"/><button type="button" className="ta-sheet-x icon" aria-label={t('Close','बंद करें')} onClick={()=>setMore(false)}><X size={18}/></button>
-   <h2 className="ta-more-title">{t('More','और')}</h2>
-   {parents&&<button type="button" className="ta-opt" onClick={()=>pick('parents')}><span className="ta-opt-icon"><Users size={18}/></span><span className="ta-opt-label">{t('Parents','अभिभावक')}<small>{t('Call parents and keep a short record','अभिभावकों को कॉल करें और छोटा रिकॉर्ड रखें')}</small></span><ChevronRight size={18}/></button>}
-   <button type="button" className="ta-opt" onClick={()=>pick('calendar')}><span className="ta-opt-icon"><CalendarDays size={18}/></span><span className="ta-opt-label">{t('School calendar','विद्यालय कैलेंडर')}<small>{t('Exams, holidays and activities','परीक्षाएँ, अवकाश और गतिविधियाँ')}</small></span><ChevronRight size={18}/></button>
-   {library&&<button type="button" className="ta-opt" onClick={()=>pick('library')}><span className="ta-opt-icon"><BookOpen size={18}/></span><span className="ta-opt-label">{t('Library','पुस्तकालय')}<small>{t('Books to open in class','कक्षा में खोलने के लिए पुस्तकें')}</small></span><ChevronRight size={18}/></button>}
+   <h2 className="ta-more-title">{t('More','और')}</h2>{moreOpts}
   </div></>}</>;
 }
 
