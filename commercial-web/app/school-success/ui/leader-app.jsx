@@ -48,7 +48,7 @@ function SubjectChip({s,showWeek,onOpen}){
 export default function LeaderApp({data,refresh}){
  const today=istToday(),actor=data.actor,school=[...new Set((data.roster||[]).map(r=>r.school).concat((data.entries||[]).filter(e=>e.kind==='school').map(e=>e.school||e.name)))].filter(Boolean).sort()[0]||'';
  const [filter,setFilter]=useState('week'),[custom,setCustom]=useState({from:'',to:''});
- const [loading,setLoading]=useState(false),[error,setError]=useState(''),[sheet,setSheet]=useState(false),[view,setView]=useState(''),[tab,setTab]=useState(()=>isOwner(data.actor)&&scorecardOn(data,school)?'school':'home'),[more,setMore]=useState(false);
+ const [loading,setLoading]=useState(false),[error,setError]=useState(''),[sheet,setSheet]=useState(false),[view,setView]=useState(''),[weeklyView,setWeeklyView]=useState('overview'),[tab,setTab]=useState(()=>isOwner(data.actor)&&scorecardOn(data,school)?'school':'home'),[more,setMore]=useState(false);
  // Where the Day and Weekly screens open: set from a teacher or subject on "This week", or from a feedback item.
  const [focus,setFocus]=useState({teacher:'',date:'',week:'',group:'',n:0});
  const [fb,setFb]=useState({teacher:'',subject:'',type:'all',noted:'all'});
@@ -70,7 +70,7 @@ export default function LeaderApp({data,refresh}){
  const span=ready?(formatDay(range.from)+(range.from===range.to?'':' – '+formatDay(filter==='week'?addDays(weekRange(today).from,6):range.to))):'Choose dates';
  const role=actor.title||'School leader';
  const go=(next,change={})=>{setFocus(f=>({...f,...change,n:f.n+1}));setTab(next);setView('');window.scrollTo?.(0,0);};
- const openWeek=(teacher,group,week)=>go('weekly',{teacher,group,week});
+ const openWeek=(teacher,group,week)=>{setWeeklyView('weekly');go('weekly',{teacher,group,week});};
  const openDay=(teacher,date)=>go('day',{teacher,date:date||today});
  const reload=()=>{void refresh({from:data.period.from,to:data.period.to}).catch(()=>{});};
  async function signOut(){try{await browserClient()?.auth.signOut();}catch{}location.href='/school-success';}
@@ -82,7 +82,7 @@ export default function LeaderApp({data,refresh}){
   <button type="button" className="ta-opt" onClick={()=>{setSheet(false);setView('pins');}}><span className="ta-opt-icon"><KeyRound size={18}/></span><span className="ta-opt-label">Teacher PINs</span><ChevronRight size={18}/></button>
   <button type="button" className="ta-opt danger" onClick={()=>void signOut()}><span className="ta-opt-icon"><LogOut size={18}/></span><span className="ta-opt-label">Sign out</span></button></div></>;
  const scOn=scorecardOn(data,school),pcOn=Boolean(data.features?.[school]?.parentConnect),owner=isOwner(actor)&&scOn,tabs=owner?OWNER_TABS:TABS,shownTab=(owner?OWNER_MORE:UNDER_MORE).includes(tab)?'more':tab;
- const pick=k=>{setMore(false);setTab(k);setView('');window.scrollTo?.(0,0);};
+ const pick=k=>{setMore(false);if(k==='weekly')setWeeklyView('overview');setTab(k);setView('');window.scrollTo?.(0,0);};
  // One list for the phone's More sheet and the laptop's side menu (laptop layout, 14 December 2026).
  const opt=(k,Icon,l,s)=><button type="button" key={k} aria-current={tab===k&&!view?'page':undefined} className={'ta-opt'+(tab===k&&!view?' on':'')} onClick={()=>pick(k)}><span className="ta-opt-icon"><Icon size={18}/></span><span className="ta-opt-label">{l}<small>{s}</small></span><ChevronRight size={18}/></button>;
  const moreOpts=<>
@@ -97,7 +97,7 @@ export default function LeaderApp({data,refresh}){
   {opt('planner',CalendarHeart,'Academic planner','Exams, holidays and activities for the year')}
   {opt('growth',Megaphone,'School Growth 360°','Admissions enquiries and campaigns')}
  </>;
- const tabBar=<nav className="ta-tabs" aria-label="Principal menu"><div className="ta-side-brand"><i>S</i>School Success</div>{tabs.map(([k,Icon,l])=><button type="button" key={k} aria-current={shownTab===k&&!view?'page':undefined} className={'ta-tab'+(k==='more'?' ta-tab-more':'')+(shownTab===k&&!view?' on':'')} onClick={()=>{if(k==='more'){setMore(true);return;}setTab(k);setView('');}}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='home'&&home.awaiting>0&&<span className="ta-badge">{home.awaiting}</span>}</button>)}
+ const tabBar=<nav className="ta-tabs" aria-label="Principal menu"><div className="ta-side-brand"><i>S</i>School Success</div>{tabs.map(([k,Icon,l])=><button type="button" key={k} aria-current={shownTab===k&&!view?'page':undefined} className={'ta-tab'+(k==='more'?' ta-tab-more':'')+(shownTab===k&&!view?' on':'')} onClick={()=>{if(k==='more'){setMore(true);return;}if(k==='weekly')setWeeklyView('overview');setTab(k);setView('');}}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='home'&&home.awaiting>0&&<span className="ta-badge">{home.awaiting}</span>}</button>)}
   <div className="ta-side-more">{moreOpts}</div></nav>;
  const moreEl=more&&<><div className="ta-sheet-bg" onClick={()=>setMore(false)}/><div className="ta-sheet ta-more-sheet" role="dialog" aria-modal="true" aria-label="More"><div className="ta-grab"/><button type="button" className="ta-sheet-x icon" aria-label="Close" onClick={()=>setMore(false)}><X size={18}/></button>
   <h2 className="ta-more-title">More</h2>{moreOpts}</div></>;
@@ -114,9 +114,13 @@ export default function LeaderApp({data,refresh}){
  if(tab==='teachers'&&scOn)return shell(<>{title('Teachers','Scorecards · weakest first')}<ScorecardTeachers school={school} onOpenFeedback={openFeedback} onOpenDay={t=>openDay(t,today)}/></>);
  if(tab==='school'&&scOn)return shell(<>{title(school||'School','School scorecard')}<ScorecardSchool school={school} onOpenTeachers={()=>go('teachers')}/></>);
  if(tab==='report')return shell(<>{title('Weekly report','From your School Success team')}<LeaderReport school={school}/></>);
+ // Weekly opens on the week overview grid, as the School Success team sees it (owner decision, 14 December 2026):
+ // every teacher's classes and subjects across the week; a subject's "Awaiting weekly review" opens its review.
+ const shownReview=tab==='weekly'?weeklyView:tab;
  if(tab==='day'||tab==='weekly')return shell(<>
-  {title(tab==='day'?'Day-wise review':'Weekly review',tab==='day'?'Every period of one teacher’s day':'One subject’s week · period reviews alongside')}
-  <ReviewScreens key={tab+focus.n} compact tab={tab} data={data} school={school} initial={focus} onSelect={s=>setFocus(f=>f.teacher===s.teacher&&f.date===s.date&&f.week===s.week&&f.group===s.group?f:{...f,teacher:s.teacher,date:s.date,week:s.week,group:s.group})} onSaved={reload}/>
+  {title(tab==='day'?'Day-wise review':shownReview==='overview'?'Week overview':'Weekly review',tab==='day'?'Every period of one teacher’s day':shownReview==='overview'?'Every teacher’s classes this week · tap “Awaiting weekly review” to review':'One subject’s week · period reviews alongside')}
+  {tab==='weekly'&&<div className="ta-filters la-week-views" role="group" aria-label="Weekly view">{[['overview','Week overview'],['weekly','Review one subject']].map(([k,l])=><button type="button" key={k} aria-pressed={weeklyView===k} className={'ta-chip'+(weeklyView===k?' on':'')} onClick={()=>setWeeklyView(k)}>{l}</button>)}</div>}
+  <ReviewScreens key={tab+focus.n} compact tab={shownReview} onTab={(k,change)=>{if(k==='day')go('day',change);else{setWeeklyView(k);window.scrollTo?.(0,0);}}} data={data} school={school} initial={focus} onSelect={s=>setFocus(f=>f.teacher===s.teacher&&f.date===s.date&&f.week===s.week&&f.group===s.group?f:{...f,teacher:s.teacher,date:s.date,week:s.week,group:s.group})} onSaved={reload}/>
  </>);
 
  const chips=<>

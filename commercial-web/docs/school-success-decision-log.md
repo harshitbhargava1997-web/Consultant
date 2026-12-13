@@ -288,3 +288,12 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - The page uses the screen's width, up to 1180 px of content.
   - Pop-up sheets (profile, More, the parent log) open as centred dialogs.
 - **Unchanged:** phones and tablets under 1024 px keep the bottom tabs and More sheet. No screen, data or permission changed.
+
+## 14 December: Principals' Weekly opens on the week overview
+- **Owner:** the principal's Weekly screen should look like the School Success team's Lesson reviews → Week overview, with every teacher's classes and subjects across the week.
+- **Built:**
+  - For principals, coordinators and school management, **Weekly** now opens on the **Week overview** grid: the same grid, filters, counts and School PDF as the team's.
+  - **"Awaiting weekly review"** on a subject opens **Review one subject** for it. A teacher's name opens their **Day-wise review**.
+  - Two buttons, **Week overview** and **Review one subject**, switch between the two views.
+  - A subject tapped on This week still opens straight to its review.
+- **No change** to data, routes or permissions: the overview already allowed school leaders for their own school.

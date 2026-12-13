@@ -316,9 +316,12 @@ function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,
 // tab: 'day' | 'weekly' | 'overview' | 'report' (the weekly principal report, School Success team only). compact: inside the principal's phone dashboard.
 // tab (optional): shown screen, chosen outside (the principal's bottom tabs) — the tab strip is then hidden.
 // initial: a starting teacher, date, week or subject group; onSelect: told of every change of selection.
-export default function ReviewScreens({data,school:initialSchool='',reloadKey=0,onSaved,compact=false,initialTab='overview',tab:shownTab,initial={},onSelect,from='',to=''}){
+export default function ReviewScreens({data,school:initialSchool='',reloadKey=0,onSaved,compact=false,initialTab='overview',tab:shownTab,onTab,initial={},onSelect,from='',to=''}){
  const roster=data?.roster||[],schools=[...new Set(roster.map(r=>r.school))].filter(Boolean).sort();
- const [ownTab,setTab]=useState(initialTab),[notice,setNotice]=useState(''),tab=shownTab||ownTab;
+ const [ownTab,setOwnTab]=useState(initialTab),[notice,setNotice]=useState(''),tab=shownTab||ownTab;
+ // When the screen is chosen outside (the principal's Weekly tab), moving from the overview to a subject or a day is
+ // passed back through onTab.
+ const setTab=(k,change)=>shownTab&&onTab?onTab(k,change||{}):setOwnTab(k);
  const [sel,setSel]=useState(()=>({school:initialSchool&&schools.includes(initialSchool)?initialSchool:schools.length===1?schools[0]:'',teacher:'',date:istToday(),week:weekRange(istToday()).from,group:'',
   ...Object.fromEntries(Object.entries(initial).filter(([k,v])=>v&&['teacher','date','week','group'].includes(k)))}));
  useEffect(()=>{onSelect?.(sel);},[sel]);
@@ -333,6 +336,6 @@ export default function ReviewScreens({data,school:initialSchool='',reloadKey=0,
   {tab==='weekly'&&<WeeklySubject {...common}/>}
   {tab==='report'&&isTeam(data?.actor)&&<PrincipalReportEditor sel={sel} set={set} schools={schools}/>}
   {tab==='overview'&&<WeekOverview sel={sel} set={set} schools={schools} roster={roster} reloadKey={reloadKey} from={from} to={to}
-   openWeekly={(teacher,group)=>{set({teacher,group});setTab('weekly');}} openDay={(teacher,date)=>{set({teacher,date:date||(sel.week<=istToday()&&istToday()<=addDays(sel.week,6)?istToday():sel.week)});setTab('day');}}/>}
+   openWeekly={(teacher,group)=>{set({teacher,group});setTab('weekly',{teacher,group,week:sel.week});}} openDay={(teacher,date)=>{const change={teacher,date:date||(sel.week<=istToday()&&istToday()<=addDays(sel.week,6)?istToday():sel.week)};set(change);setTab('day',change);}}/>}
  </section>;
 }

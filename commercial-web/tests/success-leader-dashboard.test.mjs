@@ -115,3 +115,14 @@ test('principal date chips are Today, This week and Dates; the home counts never
  assert.match(src,/\[\['today','Today'\],\['week','This week'\],\['range','Dates'\]\]/);
  assert.match(src,/leaderHome\(lessons,data\.roster\|\|\[\],ready&&!tooLong\?range:rangeFor\('week',today\)\)/,'Dates with no dates chosen crashed the screen (Invalid time value)');
 });
+
+test('Weekly opens on the week overview grid; "Awaiting weekly review" opens that subject, a name opens the day (14 December 2026)',()=>{
+ const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
+ const rs=readFileSync(new URL('../app/school-success/ui/review-screens.jsx',import.meta.url),'utf8');
+ assert.match(src,/\[weeklyView,setWeeklyView\]=useState\('overview'\)/);
+ assert.match(src,/if\(k==='weekly'\)setWeeklyView\('overview'\)/,'the Weekly tab and the menu open the overview');
+ assert.match(src,/const openWeek=\(teacher,group,week\)=>\{setWeeklyView\('weekly'\)/,'a subject on This week opens that subject');
+ assert.match(src,/\[\['overview','Week overview'\],\['weekly','Review one subject'\]\]/);
+ assert.match(src,/onTab=\{\(k,change\)=>\{if\(k==='day'\)go\('day',change\)/);
+ assert.match(rs,/const setTab=\(k,change\)=>shownTab&&onTab\?onTab\(k,change\|\|\{\}\):setOwnTab\(k\);/);
+});
