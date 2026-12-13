@@ -1,6 +1,6 @@
 # Parent connect and teacher scorecard: design note
 
-**Status:** proposal for the owner's approval, 13 December 2026. Nothing is built. The database change is a file only (`migrations/proposed/school-parent-connect.sql`, rollback `school-parent-connect-rollback.sql`) and has **not** been applied to any live database.
+**Status:** 13 December 2026. **Step 1 (the scorecard from today's data) is built** with the default weights (owner: "keep the weights"); the weights are fixed in code for now, with no settings screen yet. Parent connect itself is still a proposal: none of it is built. The database change is a file only (`migrations/proposed/school-parent-connect.sql`, rollback `school-parent-connect-rollback.sql`) and has **not** been applied to any live database.
 **Mock-up agreed with the owner:** https://claude.ai/artifact/2q3kohPMh9yGEYdBTzzF6m (four screens, sample data).
 
 ## Why
@@ -52,13 +52,13 @@ Counted when read, for the chosen period (default: this month). Nothing is typed
 | Area | Counted as | Data today |
 |---|---|---|
 | Planning | Share of the teacher's lessons planned ahead or on the day (same timing rule as the weekly report) | Yes |
-| Evidence | Share of those lessons with classroom evidence | Yes |
+| Evidence | Share of their lessons before today with classroom evidence (substitute periods not counted) | Yes |
 | Teaching quality | Average of weekly review levels (planning and execution) and classroom-visit rubric marks: A = 100, B = 70, C = 40 | Yes |
 | Parent connect | Half: weeks with a class update shared, out of school weeks in the period. Half: children on the class list with at least one contact this term, out of all children (capped at 100) | New |
 | Responsiveness | Half: feedback marked Noted within 7 days. Half: follow-ups done by their date | Partly |
 
 - **Overall** = weighted average. Default weights: Planning 20, Evidence 25, Quality 25, Parent connect 20, Responsiveness 10. Each school can change them (stored as a setting in `success_config`, no table).
-- **Colours:** 75 and above green, 50–74 amber, below 50 red, with the reason underneath (as School health).
+- **Colours:** 75 and above green, 50–74 amber, below 50 red. The reason underneath names the areas: "Low: …" for areas below 50, otherwise "Watch: …" for areas below 75, otherwise "On track".
 - **Not enough data:** an area with fewer than 3 items (lessons, ratings, weeks) shows "Not enough data", is left out of the overall and its weight is spread over the others. A teacher on leave is not marked red for having no plans.
 - **What it is not:** it measures teaching work, not children's learning. Student results join later, when marks are uploaded (a separate step).
 - Holidays and exam days from the academic planner are not counted as school weeks.
@@ -102,7 +102,7 @@ The owner plans to add mobile numbers for teachers and students in User Manageme
 - with numbers stored, the Call and WhatsApp buttons in Parents can open the right number directly. The tables above do not change for that; the note field still refuses phone numbers.
 
 ## Build order (after approval, each a PR released only on "release PR N")
-1. Scorecard from today's data (no database change): principal More → Teachers, owners' School tab, team's School health. Settings for weights.
+1. **Built (13 December):** the scorecard from today's data, no database change: principal and coordinator More → Teachers, school management's School tab, a Teacher scorecards card under School health on the team's Overview (loaded on request, up to 40 schools). Not yet: weight settings per school, the scorecard in School 360°, the monthly meeting pack.
 2. Apply the SQL (owner approval in words), then teacher More → Parents: class update, calls, PTM, logs; principal's teacher page shows parent connects.
 3. Parent connect in the scorecard, This week line, weekly report section, School 360° section and monthly meeting pack.
 4. Later: link to Growth 360° renewals (families with no contact or an open concern shown as at risk), student results, mobile numbers.

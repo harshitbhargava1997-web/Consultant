@@ -935,3 +935,27 @@
 .success-app .pc-reason.on{border-color:#1f6f5c;background:#e7f3ef;font-weight:600}
 .success-app .pc-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 .success-app .pc-actions .button{font-size:13px;min-height:42px}.success-app .pc-actions .button.danger{background:#b42318;border-color:#b42318;color:#fff}
+/* Teacher scorecards (13 December 2026): leader app More → Teachers, school management's School tab, team Overview. */
+.success-app .sc-range{align-items:center;flex-wrap:wrap}.success-app .sc-range small{color:var(--muted);font-size:12px;margin-left:4px}
+.success-app .sc-score{min-width:42px;height:32px;padding:0 8px;border-radius:999px;display:inline-grid;place-items:center;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums;flex:none}
+.success-app .sc-score.green{background:#e8f1ea;color:#2b6d55}.success-app .sc-score.amber{background:#fbf1e3;color:#94621f}.success-app .sc-score.red{background:#fbe9e7;color:#b23b31}.success-app .sc-score.none{background:#eef1ef;color:var(--muted)}
+.success-app .sc-list{padding:4px 12px}.success-app .sc-row{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 2px;border-top:1px solid var(--line);cursor:pointer}
+.success-app .sc-row:first-child{border-top:0}.success-app div.sc-row{cursor:default;grid-template-columns:minmax(0,1fr) auto}
+.success-app .sc-row:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:8px}
+.success-app .sc-row-t{min-width:0}.success-app .sc-row-t b{display:block;font-size:14.5px}.success-app .sc-row-t small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+.success-app .sc-head{display:flex;align-items:center;gap:10px}.success-app .sc-head>div{flex:1;min-width:0}.success-app .sc-head h3{margin:0;font-size:17px}.success-app .sc-head small{color:var(--muted);font-size:12.5px}
+.success-app .sc-reason{margin:10px 0 6px;font-size:13px;font-weight:700}.success-app .sc-reason.green{color:#2b6d55}.success-app .sc-reason.amber{color:#94621f}.success-app .sc-reason.red{color:#b23b31}.success-app .sc-reason.none{color:var(--muted)}
+.success-app .sc-bars{display:grid;gap:9px;margin-top:6px}
+.success-app .sc-bar{display:grid;grid-template-columns:118px minmax(0,1fr) 30px;gap:4px 10px;align-items:center;font-size:13px}
+.success-app .sc-bar small{grid-column:1/-1;color:var(--muted);font-size:12px;margin-top:-3px}.success-app .sc-bar b{text-align:right;font-variant-numeric:tabular-nums}
+.success-app .sc-bar.pending{opacity:.6}
+.success-app .sc-track{height:8px;border-radius:4px;background:#eef1ef;overflow:hidden}.success-app .sc-track i{display:block;height:100%;border-radius:4px}
+.success-app .sc-track i.green{background:#2b6d55}.success-app .sc-track i.amber{background:#c58a35}.success-app .sc-track i.red{background:#c4473c}.success-app .sc-track i.none{background:transparent}
+.success-app .sc-note{color:var(--muted);font-size:12.5px;margin:6px 2px 14px}
+.success-app .sc-back{margin:0 0 10px}.success-app .sc-actions{margin-bottom:8px}
+.success-app .sc-team .sc-range{margin-bottom:10px}
+.success-app .sc-table td,.success-app .sc-table th{white-space:nowrap}.success-app .sc-table .n{text-align:right;font-variant-numeric:tabular-nums}.success-app .sc-table td.low{color:#b23b31;font-weight:700}
+.success-app .sc-sort{all:unset;cursor:pointer;font:inherit}.success-app .sc-sort:focus-visible{outline:2px solid var(--blue)}
+.success-app .sc-why{display:block;color:var(--muted);font-size:12px;font-weight:400;white-space:normal}
+.success-app .sc-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#c8d0cc}.success-app .sc-dot.green{background:#2b6d55}.success-app .sc-dot.amber{background:#c58a35}.success-app .sc-dot.red{background:#c4473c}
+@media(max-width:420px){.success-app .sc-bar{grid-template-columns:100px minmax(0,1fr) 28px}}

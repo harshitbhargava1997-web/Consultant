@@ -256,3 +256,9 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - WhatsApp and the phone carry messages; the portal keeps the record. No parent names or phone numbers are stored in this step.
 - Owner plans mobile numbers for teachers and students and later sign-in by mobile number; kept for a separate proposal.
 - Design note `docs/school-success-parent-connect.md`; SQL proposal `migrations/proposed/school-parent-connect.sql` (three tables), **not applied**, waiting for the owner's approval.
+
+## 13 December: Teacher scorecard built (step 1)
+- Owner: "Keep the weights and build the scorecard first." Default weights Planning 20, Evidence 25, Teaching quality 25, Parent connect 20, Responsiveness 10.
+- Built with no database change: counted when read from lesson plans, evidence, weekly and period reviews, shared classroom visits and Noted. Parent connect shows "Coming next" and is left out of the overall until it exists. Areas with fewer than 3 items show "Not enough data"; their weight is shared by the others.
+- Placement as agreed: principals and coordinators keep their tab bar and find **More → Teachers**; school management opens on **School · Teachers · Report · More** (This week, Weekly and Feedback moved under More for them); the team gets a **Teacher scorecards** card under School health.
+- Wording: below 50 "Low: …", 50–74 "Watch: …", 75 and above "On track".
