@@ -95,7 +95,7 @@ test('the principal home no longer repeats the old lists; every leader has four 
  for(const gone of ['UNDER_MORE','OWNER_TABS','OWNER_MORE','ta-side-more',"'More'"])assert.ok(!src.includes(gone),gone+' removed: nothing hides under More');
  assert.match(src,/lessons:\[\['weekly:overview','Week overview','Week'\],\['weekly:weekly','One subject','Subject'\],\['day','One day','Day'\],\['feedback','Reviews given','Reviews'\]\]/);
  assert.match(src,/school:\[\.\.\.\(scOn\?\[\['school','Scorecard','Scores'\]\]:\[\]\),\['report','Weekly report','Report'\],\['planner','Academic planner','Planner'\],\['growth','Growth 360°','Growth'\]\]/);
- assert.match(src,/<ClassroomVisits school=\{school\} roster=\{data\.roster\|\|\[\]\} lessons=\{lessons\} compact\/>/);
+ assert.match(src,/<ClassroomVisits school=\{school\} roster=\{data\.roster\|\|\[\]\} lessons=\{lessons\} compact initialTeacher=\{pick\}\/>/);
  assert.match(src,/No plan yet/,'shown as a flag on the teacher');
  assert.match(src,/Weekly reviews<\/option>/);assert.match(src,/Period reviews<\/option>/);
 });
@@ -105,8 +105,8 @@ test('scorecards and parent connect show only when switched on; school managemen
  assert.match(src,/isOwner=actor=>actor\?\.title==='School management'/);
  assert.match(src,/scorecardOn=\(data,school\)=>Boolean\(data\.features\?\.\[school\]\?\.scorecard\)/);
  assert.match(src,/useState\(\(\)=>isOwner\(data\.actor\)\?\(scorecardOn\(data,school\)\?'school':'report'\):'home'\)/);
- assert.match(src,/teachers:\[\.\.\.\(scOn\?\[\['teachers','Scorecards','Scores'\]\]:\[\]\),\['visits','Classroom visits','Visits'\],\.\.\.\(pcOn\?\[\['parents','Parent connect','Parents'\]\]:\[\]\)\]/);
- assert.match(src,/if\(tab==='teachers'&&scOn\)/);assert.match(src,/if\(tab==='school'&&scOn\)/);
+ assert.match(src,/teachers:\[\['teachers','Teachers','Teachers'\],\['visits','Classroom visits','Visits'\],\.\.\.\(pcOn\?\[\['parents','Parent connect','Parents'\]\]:\[\]\)\]/);
+ assert.match(src,/if\(tab==='teachers'\)return shell\(/);assert.match(src,/if\(tab==='school'&&scOn\)/);
 });
 
 test('principal date chips are Today, This week and Dates; the home counts never run on empty dates',()=>{

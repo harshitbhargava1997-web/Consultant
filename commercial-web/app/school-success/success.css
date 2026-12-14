@@ -1069,3 +1069,45 @@
  .success-app .ta-tabs.la-rail .ta-tab .ta-badge{position:absolute;top:2px;right:2px;margin:0;min-width:16px;height:16px;padding:0 4px;font-size:9.5px;line-height:16px}
  .success-app main.teacher-app-shell:has(.ta-tabs.la-rail){padding-left:112px}
 }
+/* Teachers: one page per teacher (owner decision, 14 December 2026). Phone: the list, then the page with Back.
+   Laptop: the list on the left, the chosen teacher's page beside it. */
+.success-app .th-list{padding:12px 10px}
+.success-app .th-list .ta-card-head{padding:0 6px 6px}
+.success-app .th-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 8px;border-radius:12px;border-top:1px solid var(--line)}
+.success-app .th-row:first-of-type{border-top:0}
+.success-app .th-row:hover{background:var(--bg)}
+.success-app .th-row.on{background:var(--mint)}
+.success-app .th-row-t{flex:1;min-width:0}
+.success-app .th-row-t b{display:block;font-size:14px}
+.success-app .th-row-t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.success-app .th-row>svg{color:var(--muted)}
+.success-app .sc-score.none{background:#f1f3f2;color:var(--muted)}
+.success-app .th-pick{display:none}
+.success-app .th.th-open>.th-list{display:none}
+.success-app .th-back{margin-bottom:8px}
+.success-app .th-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.success-app .la-face.big{width:52px;height:52px;font-size:16px}
+.success-app .th-who h2{font-size:20px}
+.success-app .th-who small{font-size:12.5px}
+.success-app .th-who .sc-reason{margin:6px 0 0}
+.success-app .sc-score.big{min-width:56px;height:40px;font-size:18px}
+.success-app .th-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.success-app .th-actions .button{font-size:12.5px}
+.success-app .th-grid{display:grid;gap:12px;margin-top:12px;align-items:start}
+.success-app .th-card{margin:0}
+.success-app .th-nums{margin:4px 0 8px;color:var(--ink);font-size:13px}
+.success-app .th-nums .la-noted{display:inline-flex}
+.success-app .th-subs{margin:6px 0 0}
+.success-app .th-none{margin:4px 0;font-size:13px}
+.success-app .th-fb{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.success-app .th-fb p{margin:2px 0 0;font-size:13px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+@media(min-width:1024px){
+ .success-app .th{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:16px;align-items:start}
+ .success-app .th.th-open>.th-list{display:block}
+ .success-app .th-list{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+ .success-app .th-pick{display:block;text-align:center;padding:48px 24px}
+ .success-app .th-back{display:none}
+ .success-app .th-head{grid-template-columns:auto minmax(0,1fr) auto auto}
+ .success-app .th-actions{grid-column:auto;flex-wrap:nowrap}
+ .success-app .th-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

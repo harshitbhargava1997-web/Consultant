@@ -14,9 +14,9 @@ const safe=v=>String(v||'').normalize('NFKD').replace(/[^\w-]+/g,'_').replace(/^
 function save(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 const groupKey=l=>JSON.stringify([l.grade,l.section,l.subject]);
 
-export default function LeaderLessonPdf({data,refresh,teachers}){
+export default function LeaderLessonPdf({data,refresh,teachers,initialTeacher=''}){
  const today=istToday(),monday=weekRange(today).from;
- const [teacher,setTeacher]=useState(teachers[0]||''),[group,setGroup]=useState(''),[range,setRange]=useState({from:monday,to:addDays(monday,5)});
+ const [teacher,setTeacher]=useState(initialTeacher&&teachers.includes(initialTeacher)?initialTeacher:teachers[0]||''),[group,setGroup]=useState(''),[range,setRange]=useState({from:monday,to:addDays(monday,5)});
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const from=range.from<=range.to?range.from:range.to,to=range.from<=range.to?range.to:range.from;
  const days=from&&to?Math.round((Date.parse(to)-Date.parse(from))/86400000)+1:0,tooLong=days>MAX_DAYS;
