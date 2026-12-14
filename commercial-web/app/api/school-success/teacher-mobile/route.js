@@ -2,13 +2,16 @@ import {withRequest,checkOrigin,failure,schoolLink} from '@/lib/school-success/s
 import {service} from '@/lib/school-success/database';
 import {env} from '@/lib/school-success/environment';
 import {seal} from '@/lib/school-success/r2-evidence';
-import {configStore,readPin,checkPin,verifyPin,linkHash,SESSION_MS} from '@/lib/school-success/teacher-pin';
+import {configStore,checkPin,verifyPin,linkHash,SESSION_MS,CHANGE_TICKET_MS} from '@/lib/school-success/teacher-pin';
 import {normaliseMobile} from '@/lib/school-success/parent-connect';
 import {teachersWithMobile,MOBILE_SIGNIN_FAILED} from '@/lib/school-success/teacher-mobile';
 export const runtime='nodejs';
 const noStore={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 // Teacher sign-in with mobile number + PIN on schoolsuccess.in (rules: lib/school-success/teacher-mobile.js).
-//   POST {action:'login', mobile, pin} → {schools:[{school, teacher, access, session}]}
+//   POST {action:'login', mobile, pin} → {schools:[{school, teacher, access, session} | {school, teacher, access, mustChange, changeTicket}]}
+// First sign-in (owner decision, 14 December 2026, while the project is in development): mobile + the school's starting
+// PIN gives a change ticket, and the teacher creates their own PIN through the school link's own 'create' step
+// (/api/school-success/teacher-pin). SMS one-time codes will replace the starting PIN later.
 // Each entry is the school link's own sign-in (the same session the link issues after a PIN), so the teacher's phone
 // opens their school link already signed in. Every failure gives the same answer, so a number cannot be tested.
 // Nothing is logged: no mobile number, name or PIN.
@@ -35,11 +38,9 @@ async function handlePOST(req){
     const access=await linkToken(db,school);if(!access)continue;
     const link=await schoolLink(access);                       // refuses an archived school
     if(link.school!==school||!link.teachers.includes(teacher))continue; // archived or renamed teacher
-    const {record}=await readPin(store,school,teacher);
-    if(record?.status!=='active')continue;                      // still on the starting PIN: school link first
     tried++;
     const result=await checkPin({store,school,teacher,pin});    // counts wrong tries and locks, like the link
-    if(result.mustChange)continue;
+    if(result.mustChange){schools.push({school,teacher,access,mustChange:true,changeTicket:await seal({kind:'pin-change',link:linkHash(access),school,teacher,version:result.version,exp:Date.now()+CHANGE_TICKET_MS},secret)});continue;}
     schools.push({school,teacher,access,session:await seal({kind:'teacher-session',link:linkHash(access),school,teacher,version:result.version,exp:Date.now()+SESSION_MS},secret)});
    }catch(e){if(/^503:/.test(String(e?.message)))throw e;}
   }

@@ -65,8 +65,10 @@ test('mobile + own PIN opens the school link session; every failure gives the sa
  assert.deepEqual([sealed.kind,sealed.link,sealed.school,sealed.teacher,sealed.version],['teacher-session',linkHash(A1),S,'Asha Verma',1]);
  const wrongPin=await h.call({action:'login',mobile:'9876543210',pin:'111222'});
  const unknown=await h.call({action:'login',mobile:'9000000001',pin:'482915'});
- const startingPin=await h.call({action:'login',mobile:'9812345678',pin:'123456'}); // Ravi has no own PIN yet
- for(const r of [wrongPin,unknown,startingPin]){assert.equal(r.status,401);assert.equal(r.body.error,wrongPin.body.error);}
+ for(const r of [wrongPin,unknown]){assert.equal(r.status,401);assert.equal(r.body.error,wrongPin.body.error);}
+ // A wrong PIN for a teacher still on the starting PIN gets the same answer too.
+ const wrongStart=await h.call({action:'login',mobile:'9812345678',pin:'999888'});
+ assert.equal(wrongStart.status,401);assert.equal(wrongStart.body.error,wrongPin.body.error);
  assert.match(wrongPin.body.error,/Mobile number or PIN is not right/);
  assert.equal((await h.call({action:'login',mobile:'9876543210',pin:'12'})).status,400);
 });
@@ -87,6 +89,21 @@ test('wrong PINs lock the teacher like the school link; archived teachers and sc
  h2.t.rows.delete('schoolLinkToken:'+S);assert.equal((await h2.call({action:'login',mobile:'9876543210',pin:'482915'})).status,401);
 });
 
+test('first sign-in: mobile + the starting PIN gives a change ticket; the link\'s own create step saves their PIN',async()=>{
+ const h=harness();h.school(S,A1,['Ravi Kumar'],{'Ravi Kumar':'9812345678'});
+ const r=await h.call({action:'login',mobile:'9812345678',pin:'123456'});
+ assert.equal(r.status,200,JSON.stringify(r.body));
+ const [c]=r.body.schools;assert.deepEqual([c.school,c.teacher,c.access,c.mustChange,'session' in c],[S,'Ravi Kumar',A1,true,false]);
+ const {unseal}=await import('../lib/school-success/r2-evidence.js'),{linkHash}=await import('../lib/school-success/teacher-pin.js');
+ const t=await unseal(c.changeTicket,SECRET);
+ assert.deepEqual([t.kind,t.link,t.school,t.teacher,t.version],['pin-change',linkHash(A1),S,'Ravi Kumar',0],'the ticket the school link\'s create step accepts');
+ // After they create their own PIN, the starting PIN no longer works and their own PIN signs straight in.
+ await ownPin(h,S,'Ravi Kumar','482915');
+ assert.equal((await h.call({action:'login',mobile:'9812345678',pin:'123456'})).status,401);
+ const own=await h.call({action:'login',mobile:'9812345678',pin:'482915'});
+ assert.equal(own.status,200);assert.ok(own.body.schools[0].session);
+});
+
 test('a teacher in two schools chooses the school; only schools where the PIN matches are offered',async()=>{
  const h=harness();
  h.school(S,A1,['Asha Verma'],{'Asha Verma':'9876543210'});h.school(G,A2,['Asha V.'],{'Asha V.':'9876543210'});
@@ -104,5 +121,5 @@ test('the route logs nothing and People refuses a second teacher with the same m
  const people=fs.readFileSync(path.join(root,'app/api/school-success/people/route.js'),'utf8');
  assert.equal((people.match(/mobileTakenBy\(/g)||[]).length,2,'checked on add and on saving a mobile');
  const signIn=fs.readFileSync(path.join(root,'app/school-success/ui/success-sign-in.jsx'),'utf8');
- assert.match(signIn,/School leaders and School Success team/);assert.match(signIn,/setWho\('teacher'\)/);assert.match(signIn,/saveTeacherSession\(c\.teacher,c\.session,c\.access\)/);
+ assert.match(signIn,/School leaders and School Success team/);assert.match(signIn,/setWho\('teacher'\)/);assert.match(signIn,/saveTeacherSession\(c\.teacher,session,c\.access\)/);assert.match(signIn,/X-School-Link.:create\.access/);
 });
