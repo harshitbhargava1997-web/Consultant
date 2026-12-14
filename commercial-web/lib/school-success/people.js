@@ -10,6 +10,7 @@
 import {z} from 'zod';
 import {parseClass,classLabel,IMPORT_LIMIT} from './students.js';
 import {RELATIONS,parentName,normaliseMobile} from './parent-connect.js';
+import {leaderActions} from './leaders.js';
 
 const id=z.string().uuid();
 const studentId=z.string().trim().min(1).max(64);
@@ -32,7 +33,9 @@ export const peopleRequest=z.discriminatedUnion('action',[
  z.object({action:z.literal('teacher-mobile'),teacher:z.string().trim().min(1).max(120),mobile:z.string().max(20)}).strict(),
  z.object({action:z.literal('teacher-archive'),teachers:z.array(z.string().trim().min(1).max(120)).min(1).max(200)}).strict(),
  z.object({action:z.literal('teacher-restore'),teachers:z.array(z.string().trim().min(1).max(120)).min(1).max(200)}).strict(),
- z.object({action:z.literal('teacher-pin-reset'),teacher:z.string().trim().min(1).max(120)}).strict()
+ z.object({action:z.literal('teacher-pin-reset'),teacher:z.string().trim().min(1).max(120)}).strict(),
+ // Principals and coordinators (step 6c): leaders.js.
+ ...leaderActions
 ]);
 export const STUDENT_ACTIONS={'student-add':'add','student-edit':'edit','student-archive':'archive','student-restore':'restore',import:'import'};
 

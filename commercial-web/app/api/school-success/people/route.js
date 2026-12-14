@@ -11,6 +11,9 @@ import {peopleRequest,STUDENT_ACTIONS,changedByLabel,parentsFromRows,teacherCont
 import {changeStudents} from '@/lib/school-success/people-store';
 import {actorKey} from '@/lib/school-success/growth';
 import * as store from '@/lib/school-success/parent-connect-store';
+import {checked} from '@/lib/school-success/database';
+import {checkLeaderChange,leaderRows,leaderArchiveKey,STARTING_PASSWORD} from '@/lib/school-success/leaders';
+import {readGrants,saveGrant,schoolLeaders,createLeaderSignIn,resetLeaderPassword,roleOf} from '@/lib/school-success/leader-accounts';
 export const runtime='nodejs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const ok=v=>Response.json(v,{headers});
@@ -27,6 +30,11 @@ const ok=v=>Response.json(v,{headers});
 //   POST {school, action:'teacher-mobile', teacher, mobile}         ('' removes it)
 //   POST {school, action:'teacher-archive'|'teacher-restore', teachers:[…]}
 //   POST {school, action:'teacher-pin-reset', teacher}              (back to the school's default PIN; signs them out)
+//   POST {school, action:'leaders'}                                 → {leaders:[{userId,name,title,masked,status,self,can…}]}
+//   POST {school, action:'leader-add', name, title, mobile, password}  (a new mobile sign-in; first sign-in sets a password)
+//   POST {school, action:'leader-edit', userId, name?, title?}
+//   POST {school, action:'leader-reset', userId, password}
+//   POST {school, action:'leader-remove', userId}                  (this school only; Super Admin can restore)
 // The audit log gets the action and the settings key only: never a name or a number.
 function schoolOf(a,asked){
  // School leaders, consultants and Super Admin (owner decision, 14 December 2026); each for their assigned schools only.
@@ -77,6 +85,7 @@ export async function POST(req){
    }
 
    if(input.action.startsWith('teacher'))return ok(await teachers({a,school,input,db,cfg,by,now}));
+   if(input.action==='leaders'||input.action.startsWith('leader-'))return ok(await leaders({a,school,input,db}));
    // Parents: only with Parent connect on (the switch records the consent).
    if(!on)throw Error('409:Parents’ numbers are kept only after Parent connect is switched on for this school. Ask School Success.');
    if(input.action==='parent-archive'){
@@ -165,3 +174,46 @@ async function teachers({a,school,input,db,cfg,by,now}){
  }
  throw Error('Invalid request');
 }
+
+// Principals and coordinators (step 6c; rules in lib/school-success/leaders.js). The same sign-ins and grants as
+// Super Admin's School leaders screen. Changes are for school leaders (School management, principals) and Super Admin;
+// consultants see the list. The audit line holds the action and the grant key only.
+async function leaders({a,school,input,db}){
+ if(input.action!=='leaders'&&!a.leader&&!a.isSuperAdmin)throw Error('403:School leaders’ sign-ins are managed by the school’s management and principal, or by Super Admin.');
+ const auth=db.auth.admin,grantsOf=async()=>readGrants(await checked(db.from('success_config').select('key,value').like('key','moduleAccess:%')));
+ const list=async(grants)=>leaderRows(a,(await schoolLeaders(auth,grants,school)).map(({mobile,email,...l})=>({...l,masked:maskLeaderMobile(mobile)})));
+ let grants=await grantsOf();
+ if(input.action==='leaders')return {leaders:await list(grants),startingPassword:STARTING_PASSWORD};
+ const current=await schoolLeaders(auth,grants,school),compat=database();
+ checkLeaderChange(a,input,current);
+ if(input.action==='leader-add'){
+  if(isArchived(await loadArchives(compat),school))throw Error('403:This school is archived. Ask School Success to restore it first.');
+  const {user,role}=await createLeaderSignIn(auth,grants,{school,...input});
+  try{await saveGrant(compat,{userId:user.id,enabled:true,schools:[school],role,title:input.title},a,role==='counsellor'?'grant-admissions-counsellor':'grant-school-leader');}
+  catch(e){await auth.deleteUser(user.id);throw e;}
+ }else{
+  const g=grants.get(input.userId);
+  if(input.action==='leader-edit'){
+   if(input.name!==undefined){
+    const {data}=await auth.getUserById(input.userId),u=data?.user;if(!u)throw Error('404:This sign-in no longer exists.');
+    const {error}=await auth.updateUserById(u.id,{user_metadata:{...u.user_metadata,full_name:input.name}});
+    if(error)throw Error('503:The name could not be saved just now.');
+   }
+   if(input.title!==undefined&&input.title!==g.title)await saveGrant(compat,{...g,role:roleOf(input.title),title:input.title},a,'change-school-leader-role');
+   else if(input.name!==undefined)await saveGrant(compat,g,a,'rename-school-leader');
+  }
+  if(input.action==='leader-reset'){
+   await resetLeaderPassword(auth,input.userId,input.password);
+   await saveGrant(compat,g,a,'reset-school-leader-password');
+  }
+  if(input.action==='leader-remove'){
+   const row=await checked(db.from('success_config').select('value').eq('key',leaderArchiveKey(school)).maybeSingle());
+   const schools=g.schools.filter(s=>s!==school);
+   await saveGrant(compat,{...g,enabled:schools.length>0,schools},a,'revoke-school-leader',{school,value:row?.value??null,op:'archive',title:g.title||(g.role==='counsellor'?'Admissions counsellor':'Coordinator')});
+  }
+ }
+ grants=await grantsOf();
+ return {leaders:await list(grants)};
+}
+// +919876543210 → 98••••••10
+const maskLeaderMobile=m=>{const d=String(m||'').replace(/\D/g,'').slice(-10);return d.length===10?d.slice(0,2)+'••••••'+d.slice(-2):'';};

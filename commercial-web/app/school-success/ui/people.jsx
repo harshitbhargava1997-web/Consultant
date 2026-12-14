@@ -5,6 +5,8 @@
 //   teachers can fix these too for their own classes (Parent connect). Every change shows who made it.
 //   Teachers (step 6b): add a teacher, archive the ones who leave, reset a PIN, an optional mobile (masked in the list).
 //   Fixing the spelling of a name stays with the School Success team: lesson plans and reviews are filed under it.
+//   Principals and coordinators (step 6c): School management and principals add, edit, reset and remove the school's
+//   leader and admissions counsellor sign-ins (rules: lib/school-success/leaders.js); everyone fixes their own name.
 // Server: /api/school-success/people (lib/school-success/people.js).
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Upload,UserPlus,Pencil,X,RefreshCw,Download,Archive,RotateCcw,Plus,KeyRound} from 'lucide-react';
@@ -12,6 +14,7 @@ import {successFetch} from '@/lib/school-success/client';
 import {parseRosterText,previewImport,classLabel,GRADES,SECTIONS} from '@/lib/school-success/students';
 import {RELATIONS,normaliseMobile} from '@/lib/school-success/parent-connect';
 import {peopleRows,maskMobile} from '@/lib/school-success/people';
+import {LEADER_TITLES,managedTitles} from '@/lib/school-success/leaders';
 
 const TEMPLATE='roll_no,first_name,class,parent_name,relation,mobile\n1,Aarav,LKG A,Sunita,Mother,9876543210\n2,Diya,LKG A,Ramesh,Father,9812345678\n';
 const relationLabel=v=>(RELATIONS.find(r=>r[0]===v)||[v,v])[1];
@@ -250,13 +253,76 @@ function TeachersTab({school}){
  </div>;
 }
 
-// People: Students and parents · Teachers (principals and coordinators follow in step 6c).
-export default function People({school,only=''}){
+const ROLE_NOTE={'School management':'Everything a principal sees, for the whole school.','Principal':'The school’s review dashboard: lessons, evidence, feedback, visits and teacher PINs.','Coordinator':'The same review dashboard as the principal.','Admissions counsellor':'School Growth 360° only (enquiries and campaigns), when it is switched on.'};
+function LeaderSheet({school,leader,viewer,startingPassword,onSaved,onClose}){
+ const isNew=!leader,titles=isNew||leader.canChangeTitle?LEADER_TITLES.filter(t=>viewer.includes(t)):[];
+ const [f,setF]=useState({name:leader?.name||'',title:leader?.title||titles.find(t=>t==='Coordinator')||titles[0]||'',mobile:'',password:startingPassword});
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ async function run(body,message,close){
+  setBusy(true);setError('');setNotice('');
+  try{const d=await call(school,body);onSaved(d);if(close)onClose(message);else setNotice(message);}catch(e){setError(e.message);}finally{setBusy(false);}
+ }
+ const add=()=>{
+  if(!normaliseMobile(f.mobile)){setError('Enter a 10-digit mobile number (it starts with 6, 7, 8 or 9).');return;}
+  run({action:'leader-add',name:f.name,title:f.title,mobile:f.mobile,password:f.password},f.name.trim()+' can now sign in at schoolsuccess.in with mobile '+normaliseMobile(f.mobile)+' and the starting password '+f.password+'. At first sign-in they choose their own password.',true);
+ };
+ const save=()=>{const body={action:'leader-edit',userId:leader.userId};if(f.name.trim()!==leader.name)body.name=f.name;if(leader.canChangeTitle&&f.title!==leader.title)body.title=f.title;
+  if(!body.name&&!body.title){onClose();return;}run(body,'Saved.',true);};
+ const reset=()=>{if(window.confirm('Reset '+leader.name+'’s password to '+startingPassword+'? They choose a new one at their next sign-in.'))run({action:'leader-reset',userId:leader.userId,password:startingPassword},'Password reset. '+leader.name+' signs in with '+startingPassword+' and chooses a new one.');};
+ const remove=()=>{if(window.confirm('Remove '+leader.name+' ('+leader.title+') from '+school+'? They can no longer open your school. Their sign-in is kept, and School Success can restore it.'))run({action:'leader-remove',userId:leader.userId},leader.name+' was removed. School Success can restore them if needed.',true);};
+ return <><div className="ta-sheet-bg" onClick={()=>onClose()}/><div className="ta-sheet pc-sheet pp-sheet" role="dialog" aria-modal="true" aria-label={isNew?'Add a leader':'Edit: '+leader.name}>
+  <div className="ta-grab"/><button type="button" className="ta-sheet-x icon" aria-label="Close" onClick={()=>onClose()}><X size={18}/></button>
+  <h2 className="ta-more-title">{isNew?'Add a leader':leader.self?'Your details':leader.name}</h2>
+  {!isNew&&<p className="pc-who">{leader.title} · {leader.masked||'No mobile'} · {leader.status}</p>}
+  {leader?.shared&&<p className="ta-note">{leader.self?'You are':'This person is'} also a leader at another school, so School Success changes {leader.self?'your':'their'} details.</p>}
+  {(isNew||leader.canEdit)&&<label className="pc-field"><span>Full name</span><input value={f.name} maxLength={160} onChange={e=>setF({...f,name:e.target.value})}/></label>}
+  {titles.length>0&&<div className="pp-roles" role="radiogroup" aria-label="Role">{titles.map(t=><label key={t} className={'pp-role'+(f.title===t?' on':'')}><input type="radio" name="pp-role" checked={f.title===t} onChange={()=>setF({...f,title:t})}/><span><b>{t}</b><small>{ROLE_NOTE[t]}</small></span></label>)}</div>}
+  {isNew&&<>
+   <label className="pc-field"><span>Mobile number (they sign in with it)</span><input type="tel" inputMode="numeric" autoComplete="off" maxLength={16} placeholder="98765 43210" value={f.mobile} onChange={e=>setF({...f,mobile:e.target.value})}/></label>
+   <label className="pc-field"><span>Starting password</span><input value={f.password} minLength={6} maxLength={128} autoComplete="off" onChange={e=>setF({...f,password:e.target.value})}/></label>
+   <p className="ta-note">They sign in at schoolsuccess.in with this mobile number and starting password, then choose their own password. A mobile number that already has a sign-in cannot be used again.</p>
+  </>}
+  {error&&<div className="alert error" role="alert">{error}</div>}{notice&&<div className="alert success" role="status">{notice}</div>}
+  <div className="pc-actions">
+   {isNew?<button type="button" className="button primary" disabled={busy||f.name.trim().length<2||!f.mobile.trim()||f.password.length<6} onClick={add}>{busy?'Saving…':'Add '+(f.title==='Admissions counsellor'?'counsellor':'leader')}</button>:<>
+    {leader.canEdit&&<button type="button" className="button primary" disabled={busy||f.name.trim().length<2} onClick={save}>{busy?'Saving…':'Save'}</button>}
+    {leader.canReset&&<button type="button" className="button" disabled={busy} onClick={reset}><KeyRound size={15}/>Reset password</button>}
+    {leader.canRemove&&<button type="button" className="button" disabled={busy} onClick={remove}><Archive size={15}/>Remove</button>}</>}
+  </div>
+ </div></>;
+}
+
+function LeadersTab({school,viewer}){
+ const [data,setData]=useState(null),[error,setError]=useState(''),[sheet,setSheet]=useState(null),[notice,setNotice]=useState(''),[n,setN]=useState(0);
+ useEffect(()=>{let live=true;setError('');call(school,{action:'leaders'}).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[school,n]);
+ if(error&&!data)return <div className="alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>setN(x=>x+1)}><RefreshCw size={14}/>Try again</button></div>;
+ if(!data)return <div className="ts-skeleton" aria-busy="true"><span/><span/></div>;
+ const can=managedTitles(viewer),rows=data.leaders;
+ const saved=d=>{if(d.leaders)setData(x=>({...x,leaders:d.leaders}));};
+ const open=rows.find(l=>l.userId===sheet)||null;
+ return <div className="pp">
+  <div className="pp-bar"><p className="pc-sum pp-count"><b>{rows.length}</b> {rows.length===1?'sign-in':'sign-ins'}</p>
+   <div className="pc-actions pp-tools">{can.length>0&&<button type="button" className="button primary" onClick={()=>{setNotice('');setSheet('new');}}><Plus size={15}/>Add a leader</button>}</div></div>
+  {notice&&<div className="alert success" role="status">{notice}</div>}
+  {!rows.length?<div className="ta-card ta-empty"><p>No principal or coordinator sign-ins yet.</p></div>:<section className="ta-card">
+   <div className="table-scroll"><table className="sc-table pp-table pp-list pp-leaders"><thead><tr><th>Name</th><th>Role</th><th>Mobile</th><th>Sign-in</th><th aria-label="Edit"/></tr></thead>
+    <tbody>{rows.map(l=><tr key={l.userId}><td data-label="Name"><b>{l.name||'(no name)'}</b>{l.self&&<small>You</small>}</td><td data-label="Role">{l.title||'School leader'}</td>
+     <td data-label="Mobile">{l.masked||<small className="pp-none">Not on file</small>}</td><td data-label="Sign-in"><small>{l.status}</small></td>
+     <td className="pp-edit">{(l.canEdit||l.canReset||l.canRemove)?<button type="button" className="button" aria-label={'Edit '+(l.name||'leader')} onClick={()=>{setNotice('');setSheet(l.userId);}}><Pencil size={14}/>{l.self?'My details':'Edit'}</button>:null}</td></tr>)}</tbody></table></div>
+  </section>}
+  <p className="ta-note pp-foot">{can.includes('School management')?'You can add, change and remove every role.':can.length?'You can add, change and remove principals, coordinators and admissions counsellors. School management sign-ins are changed by School management.':'School management and the principal add and remove leaders. You can fix your own name.'} Nobody can remove themselves, and the school always keeps at least one Principal or School management sign-in. Removed sign-ins are kept; School Success can restore them.</p>
+  {sheet&&(sheet==='new'||open)&&<LeaderSheet key={sheet} school={school} leader={open} viewer={can} startingPassword={data.startingPassword||'123456'} onSaved={saved} onClose={m=>{setSheet(null);if(m)setNotice(m);}}/>}
+ </div>;
+}
+
+// People: Students and parents · Teachers · Principals and coordinators.
+export default function People({school,only='',viewer=null}){
  const [tab,setTab]=useState('students');
  if(only==='students')return <StudentsTab school={school}/>;
+ const tabs=[['students','Students and parents'],['teachers','Teachers'],...(viewer?[['leaders','Principals and coordinators']]:[])];
  return <>
-  <div className="ta-filters pp-tabs" role="tablist" aria-label="People">{[['students','Students and parents'],['teachers','Teachers']].map(([k,l])=><button type="button" role="tab" key={k} aria-selected={tab===k} className={'ta-chip'+(tab===k?' on':'')} onClick={()=>setTab(k)}>{l}</button>)}</div>
-  {tab==='teachers'?<TeachersTab school={school}/>:<StudentsTab school={school}/>}
+  <div className="ta-filters pp-tabs" role="tablist" aria-label="People">{tabs.map(([k,l])=><button type="button" role="tab" key={k} aria-selected={tab===k} className={'ta-chip'+(tab===k?' on':'')} onClick={()=>setTab(k)}>{l}</button>)}</div>
+  {tab==='teachers'?<TeachersTab school={school}/>:tab==='leaders'&&viewer?<LeadersTab school={school} viewer={viewer}/>:<StudentsTab school={school}/>}
  </>;
 }
 
