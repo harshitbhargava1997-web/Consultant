@@ -359,3 +359,25 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - Opening Teachers loads the last 30 days of lessons if they are not loaded yet.
 - **Not changed:** data, permissions and routes. Everything is counted from data the app already loads (`lib/school-success/teacher-hub.js`).
 - **Not yet on the page:** per-teacher parent connect numbers. Parent connect stays its own screen under Teachers.
+
+## 14 December: Home shows only what needs acting on (step 4)
+- **Owner:** step 4 of the leader-app design: Home becomes an action list; the teacher list lives under Teachers.
+- **Built (school leaders):**
+  - **Principals and coordinators: "Needs you today".** One line per thing to act on, each with a count, names and a button to the exact screen:
+    - subjects awaiting review (last 30 days, oldest week first) → that subject's weekly review;
+    - teachers with no plan this week (last week on Monday and Sunday) → Teachers;
+    - feedback not yet noted after 3 days → Feedback filtered to "Not noted yet";
+    - parent follow-ups due (when parent connect is on) → Parent connect;
+    - your classroom visit drafts not shared → Classroom visits;
+    - admission enquiries to call back (when Growth 360° is on) → Growth 360°.
+  - Underneath: **This week at a glance** (teachers planned, evidence files, lessons reviewed).
+  - **School management: "Needs your attention".** Oversight, not daily tasks:
+    - reviews waiting more than 5 days → Week overview;
+    - evidence or reviews falling two weeks running → the trend card;
+    - teachers in red on the scorecard (when on) → Teachers;
+    - admission enquiries waiting for a call.
+  - Underneath: **Last 3 weeks** (lessons, % with evidence, % reviewed; substitute periods left out).
+  - A line with nothing in it is left out; when nothing is left, Home says "Nothing needs you today". A source that fails to load is named and its line left out, never guessed.
+  - The date chips and the "Your teachers" list are gone from Home; the chips stay on Feedback.
+- **Not changed:** data, permissions and routes. Counted in `lib/school-success/leader-actions.js` from data the app already loads plus the existing visits, parents, growth and scorecard reads.
+- **Known gap:** on a Monday "This week at a glance" is mostly zeros, because the week has just started.

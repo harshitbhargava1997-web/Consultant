@@ -20,7 +20,7 @@ async function post(url,body,fallback){
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||fallback);return d;
 }
 // Loads once per school and dates; body null = not asked (switched off).
-function useLoad(url,body,fallback){
+export function useLoad(url,body,fallback){
  const key=body?JSON.stringify(body):'',[state,setState]=useState({data:null,error:'',loading:Boolean(body)}),[n,setN]=useState(0);
  useEffect(()=>{if(!body){setState({data:null,error:'',loading:false});return;}let live=true;setState(s=>({...s,loading:true,error:''}));
   post(url,body,fallback).then(d=>{if(live)setState({data:d,error:'',loading:false});}).catch(e=>{if(live)setState({data:null,error:e.message,loading:false});});

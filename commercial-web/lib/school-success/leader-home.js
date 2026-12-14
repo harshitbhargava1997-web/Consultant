@@ -24,7 +24,7 @@ const sectionOf=s=>s&&s!=='Not Applicable'?s:'';
 export const classLabel=g=>[[g.grade,sectionOf(g.section)].filter(Boolean).join(' '),g.subject].filter(Boolean).join(' · ');
 export const subjectLabel=g=>[g.subject,[g.grade,sectionOf(g.section)].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
 const dayOf=l=>l.plannedDate||l.firstDate||'';
-const fileCount=l=>(l.activities?.length||0)+(l.writing?.length||0)+(l.remedial?.length||0)+(l.portfolio?.length||0);
+export const fileCount=l=>(l.activities?.length||0)+(l.writing?.length||0)+(l.remedial?.length||0)+(l.portfolio?.length||0);
 const numeric=id=>/^\d+$/.test(String(id))?Number(id):Number.MAX_SAFE_INTEGER;
 const byName=(a,b)=>a.localeCompare(b);
 
