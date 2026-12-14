@@ -93,10 +93,44 @@ test('routes: People is for leaders and Super Admin, parents need the switch, au
  assert.match(src,/if\(a\.role!=='admin'\)throw Error\('403:People is for school leaders and School Success staff\.'\)/);
  assert.match(src,/assertSchool\(a,school\)/);assert.match(src,/checkOrigin\(req\)/);
  assert.match(src,/if\(!on\)throw Error\('409:Parents’ numbers are kept only after Parent connect/);
- for(const m of src.matchAll(/log\(([^)]*)\)/g))assert.doesNotMatch(m[1],/name|mobile|parentName/i);
+ for(const m of src.matchAll(/log\(([^)]*)\)/g))assert.match(m[1],/^'[a-z-]+'(,|$)|^input\.action$|^input\.id\?/,'audit actions are fixed words: '+m[1]);
  const parents=readFileSync(new URL('../app/api/school-success/parents/route.js',import.meta.url),'utf8');
  assert.match(parents,/input\.action==='rename-student'[\s\S]*mineClass\(input\.classLabel\)/);
  assert.match(parents,/input\.action==='replace-contact'[\s\S]*mineClass\(c\.class_label\)/);
  const app=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
  assert.match(app,/\['people','People','People'\]/);assert.match(app,/people:'teachers'/);
+});
+
+import {checkTeacherName,assertNewTeacher,applyTeacherMobile,teacherRows,noEmailAddress,isNoEmail,teacherContactsKey} from '../lib/school-success/people.js';
+test('teachers: names, no duplicates (archived ones too), internal no-email address',()=>{
+ assert.deepEqual(checkTeacherName('  Asha   Verma '),{name:'Asha Verma'});
+ assert.ok(checkTeacherName('A').error);assert.ok(checkTeacherName('Asha 98765').error);assert.ok(checkTeacherName('a@b.c').error);
+ assert.deepEqual(checkTeacherName('अनीता शर्मा'),{name:'अनीता शर्मा'});
+ assert.throws(()=>assertNewTeacher('asha verma',[{name:'Asha Verma',archived:false}]),/409:Asha Verma is already a teacher/);
+ assert.throws(()=>assertNewTeacher('Ravi Kumar',[{name:'Ravi  Kumar',archived:true}]),/Restore them instead/);
+ assert.doesNotThrow(()=>assertNewTeacher('Meena',[{name:'Asha Verma'}]));
+ const e=noEmailAddress('7B7C6F43-3A55');assert.equal(e,'teacher-7b7c6f43-3a55@school-portal.invalid');assert.equal(isNoEmail(e),true);assert.equal(isNoEmail('a@school.in'),false);
+ assert.equal(teacherContactsKey('Sunrise'),'teacherContacts:["Sunrise"]');
+ assert.equal(peopleRequest.safeParse({action:'teacher-add',name:'Asha'}).success,true);
+ assert.equal(peopleRequest.safeParse({action:'teacher-rename',teacher:'Asha',name:'Asha V'}).success,false,'renaming is not a People action');
+});
+
+test('teachers: mobiles per school record, rows with archive, PIN and masked mobile',()=>{
+ let rec=applyTeacherMobile(null,{teacher:'Asha Verma',mobile:'9876543210',by:'Meera · Principal',now:'T1'});
+ rec=applyTeacherMobile(rec,{teacher:'Ravi',mobile:'9812345678',by:'x',now:'T2'});
+ rec=applyTeacherMobile(rec,{teacher:'Ravi',mobile:'',by:'x',now:'T3'});
+ assert.deepEqual(Object.keys(rec.teachers),['Asha Verma']);
+ const rows=teacherRows({school:'S',names:['Asha Verma','Usage Only'],members:[{school:'S',role:'teacher',name:'Asha Verma',email:'teacher-1@school-portal.invalid'},{school:'S',role:'teacher',name:'Neel',email:'neel@school.in'},{school:'T',role:'teacher',name:'Other',email:'o@x.in'}],
+  archives:[{kind:'teacher',school:'S',teacher:'Neel',archived:true},{kind:'teacher',school:'S',teacher:'Usage Only',archived:false}],contacts:rec,pins:{'Asha Verma':'active'}});
+ assert.deepEqual(rows.map(r=>[r.name,r.archived,r.added,r.email,r.masked,r.pin]),[['Asha Verma',false,true,'','98••••••10','active'],['Neel',true,true,'neel@school.in','','default'],['Usage Only',false,false,'','','default']]);
+});
+
+test('teacher route: same access as People, names stay out of the audit, rename not offered',()=>{
+ const src=readFileSync(new URL('../app/api/school-success/people/route.js',import.meta.url),'utf8');
+ assert.match(src,/record='teachers:'\+JSON\.stringify\(\[school\]\)/);
+ assert.match(src,/\.bind\(crypto\.randomUUID\(\),a\.email,action,record,now\)/);
+ assert.match(src,/assertNewTeacher\(name\.name,current\)/);assert.match(src,/directoryChanges\(\{op:/);assert.match(src,/resetPin\(\{store:cfg,school,teacher:t\.name,by:a\.email\}\)/);
+ assert.doesNotMatch(src,/teacher-rename|DELETE FROM|\.delete\(/);
+ const ui=readFileSync(new URL('../app/school-success/ui/people.jsx',import.meta.url),'utf8');
+ assert.match(ui,/To fix the spelling of a name, ask School Success/);
 });

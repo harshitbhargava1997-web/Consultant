@@ -127,7 +127,7 @@ export default function LeaderApp({data,refresh}){
  if(tab==='growth')return shell(<>{title('School Growth 360°','Enquiries · campaigns · form links')}<Growth school={school} compact/></>);
  if(tab==='planner')return shell(<>{title('Academic planner','Plan the year · teachers see what you publish')}<AcademicPlanner school={school} compact/></>);
  const openFeedback=teacher=>{setFilter('last30');setFb(f=>({...f,teacher}));go('feedback');};
- if(tab==='people')return shell(<>{title('People','Students and parents · class lists and numbers')}<People school={school}/></>);
+ if(tab==='people')return shell(<>{title('People','Students, parents and teachers')}<People school={school}/></>);
  if(tab==='parents'&&pcOn)return shell(<>{title('Parent connect','Teachers’ calls and messages with families')}{dateBar}{datesWait||<LeaderParents school={school} from={p0.from} to={p0.to}/>}</>);
  // One page per teacher (step 3, 14 December 2026); the last 30 days are loaded for their feedback.
  if(tab==='teachers')return shell(<>{title('Teachers','One page per teacher · lessons, feedback, visits'+(scOn?', scorecard':''))}{hubLoading&&<p className="la-hint" role="status">Loading the last 30 days…</p>}

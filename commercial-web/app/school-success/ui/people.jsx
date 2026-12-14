@@ -3,9 +3,11 @@
 //   Students and parents: the school's children by class, each with their parents' names and numbers. Leaders add,
 //   edit and archive children (never delete), upload an Excel register, and add, change or remove parents. Class
 //   teachers can fix these too for their own classes (Parent connect). Every change shows who made it.
+//   Teachers (step 6b): add a teacher, archive the ones who leave, reset a PIN, an optional mobile (masked in the list).
+//   Fixing the spelling of a name stays with the School Success team: lesson plans and reviews are filed under it.
 // Server: /api/school-success/people (lib/school-success/people.js).
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Upload,UserPlus,Pencil,X,RefreshCw,Download,Archive,RotateCcw,Plus} from 'lucide-react';
+import {Upload,UserPlus,Pencil,X,RefreshCw,Download,Archive,RotateCcw,Plus,KeyRound} from 'lucide-react';
 import {successFetch} from '@/lib/school-success/client';
 import {parseRosterText,previewImport,classLabel,GRADES,SECTIONS} from '@/lib/school-success/students';
 import {RELATIONS,normaliseMobile} from '@/lib/school-success/parent-connect';
@@ -134,7 +136,7 @@ function UploadPanel({school,record,parentConnect,onSaved,onClose}){
  </section>;
 }
 
-export default function People({school}){
+function StudentsTab({school}){
  const [data,setData]=useState(null),[error,setError]=useState(''),[cls,setCls]=useState(''),[archived,setArchived]=useState(false),[sheet,setSheet]=useState(null),[upload,setUpload]=useState(false),[n,setN]=useState(0),[picked,setPicked]=useState([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  useEffect(()=>{let live=true;setError('');call(school,{action:'list'}).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[school,n]);
  const merge=d=>setData(x=>({...x,...(d.students?{students:d.students,classes:d.classes}:{}),...(d.contacts?{contacts:d.contacts}:{})}));
@@ -179,6 +181,85 @@ export default function People({school}){
  </div>;
 }
 
+const PIN_LABEL={active:'Own PIN',default:'Default PIN',locked:'Locked (too many tries)'};
+function TeacherSheet({school,teacher,onSaved,onClose}){
+ const isNew=!teacher;
+ const [f,setF]=useState({name:'',email:'',mobile:teacher?.mobile||''});
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ async function run(body,close,message){
+  setBusy(true);setError('');setNotice('');
+  try{const d=await call(school,body);onSaved(d);if(close)onClose();else if(message)setNotice(message);}catch(e){setError(e.message);}finally{setBusy(false);}
+ }
+ const add=()=>run({action:'teacher-add',name:f.name,...(f.email.trim()?{email:f.email.trim()}:{}),...(f.mobile.trim()?{mobile:f.mobile}:{})},true);
+ const saveMobile=()=>{if(f.mobile.trim()&&!normaliseMobile(f.mobile)){setError('Enter a 10-digit mobile number (it starts with 6, 7, 8 or 9), or leave it empty.');return;}run({action:'teacher-mobile',teacher:teacher.name,mobile:f.mobile.trim()},false,'Mobile saved.');};
+ const reset=()=>{if(window.confirm('Reset '+teacher.name+'’s PIN? They sign in with the school’s default PIN next time and choose a new one. They are signed out on every phone.'))run({action:'teacher-pin-reset',teacher:teacher.name},false,'PIN reset. They sign in with the default PIN and choose a new one.');};
+ const archive=()=>{if(window.confirm(teacher.archived?'Bring '+teacher.name+' back? They show on the school link again.':'Archive '+teacher.name+'? They leave the school link and lists. Their lesson plans, evidence and reviews are kept.'))run({action:teacher.archived?'teacher-restore':'teacher-archive',teachers:[teacher.name]},true);};
+ return <><div className="ta-sheet-bg" onClick={onClose}/><div className="ta-sheet pc-sheet pp-sheet" role="dialog" aria-modal="true" aria-label={isNew?'Add teacher':'Edit: '+teacher.name}>
+  <div className="ta-grab"/><button type="button" className="ta-sheet-x icon" aria-label="Close" onClick={onClose}><X size={18}/></button>
+  <h2 className="ta-more-title">{isNew?'Add teacher':teacher.name}</h2>
+  {isNew?<>
+   <label className="pc-field"><span>Full name (as it should show everywhere)</span><input value={f.name} maxLength={80} onChange={e=>setF({...f,name:e.target.value})}/></label>
+   <label className="pc-field"><span>Email (optional)</span><input type="email" value={f.email} maxLength={200} autoComplete="off" onChange={e=>setF({...f,email:e.target.value})}/></label>
+   <label className="pc-field"><span>Mobile (optional, seen by school leaders and School Success only)</span><input type="tel" inputMode="numeric" autoComplete="off" maxLength={16} placeholder="98765 43210" value={f.mobile} onChange={e=>setF({...f,mobile:e.target.value})}/></label>
+   <p className="ta-note">They show on the school’s teacher link straight away and sign in with the school’s default PIN, then choose their own.</p>
+   {error&&<div className="alert error" role="alert">{error}</div>}
+   <div className="pc-actions"><button type="button" className="button primary" disabled={busy||!f.name.trim()} onClick={()=>void add()}>{busy?'Saving…':'Add teacher'}</button></div>
+  </>:<>
+   <p className="pc-who">{teacher.archived?'Archived':'Sign-in: '+(PIN_LABEL[teacher.pin]||PIN_LABEL.default)}{teacher.email?' · '+teacher.email:''}</p>
+   <p className="ta-note">To fix the spelling of a name, ask School Success: their lesson plans, evidence and reviews are filed under it.</p>
+   {!teacher.archived&&<><label className="pc-field"><span>Mobile (optional)</span><input type="tel" inputMode="numeric" autoComplete="off" maxLength={16} placeholder="98765 43210" value={f.mobile} onChange={e=>setF({...f,mobile:e.target.value})}/></label>
+    {teacher.changedBy&&<small>Mobile last changed {when(teacher.changedAt)} by {teacher.changedBy}</small>}</>}
+   {error&&<div className="alert error" role="alert">{error}</div>}{notice&&<div className="alert success" role="status">{notice}</div>}
+   <div className="pc-actions">{!teacher.archived&&<><button type="button" className="button primary" disabled={busy} onClick={saveMobile}>Save mobile</button>
+    <button type="button" className="button" disabled={busy} onClick={reset}><KeyRound size={15}/>Reset PIN</button></>}
+    <button type="button" className="button" disabled={busy} onClick={archive}>{teacher.archived?<><RotateCcw size={15}/>Restore</>:<><Archive size={15}/>Archive</>}</button></div>
+  </>}
+ </div></>;
+}
+
+function TeachersTab({school}){
+ const [list,setList]=useState(null),[error,setError]=useState(''),[archived,setArchived]=useState(false),[sheet,setSheet]=useState(null),[picked,setPicked]=useState([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[n,setN]=useState(0);
+ useEffect(()=>{let live=true;setError('');call(school,{action:'teachers'}).then(d=>{if(live)setList(d.teachers);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[school,n]);
+ if(error&&!list)return <div className="alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>setN(x=>x+1)}><RefreshCw size={14}/>Try again</button></div>;
+ if(!list)return <div className="ts-skeleton" aria-busy="true"><span/><span/></div>;
+ const rows=list.filter(t=>t.archived===archived),names=rows.map(t=>t.name),chosen=picked.filter(x=>names.includes(x));
+ const saved=d=>{if(d.teachers)setList(d.teachers);};
+ async function many(){
+  if(!window.confirm((archived?'Restore ':'Archive ')+chosen.length+(chosen.length===1?' teacher':' teachers')+'?'+(archived?'':' Their lesson plans, evidence and reviews are kept.')))return;
+  setBusy(true);setError('');setNotice('');
+  try{const d=await call(school,{action:archived?'teacher-restore':'teacher-archive',teachers:chosen});saved(d);setPicked([]);setNotice((d.changed||0)+(archived?' restored.':' archived.'));}catch(e){setError(e.message);}finally{setBusy(false);}
+ }
+ const sheetTeacher=sheet&&sheet!=='new'?list.find(t=>t.name===sheet)||null:null;
+ return <div className="pp">
+  <div className="pp-bar"><p className="pc-sum pp-count"><b>{rows.length}</b> {archived?'archived':''} {rows.length===1?'teacher':'teachers'}</p>
+   <div className="pc-actions pp-tools">
+    {!archived&&<button type="button" className="button primary" onClick={()=>setSheet('new')}><Plus size={15}/>Add teacher</button>}
+    {chosen.length>0&&<button type="button" className="button" disabled={busy} onClick={()=>void many()}>{archived?<><RotateCcw size={15}/>Restore {chosen.length}</>:<><Archive size={15}/>Archive {chosen.length}</>}</button>}
+    <button type="button" className="text-button" aria-pressed={archived} onClick={()=>{setArchived(a=>!a);setPicked([]);setNotice('');}}>{archived?'Back to current teachers':'Archived teachers'}</button>
+   </div></div>
+  {error&&<div className="alert error" role="alert">{error}</div>}{notice&&<div className="alert success" role="status">{notice}</div>}
+  {!rows.length?<div className="ta-card ta-empty"><p>{archived?'No archived teachers.':'No teachers yet. Add your teachers so they can sign in on the school link.'}</p></div>:<section className="ta-card">
+   <div className="table-scroll"><table className="sc-table pp-table pp-list pp-teachers"><thead><tr><th className="pp-pick"><input type="checkbox" aria-label="Tick every teacher" checked={chosen.length>0&&chosen.length===names.length} onChange={e=>setPicked(e.target.checked?names:[])}/></th><th>Teacher</th><th>Mobile</th><th>Sign-in</th><th aria-label="Edit"/></tr></thead>
+    <tbody>{rows.map(t=><tr key={t.name}><td className="pp-pick"><input type="checkbox" aria-label={'Tick '+t.name} checked={chosen.includes(t.name)} onChange={()=>setPicked(x=>x.includes(t.name)?x.filter(y=>y!==t.name):[...x,t.name])}/></td>
+     <td data-label="Student"><b>{t.name}</b>{!t.added&&<small>From usage reports</small>}</td><td data-label="Mobile">{t.masked||<small className="pp-none">Not added</small>}</td>
+     <td data-label="Last changed"><small>{t.archived?'Archived':PIN_LABEL[t.pin]||PIN_LABEL.default}</small></td>
+     <td className="pp-edit"><button type="button" className="button" aria-label={'Edit '+t.name} onClick={()=>setSheet(t.name)}><Pencil size={14}/>Edit</button></td></tr>)}</tbody></table></div>
+  </section>}
+  <p className="ta-note pp-foot">Archived teachers leave the school link and lists; their lesson plans, evidence and reviews are kept. A PIN reset sends them back to the school’s default PIN. Mobiles are seen by school leaders and School Success only.</p>
+  {sheet&&(sheet==='new'||sheetTeacher)&&<TeacherSheet key={sheet} school={school} teacher={sheetTeacher} onSaved={saved} onClose={()=>setSheet(null)}/>}
+ </div>;
+}
+
+// People: Students and parents · Teachers (principals and coordinators follow in step 6c).
+export default function People({school,only=''}){
+ const [tab,setTab]=useState('students');
+ if(only==='students')return <StudentsTab school={school}/>;
+ return <>
+  <div className="ta-filters pp-tabs" role="tablist" aria-label="People">{[['students','Students and parents'],['teachers','Teachers']].map(([k,l])=><button type="button" role="tab" key={k} aria-selected={tab===k} className={'ta-chip'+(tab===k?' on':'')} onClick={()=>setTab(k)}>{l}</button>)}</div>
+  {tab==='teachers'?<TeachersTab school={school}/>:<StudentsTab school={school}/>}
+ </>;
+}
+
 // User management › Students and parents (owner decision, 14 December 2026): Super Admin and consultants see the same
 // screen as school leaders, for one school at a time (consultants: their assigned schools). Same list, same rules.
 export function PeopleAdmin({schools,initialSchool=''}){
@@ -186,6 +267,6 @@ export function PeopleAdmin({schools,initialSchool=''}){
  return <section className="card students-admin pp-admin">
   <div className="card-head"><div><h2>Students and parents</h2><p>The same list the school’s principal, coordinators and class teachers see. Roll number, first name and class, and parents’ names and mobiles where Parent connect is on. Children who leave are archived, never deleted.</p></div></div>
   <div className="sa-bar"><label className="field"><span>School</span><select value={school} onChange={e=>setSchool(e.target.value)}><option value="">Choose a school</option>{schools.map(s=><option key={s}>{s}</option>)}</select></label></div>
-  {school?<People key={school} school={school}/>:<p className="hint">Choose a school to see its students and parents.</p>}
+  {school?<People key={school} school={school} only="students"/>:<p className="hint">Choose a school to see its students and parents.</p>}
  </section>;
 }
