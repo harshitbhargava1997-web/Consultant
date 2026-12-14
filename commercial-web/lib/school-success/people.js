@@ -46,7 +46,8 @@ export function readRelation(value){
 export function changedByLabel(a){
  if(a?.role==='school-teacher')return String(a.name||'Teacher').slice(0,80)+' · Teacher';
  if(a?.leader)return String(a.name||'School leader').slice(0,80)+' · '+(a.title||'School leader');
- return 'School Success team';
+ if(a?.isSuperAdmin)return 'School Success team';
+ return String(a?.name||'Consultant').slice(0,80)+' · Consultant';
 }
 
 // The parents an uploaded register adds. students: the saved list after the upload; contacts: the school's active

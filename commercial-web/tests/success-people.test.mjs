@@ -47,6 +47,7 @@ test('labels: masked numbers, relations, who changed it',()=>{
  assert.equal(readRelation('Mother'),'mother');assert.equal(readRelation('papa'),'father');assert.equal(readRelation('Guardian'),'guardian');assert.equal(readRelation('Uncle'),'other');assert.equal(readRelation(''),'other');
  assert.equal(changedByLabel({role:'admin',leader:true,name:'Asha Verma',title:'Principal'}),'Asha Verma · Principal');
  assert.equal(changedByLabel({role:'admin',isSuperAdmin:true,name:'x'}),'School Success team');
+ assert.equal(changedByLabel({role:'admin',name:'Neha'}),'Neha · Consultant');
  assert.equal(changedByLabel({role:'school-teacher',name:'Ravi'}),'Ravi · Teacher');
 });
 
@@ -89,7 +90,7 @@ test('changeStudents: compare-and-set retry, audit of action and key only, paren
 
 test('routes: People is for leaders and Super Admin, parents need the switch, audits hold no names',()=>{
  const src=readFileSync(new URL('../app/api/school-success/people/route.js',import.meta.url),'utf8');
- assert.match(src,/a\.role==='admin'&&\(a\.leader\|\|a\.isSuperAdmin\)/);
+ assert.match(src,/if\(a\.role!=='admin'\)throw Error\('403:People is for school leaders and School Success staff\.'\)/);
  assert.match(src,/assertSchool\(a,school\)/);assert.match(src,/checkOrigin\(req\)/);
  assert.match(src,/if\(!on\)throw Error\('409:Parents’ numbers are kept only after Parent connect/);
  for(const m of src.matchAll(/log\(([^)]*)\)/g))assert.doesNotMatch(m[1],/name|mobile|parentName/i);

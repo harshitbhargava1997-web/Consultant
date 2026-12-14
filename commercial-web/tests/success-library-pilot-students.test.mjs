@@ -83,6 +83,6 @@ test('routes: staff only, school-scoped, Super Admin for the pilot; no names in 
  assert.match(lp,/if\(!a\.isSuperAdmin\)throw Error\('403:Only Super Admin turns the Library pilot on or off'\)/);
  assert.match(lp,/Object\.entries\(pilot\.schools\)\.filter\(\(\[s\]\)=>own\.has\(s\)\)/,'consultants see their own schools only');
  const portal=readFileSync(new URL('../app/school-success/ui/portal.jsx',import.meta.url),'utf8');
- assert.match(portal,/\['students','Students'\],\['pilot','Library pilot'\]/);assert.match(portal,/:\[\['directory','Schools & teachers'\],\['students','Students'\]\]/);
+ assert.match(portal,/\['students','Students and parents'\],\['pilot','Library pilot'\]/);assert.match(portal,/:\[\['directory','Schools & teachers'\],\['students','Students and parents'\]\]/);assert.match(portal,/<PeopleAdmin key=\{school\}/);
  assert.match(portal,/data\.actor\.isSuperAdmin && userTab === 'pilot' \? <LibraryPilotAdmin\/>/);
 });

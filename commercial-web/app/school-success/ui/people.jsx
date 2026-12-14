@@ -135,7 +135,7 @@ function UploadPanel({school,record,parentConnect,onSaved,onClose}){
 }
 
 export default function People({school}){
- const [data,setData]=useState(null),[error,setError]=useState(''),[cls,setCls]=useState(''),[archived,setArchived]=useState(false),[sheet,setSheet]=useState(null),[upload,setUpload]=useState(false),[n,setN]=useState(0);
+ const [data,setData]=useState(null),[error,setError]=useState(''),[cls,setCls]=useState(''),[archived,setArchived]=useState(false),[sheet,setSheet]=useState(null),[upload,setUpload]=useState(false),[n,setN]=useState(0),[picked,setPicked]=useState([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  useEffect(()=>{let live=true;setError('');call(school,{action:'list'}).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[school,n]);
  const merge=d=>setData(x=>({...x,...(d.students?{students:d.students,classes:d.classes}:{}),...(d.contacts?{contacts:d.contacts}:{})}));
  const classes=useMemo(()=>(data?.classes||[]).filter(c=>archived?c.archived:c.active),[data,archived]);
@@ -144,21 +144,32 @@ export default function People({school}){
  if(error&&!data)return <div className="alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>setN(x=>x+1)}><RefreshCw size={14}/>Try again</button></div>;
  if(!data)return <div className="ts-skeleton" aria-busy="true"><span/><span/></div>;
  const withParent=rows.filter(r=>r.parents.length).length;
+ const ids=rows.map(r=>r.id),chosen=picked.filter(id=>ids.includes(id));
+ const toggle=id=>setPicked(x=>x.includes(id)?x.filter(y=>y!==id):[...x,id]);
+ // Many children at once (for example at the end of the year): archive or restore the ticked ones.
+ async function many(){
+  if(!window.confirm((archived?'Restore ':'Archive ')+chosen.length+(chosen.length===1?' child':' children')+'?'+(archived?'':' They leave the class list; their records are kept.')))return;
+  setBusy(true);setError('');setNotice('');
+  try{const d=await call(school,{action:archived?'student-restore':'student-archive',ids:chosen});merge(d);setPicked([]);setNotice((d.summary?.changed||0)+(archived?' restored.':' archived.'));}
+  catch(e){setError(e.message);}finally{setBusy(false);}
+ }
  const sheetStudent=sheet&&sheet!=='new'?rows.find(r=>r.id===sheet)||null:null;
  return <div className="pp">
   <div className="pp-bar">
-   <div className="ta-filters pc-classes" role="group" aria-label="Class">{classes.map(c=><button type="button" key={c.cls} aria-pressed={shown===c.cls} className={'ta-chip'+(shown===c.cls?' on':'')} onClick={()=>setCls(c.cls)}>{c.cls}</button>)}</div>
+   <div className="ta-filters pc-classes" role="group" aria-label="Class">{classes.map(c=><button type="button" key={c.cls} aria-pressed={shown===c.cls} className={'ta-chip'+(shown===c.cls?' on':'')} onClick={()=>{setCls(c.cls);setPicked([]);}}>{c.cls}</button>)}</div>
    <div className="pc-actions pp-tools">
     {!archived&&<><button type="button" className="button" onClick={()=>setUpload(u=>!u)}><Upload size={15}/>Upload register</button>
      <button type="button" className="button primary" onClick={()=>setSheet('new')}><Plus size={15}/>Add student</button></>}
-    <button type="button" className="text-button" aria-pressed={archived} onClick={()=>{setArchived(a=>!a);setUpload(false);}}>{archived?'Back to current students':'Archived students'}</button>
+    {chosen.length>0&&<button type="button" className="button" disabled={busy} onClick={()=>void many()}>{archived?<><RotateCcw size={15}/>Restore {chosen.length}</>:<><Archive size={15}/>Archive {chosen.length}</>}</button>}
+    <button type="button" className="text-button" aria-pressed={archived} onClick={()=>{setArchived(a=>!a);setUpload(false);setPicked([]);setNotice('');}}>{archived?'Back to current students':'Archived students'}</button>
    </div>
   </div>
+  {error&&<div className="alert error" role="alert">{error}</div>}{notice&&<div className="alert success" role="status">{notice}</div>}
   {upload&&<UploadPanel school={school} record={{students:data.students}} parentConnect={data.parentConnect} onSaved={merge} onClose={()=>setUpload(false)}/>}
   {!classes.length?<div className="ta-card ta-empty"><p>{archived?'No archived students.':'No students yet. Upload your register or add students one by one.'}</p></div>:<section className="ta-card">
    <p className="pc-sum"><b>{shown}</b> · {rows.length} {rows.length===1?'student':'students'}{data.parentConnect&&!archived?` · ${withParent} with a parent’s number`:''}</p>
-   <div className="table-scroll"><table className="sc-table pp-table pp-list"><thead><tr><th>Roll</th><th>Student</th>{data.parentConnect&&<><th>Parent</th><th>Mobile</th></>}<th>Last changed</th><th aria-label="Edit"/></tr></thead>
-    <tbody>{rows.map(r=>{const p=r.parents[0];return <tr key={r.id}><td data-label="Roll">{r.roll}</td><td data-label="Student"><b>{r.name}</b></td>
+   <div className="table-scroll"><table className="sc-table pp-table pp-list"><thead><tr><th className="pp-pick"><input type="checkbox" aria-label="Tick every child in this class" checked={chosen.length>0&&chosen.length===ids.length} onChange={e=>setPicked(e.target.checked?ids:[])}/></th><th>Roll</th><th>Student</th>{data.parentConnect&&<><th>Parent</th><th>Mobile</th></>}<th>Last changed</th><th aria-label="Edit"/></tr></thead>
+    <tbody>{rows.map(r=>{const p=r.parents[0];return <tr key={r.id}><td className="pp-pick"><input type="checkbox" aria-label={'Tick '+r.name} checked={chosen.includes(r.id)} onChange={()=>toggle(r.id)}/></td><td data-label="Roll">{r.roll}</td><td data-label="Student"><b>{r.name}</b></td>
      {data.parentConnect&&<><td data-label="Parent">{p?<>{p.name} <small>({relationLabel(p.relation)}){r.parents.length>1?' +'+(r.parents.length-1):''}</small></>:<small className="pp-none">Not added</small>}</td><td data-label="Mobile">{p?p.masked:''}</td></>}
      <td data-label="Last changed"><small>{r.changedBy?when(r.changedAt)+' · '+r.changedBy:r.addedAt?'Added '+when(r.addedAt):''}</small></td>
      <td className="pp-edit"><button type="button" className="button" aria-label={'Edit '+r.name} onClick={()=>setSheet(r.id)}><Pencil size={14}/>Edit</button></td></tr>;})}</tbody></table></div>
@@ -166,4 +177,15 @@ export default function People({school}){
   <p className="ta-note pp-foot">Class teachers can fix names and parents’ numbers too, for their own classes. Every change shows who made it. Children who leave are archived, never deleted.{data.parentConnect?'':' Parents’ numbers are kept only after Parent connect is switched on for your school (it records the families’ consent).'}</p>
   {sheet&&(sheet==='new'||sheetStudent)&&<StudentSheet key={sheet} school={school} student={sheetStudent} cls={shown} parentConnect={data.parentConnect} onSaved={merge} onClose={()=>setSheet(null)}/>}
  </div>;
+}
+
+// User management › Students and parents (owner decision, 14 December 2026): Super Admin and consultants see the same
+// screen as school leaders, for one school at a time (consultants: their assigned schools). Same list, same rules.
+export function PeopleAdmin({schools,initialSchool=''}){
+ const [school,setSchool]=useState(initialSchool&&schools.includes(initialSchool)?initialSchool:schools.length===1?schools[0]:'');
+ return <section className="card students-admin pp-admin">
+  <div className="card-head"><div><h2>Students and parents</h2><p>The same list the school’s principal, coordinators and class teachers see. Roll number, first name and class, and parents’ names and mobiles where Parent connect is on. Children who leave are archived, never deleted.</p></div></div>
+  <div className="sa-bar"><label className="field"><span>School</span><select value={school} onChange={e=>setSchool(e.target.value)}><option value="">Choose a school</option>{schools.map(s=><option key={s}>{s}</option>)}</select></label></div>
+  {school?<People key={school} school={school}/>:<p className="hint">Choose a school to see its students and parents.</p>}
+ </section>;
 }

@@ -12,7 +12,7 @@ export const runtime='nodejs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const ok=v=>Response.json(v,{headers});
 // People (owner decisions, 14 December 2026; lib/school-success/people.js). School leaders (principal, coordinator,
-// school management) for their own school, and Super Admin. Consultants keep User Management → Students.
+// school management) for their own school; consultants (their assigned schools) and Super Admin through User management.
 //   POST {school, action:'list'}                                   → {students, classes, parentConnect, contacts}
 //   POST {school, action:'student-add'|'student-edit', id?, roll, name, cls}
 //   POST {school, action:'student-archive'|'student-restore', ids}
@@ -21,7 +21,8 @@ const ok=v=>Response.json(v,{headers});
 //   POST {school, action:'parent-archive', id}                                                   (Parent connect on)
 // The audit log gets the action and the settings key only: never a name or a number.
 function schoolOf(a,asked){
- if(!(a.role==='admin'&&(a.leader||a.isSuperAdmin)))throw Error('403:People is for school leaders.');
+ // School leaders, consultants and Super Admin (owner decision, 14 December 2026); each for their assigned schools only.
+ if(a.role!=='admin')throw Error('403:People is for school leaders and School Success staff.');
  const school=typeof asked==='string'&&asked.trim()?asked.trim():a.allowedSchools?.length===1?a.allowedSchools[0]:'';
  if(!school||school.length>1000)throw Error('Choose a school');assertSchool(a,school);return school;
 }

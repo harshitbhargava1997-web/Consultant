@@ -403,7 +403,7 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 - **Owner decisions:**
   - Leaders (principal, coordinator, school management) add, edit and archive their school's students, and their parents' names and mobiles, one by one or from an Excel register. Super Admin can too.
   - Class teachers can fix a listed child's first name and change a parent's details, for their own classes.
-  - Consultants were not named, so People is not given to them. They keep User management › Students.
+  - Super Admin and consultants get the same screen, parents included, in **User management › Students and parents** (renamed from Students). Consultants see their assigned schools only. The section keeps the name User management; leaders call the same list People.
   - Children who leave are archived, never deleted. A changed parent archives the old entry and adds a new one.
   - Parents' numbers are kept only where Parent connect is on (the switch records the families' consent).
   - Every change shows who made it ("Last changed"). The audit log holds the action and the settings key only, never a name or a number.
@@ -420,5 +420,6 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - **Teacher Parents screen:**
     - "Fix the name" on a listed child. The child's active parents follow the new name.
     - A pencil to change a parent's details. The old entry is archived.
-  - **"Last changed":** student changes made from User management (the team) now also record "School Success team".
+  - **User management › Students and parents** (Super Admin and consultants): a school picker, then the same People screen. It replaces the old Students screen. "Last changed" shows "School Success team" for Super Admin and "Name · Consultant" for consultants.
+  - **Tick and archive many:** tick children (or the whole class) and archive or restore them together, for example at the end of the year. This was on the old team screen; leaders have it now too.
 - **Not changed:** no migration (students stay in success_config; parents stay in parent_contacts), the Parent connect switch, and logins and permissions outside People.
