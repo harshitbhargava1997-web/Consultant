@@ -17,6 +17,8 @@ export function rangeFor(filter,today,custom={}){
  if(filter==='week')return {from:monday,to:today};
  if(filter==='last'){const from=addDays(monday,-7);return {from,to:addDays(from,5)};}
  if(filter==='month')return {from:today.slice(0,8)+'01',to:today};
+ // The principal home's glance counts the last 7 days, so Monday is not all zeros (owner decision, 14 December 2026).
+ if(filter==='last7')return {from:addDays(today,-6),to:today};
  if(filter==='last30')return {from:addDays(today,-29),to:today};
  let {from='',to=''}=custom;if(from&&to&&from>to)[from,to]=[to,from];return {from,to};
 }

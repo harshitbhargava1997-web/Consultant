@@ -80,3 +80,8 @@ test('screens take the shared dates and hide their own date controls only when g
  assert.match(lp,/\{!shared&&<div className="la-selects">/);
  assert.match(lp,/if\(shared\|\|!from\|\|!to\|\|tooLong\|\|loaded\)return;/,'the leader app loads the shared dates, not the PDF card');
 });
+
+test('rangeFor: last 7 days ends today, so Monday is not empty',async()=>{
+ const {rangeFor}=await import('../lib/school-success/leader-home.js');
+ assert.deepEqual(rangeFor('last7','2026-12-14'),{from:'2026-12-08',to:'2026-12-14'});
+});
