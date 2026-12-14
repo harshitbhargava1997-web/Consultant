@@ -96,7 +96,7 @@ export default function LeaderApp({data,refresh}){
  const actions=useMemo(()=>owner?ownerActions({lessons,roster:data.roster||[],today,scores:hs.data?.teachers||null,growth:hg.data})
   :principalActions({lessons,roster:data.roster||[],today,visits:hv.data?.visits||null,parents:hp.data,growth:hg.data}),[owner,lessons,data.roster,today,hv.data,hp.data,hg.data,hs.data]);
  const trend=useMemo(()=>owner?weekTrend(lessons,today):[],[owner,lessons,today]);
- const glance=useMemo(()=>leaderHome(lessons,data.roster||[],rangeFor('week',today)),[lessons,data.roster,today]);
+ const glance=useMemo(()=>leaderHome(lessons,data.roster||[],rangeFor('last7',today)),[lessons,data.roster,today]);
  // Each area's screens; switched-off features are left out. 'weekly:…' picks the Weekly screen's view.
  // Each area's screens; switched-off features are left out. 'weekly:…' picks the Weekly screen's view. The third
  // item is the short name a phone shows, so every button fits on one line (owner decision, 14 December 2026).
@@ -196,7 +196,7 @@ export default function LeaderApp({data,refresh}){
   :!homeBusy&&<div className="ta-card ta-empty la-clear"><CalendarCheck2 size={22}/><p><b>Nothing needs you today</b><br/>Every subject is reviewed and every teacher has planned.</p></div>}
   {owner?<section className="ta-card la-trend" id="la-trend"><div className="ta-card-head"><h3>Last 3 weeks</h3><small className="la-hint">Monday to Sunday · substitute periods left out</small></div>
    <table><thead><tr><th>Week</th><th>Lessons</th><th>With evidence</th><th>Reviewed</th></tr></thead><tbody>{trend.map(w=><tr key={w.from}><td>{formatDay(w.from).replace(/ \d{4}$/,'')}</td><td>{w.lessons}</td><td>{w.evidencePct==null?'–':w.evidencePct+'%'}</td><td>{w.reviewedPct==null?'–':w.reviewedPct+'%'}</td></tr>)}</tbody></table></section>
-  :<section className="la-glance" aria-label="This week at a glance"><h3>This week at a glance</h3><div className="la-stats">
+  :<section className="la-glance" aria-label="Last 7 days"><h3>Last 7 days</h3><div className="la-stats">
    <div className="ta-stat"><b>{glance.planned}<small> / {glance.staff}</small></b><span>Teachers planned</span></div>
    <div className="ta-stat"><b>{glance.files}</b><span>Evidence files shared</span></div>
    <div className="ta-stat"><b>{glance.teachers.reduce((n,t)=>n+t.reviewed,0)}</b><span>Lessons reviewed</span></div></div></section>}
