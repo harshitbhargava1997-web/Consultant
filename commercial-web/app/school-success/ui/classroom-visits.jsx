@@ -33,6 +33,21 @@ function Status({v}){
  return <><span className="cv-pill shared">Shared {showDate(v.sharedAt)}</span>{v.editedAt&&<span className="cv-pill edited">Edited {showDate(v.editedAt)} · version {v.version}</span>}
   {v.notedAt?<span className="cv-pill noted"><CircleCheck size={12}/>Noted {showDate(v.notedAt)}</span>:<span className="cv-pill wait">{v.notedBefore?'Asked to read the update':'Not noted yet'}</span>}</>;
 }
+// Downloads (leader app, step 5): every visit in the shared dates as one PDF, for one teacher or all.
+export function VisitsPdf({school,from,to,teachers=[]}){
+ const [visits,setVisits]=useState(null),[error,setError]=useState(''),[teacher,setTeacher]=useState(''),[shared,setShared]=useState(true),[n,setN]=useState(0);
+ useEffect(()=>{if(!school||!from||!to)return;let live=true;setVisits(null);setError('');
+  api({action:'list',school,from,to}).then(r=>{if(live)setVisits(r.visits||[]);}).catch(e=>{if(live)setError(e.message||'Visits could not be loaded.');});return()=>{live=false;};},[school,from,to,n]);
+ const list=(visits||[]).filter(v=>(!teacher||v.teacher===teacher)&&(!shared||v.status==='shared'));
+ const names=[...new Set((visits||[]).map(v=>v.teacher).concat(teachers))].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+ return <div className="cv-pdf">
+  <label className="field"><span>Teacher</span><select value={teacher} onChange={e=>setTeacher(e.target.value)}><option value="">All teachers</option>{names.map(t=><option key={t}>{t}</option>)}</select></label>
+  <label className="wo-pdf-reviews"><input type="checkbox" checked={shared} onChange={e=>setShared(e.target.checked)}/> Shared visits only (leave out drafts)</label>
+  {error&&<p className="alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>setN(x=>x+1)}><RefreshCw size={14}/>Try again</button></p>}
+  <button type="button" className="button" disabled={!visits||!list.length} onClick={()=>void downloadPdf([...list].reverse(),{school,from,to,subtitle:(teacher||school)+' · '+showDate(from)+' – '+showDate(to)})}><FileDown size={15}/>{!visits&&!error?'Loading visits…':list.length?'Visits PDF ('+list.length+')':'No visits in these dates'}</button>
+ </div>;
+}
+
 export function VisitBody({v,hi=false}){
  const c=v.content,t=(en,h)=>hi?h:en,rated=RUBRIC.filter(k=>c.rubrics?.[k]);
  return <div className="cv-body">

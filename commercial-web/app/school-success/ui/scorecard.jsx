@@ -62,11 +62,12 @@ export function ScorecardTeachers({school,readOnly=false,onOpenFeedback,onOpenDa
   <Note/></div>;
 }
 
-export function ScorecardSchool({school,onOpenTeachers}){
- const r=useRange();
+export function ScorecardSchool({school,onOpenTeachers,from='',to=''}){
+ // from/to: the leader app's shared dates (step 5); without them the screen keeps its own chips.
+ const own=useRange(),r=from&&to?{from,to}:own;
  const {data,error,loading,retry}=useScore(school?{action:'school',school,from:r.from,to:r.to}:null,[school,r.from,r.to]);
  return <div className="sc">
-  <RangeChips r={r}/>
+  {!(from&&to)&&<RangeChips r={own}/>}
   {error?<Failed error={error} retry={retry}/>:loading&&!data?<div className="ts-skeleton" aria-busy="true"><span/><span/></div>:<>
    <section className="ta-card" aria-busy={loading}><div className="sc-head"><div><h3>School score</h3><small>{data.school.teachers} teachers · {data.school.needSupport} need support</small></div><Score v={data.school.overall} colour={data.school.colour}/></div>
     <p className={'sc-reason '+data.school.colour}>{data.school.reason}</p><AreaBars areas={data.school.areas}/></section>

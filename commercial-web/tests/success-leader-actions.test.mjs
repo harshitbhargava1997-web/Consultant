@@ -65,3 +65,18 @@ test('leader app: Home shows the action list for principals and management, with
  assert.match(src,/owner\?'Needs your attention':'Needs you today'/);
  assert.doesNotMatch(src,/<h3>Your teachers<\/h3>/,'the teacher list lives under Teachers now');
 });
+
+test('rangeFor: last 30 days ends today',async()=>{
+ const {rangeFor}=await import('../lib/school-success/leader-home.js');
+ assert.deepEqual(rangeFor('last30','2026-12-14'),{from:'2026-11-15',to:'2026-12-14'});
+});
+
+test('screens take the shared dates and hide their own date controls only when given',()=>{
+ const sc=readFileSync(new URL('../app/school-success/ui/scorecard.jsx',import.meta.url),'utf8');
+ const pc=readFileSync(new URL('../app/school-success/ui/parents.jsx',import.meta.url),'utf8');
+ const lp=readFileSync(new URL('../app/school-success/ui/leader-lesson-pdf.jsx',import.meta.url),'utf8');
+ assert.match(sc,/\{!\(from&&to\)&&<RangeChips r=\{own\}\/>\}/);
+ assert.match(pc,/\{!shared&&<div className="ta-filters" role="group" aria-label="Dates">/);
+ assert.match(lp,/\{!shared&&<div className="la-selects">/);
+ assert.match(lp,/if\(shared\|\|!from\|\|!to\|\|tooLong\|\|loaded\)return;/,'the leader app loads the shared dates, not the PDF card');
+});

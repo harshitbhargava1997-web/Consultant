@@ -233,7 +233,7 @@ const cellLabel=x=>(x.period?periodName(x.period,{short:true})+' ':'')+(x.period
 // Teacher and Subject filters: all teachers = school PDF, one teacher = teacher PDF.
 const pdfDay=day=>new Date(day+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'UTC'});
 const fileSafe=s=>String(s||'').normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,50)||'School';
-function SubmissionsPdf({school,teacher,subject,names,from,to}){
+export function SubmissionsPdf({school,teacher,subject,names,from,to,where='period from the filter bar at the top'}){
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[reviews,setReviews]=useState(true);
  async function make(){
   setError('');setBusy('Loading lessons');
@@ -248,7 +248,7 @@ function SubmissionsPdf({school,teacher,subject,names,from,to}){
    const url=URL.createObjectURL(doc.output('blob')),a=document.createElement('a');a.href=url;a.download=`Lesson_plan_submissions_${fileSafe(teacher||school)}_${from}_${to}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }catch(e){setError(e.message||'The PDF could not be made.');}finally{setBusy('');}
  }
- return <div className="wo-pdf"><button type="button" className="button" disabled={!!busy||!school} onClick={make}><Download size={15}/>{busy?busy+'…':(teacher?'Teacher PDF':'School PDF')+' · '+pdfDay(from)+' – '+pdfDay(to)}</button><label className="wo-pdf-reviews"><input type="checkbox" checked={reviews} onChange={e=>setReviews(e.target.checked)}/> Show review status in the PDF</label><small>{teacher?teacher:'All teachers'}{subject?' · '+subject:''} · period from the filter bar at the top</small>{error&&<p className="alert error" role="alert">{error}</p>}</div>;
+ return <div className="wo-pdf"><button type="button" className="button" disabled={!!busy||!school} onClick={make}><Download size={15}/>{busy?busy+'…':(teacher?'Teacher PDF':'School PDF')+' · '+pdfDay(from)+' – '+pdfDay(to)}</button><label className="wo-pdf-reviews"><input type="checkbox" checked={reviews} onChange={e=>setReviews(e.target.checked)}/> Show review status in the PDF</label><small>{teacher?teacher:'All teachers'}{subject?' · '+subject:''}{where?' · '+where:''}</small>{error&&<p className="alert error" role="alert">{error}</p>}</div>;
 }
 function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,to,active}){
  const range=weekRange(sel.week),[view,setView]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[subject,setSubject]=useState(''),[show,setShow]=useState('all'),[who,setWho]=useState('');
@@ -284,7 +284,7 @@ function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,
   <div className="ta-filters wr-weeks">{[[lastWeek,'Last week'],[thisWeek,'This week']].map(([w,l])=><button key={l} type="button" className={'ta-chip'+(range.from===w?' on':'')} onClick={()=>set({week:w})}>{l}</button>)}<button type="button" className="ta-chip" onClick={()=>set({week:addDays(range.from,-7)})}><ChevronLeft size={13}/>Earlier</button><button type="button" className="ta-chip" onClick={()=>set({week:addDays(range.from,7)})}>Later<ChevronRight size={13}/></button></div>
   {error&&<p className="alert error" role="alert">{error}</p>}
   {!sel.school?<p className="hint">Choose a school.</p>:loading&&!view?<p role="status">Opening the week…</p>:view&&<>
-   <SubmissionsPdf school={sel.school} teacher={who} subject={subject} names={names} from={from||range.from} to={to||range.to}/>
+   <SubmissionsPdf school={sel.school} teacher={who} subject={subject} names={names} from={from||range.from} to={to||range.to} where={from?undefined:'the week shown'}/>
    <Stats items={[[lessons.length,'Lessons planned this week'+(substitutes?' (+'+substitutes+' substitute)':'')],[count('ahead'),'Planned ahead'],[count('same'),'Planned the same day'],[count('late'),'Written after the lesson'],...(remedial?[[remedial,'Remedial classes']]:[]),[lessons.filter(x=>x.reviewed).length+' of '+lessons.length,'Lessons reviewed']]}/>
    <div className="table-scroll"><table className="wo-grid"><thead><tr><th>Class · subject</th>{days.map(d=><th key={d}>{weekday(d)}</th>)}<th>This week</th><th>Weekly review</th></tr></thead><tbody>
     {rows.map(r=>{const gs=planned.get(r.name)||[];return <Fragment key={r.name}>

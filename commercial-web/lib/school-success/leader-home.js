@@ -17,6 +17,7 @@ export function rangeFor(filter,today,custom={}){
  if(filter==='week')return {from:monday,to:today};
  if(filter==='last'){const from=addDays(monday,-7);return {from,to:addDays(from,5)};}
  if(filter==='month')return {from:today.slice(0,8)+'01',to:today};
+ if(filter==='last30')return {from:addDays(today,-29),to:today};
  let {from='',to=''}=custom;if(from&&to&&from>to)[from,to]=[to,from];return {from,to};
 }
 export const initials=name=>String(name||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();

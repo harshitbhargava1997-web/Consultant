@@ -1130,3 +1130,22 @@
 .success-app .la-trend table{font-size:13px}
 .success-app .la-trend td{padding:10px 12px}
 @media(max-width:639px){.success-app .la-action-go{font-size:0;gap:0}.success-app .la-action{gap:10px;padding:11px 12px}}
+/* One date bar for the leader screens that use a period, and the Downloads screen (step 5, 14 December 2026). */
+.success-app .la-dates{margin:0 0 14px}
+.success-app .la-dates .ta-filters{margin-bottom:6px;flex-wrap:wrap}
+.success-app .la-dates-span{font-size:12px}
+.success-app .la-dates .ta-range{margin-bottom:6px}
+.success-app .la-dl{display:grid;gap:12px;align-items:start}
+.success-app .la-dl-card{margin:0}
+.success-app .la-dl-card>h3{margin:0 0 4px;font-size:15px}
+.success-app .la-dl-card .la-pdf{margin:6px 0 0;padding:0;border:0;background:none;box-shadow:none}
+.success-app .la-dl input[type=checkbox]{width:auto;margin:0}
+.success-app .la-dl label.wo-pdf-reviews{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;font-size:13px;font-weight:500;color:var(--ink);margin:8px 0 4px;text-align:left}
+.success-app .la-dl .wo-pdf-reviews input[type=checkbox]{width:16px;height:16px;min-height:0;padding:0;flex:none}
+.success-app .la-dl .wo-pdf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.success-app .la-dl .wo-pdf small{flex-basis:100%;font-size:12px}
+.success-app .la-dl .wo-pdf .alert{flex-basis:100%;margin:4px 0 0}
+.success-app .la-dl-card .ta-opt{width:100%}
+.success-app .cv-pdf{display:grid;gap:8px;justify-items:start}
+.success-app .cv-pdf .field{width:100%;margin:0}
+@media(min-width:1024px){.success-app .la-dl{grid-template-columns:repeat(2,minmax(0,1fr))}}

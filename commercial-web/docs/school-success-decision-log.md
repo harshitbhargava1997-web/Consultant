@@ -381,3 +381,19 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - The date chips and the "Your teachers" list are gone from Home; the chips stay on Feedback.
 - **Not changed:** data, permissions and routes. Counted in `lib/school-success/leader-actions.js` from data the app already loads plus the existing visits, parents, growth and scorecard reads.
 - **Known gap:** on a Monday "This week at a glance" is mostly zeros, because the week has just started.
+
+## 14 December: One set of dates and one Downloads screen (step 5)
+- **Owner:** step 5 of the leader-app design. Each screen had its own date controls (chips on Feedback, the scorecard and Parent connect; From/To on Classroom visits and the lesson PDF), and PDFs were spread over four screens.
+- **Built (school leaders):**
+  - **One date bar:** This week · Last week · This month · Last 30 days · Dates (up to 100 days). Last 30 days by default, as on Home and Teachers.
+    - Used by Reviews given (was Feedback), Classroom visits, Parent connect, the School scorecard and Downloads. Chosen once, it stays as you move between them.
+    - Those screens no longer show their own date controls in the leader app. The team (Super Admin) pages keep theirs.
+    - Home (last 30 days), Teachers (last 30 days) and the One day / Week screens (their own day or week) are unchanged.
+  - **Downloads** (School › Downloads, and the profile menu, which said "Download lesson PDF"), all for the chosen dates:
+    - **Lesson PDF:** one teacher, all or one class · subject.
+    - **Lesson plan submissions:** the school or one teacher, with review status optional.
+    - **Classroom visits:** all or one teacher, shared visits only unless drafts are wanted.
+    - **On their own screens:** links to the Weekly report and Academic planner, whose PDFs go by their own week or year.
+  - A teacher's **Lesson PDF** button on Teachers now opens Downloads with that teacher chosen.
+  - The Week overview's PDF note now says "the week shown" instead of pointing to a filter bar leaders do not have.
+- **Not changed:** data, permissions, routes and the PDFs themselves.
