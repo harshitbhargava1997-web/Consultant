@@ -321,3 +321,23 @@ Standing rules the owner set at the start (still in force): branch from `commerc
     - **School:** Scores · Report · Planner · Growth.
   - Tablets and laptops keep the full names. Screen readers always read the full name.
 - **Checked:** Pixel 7 and a 320 px phone: every area fits with no sideways scrolling; the laptop is unchanged.
+
+## 14 December: Lessons reviews open beside the week grid (step 2)
+- **Owner:** step 2 of the leader-app design: review lessons without leaving the week overview.
+- **Built (school leaders only; the School Success team pages are unchanged):**
+  - On **Lessons › Week overview**, tapping a lesson opens that teacher's **day-wise review**. Tapping **Awaiting weekly review** (or **Weekly review done**) opens that subject's **weekly review**. Both open in a panel instead of a new screen.
+  - The opened cell or button is outlined in the grid.
+  - **Laptop:** the panel sits on the right. From 1400 px wide the page makes room, so the grid stays visible beside it (it scrolls sideways if needed). Between 1024 and 1399 px the panel covers the right of the grid. It closes with ✕ or Esc.
+  - **Phone and tablet:** the panel fills the screen, with **← Week** to go back.
+  - After a save, the panel stays open with the confirmation, and the grid behind it reloads, so the cell changes to reviewed.
+  - **One subject** and **One day** stay as full screens under Lessons, for picking any teacher or date.
+- **Not changed:** the review forms, saving, permissions and data.
+
+## 14 December: Laptop menu shrinks to an icon strip
+- **Owner:** a menu that can be closed, so the week grid gets more room. Agreed: shrink it to icons rather than hide it.
+- **Built (school leaders, laptops only):**
+  - A button at the top of the sidebar shrinks the menu from 248 px to a 72 px strip of the four icons, and opens it again.
+  - Hovering an icon shows its name, and the Home count stays as a small badge.
+  - The choice is remembered on that device.
+  - With a review panel open at 1440 px, the grid now shows Monday to Saturday instead of three days.
+  - Phones are unchanged: bottom tabs, no button.

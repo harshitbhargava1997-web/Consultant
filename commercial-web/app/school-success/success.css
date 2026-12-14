@@ -1055,3 +1055,17 @@
  .success-app .leader-app .la-area-nav .la-long{display:none}
  .success-app .leader-app .la-area-nav .la-short{display:inline}
 }
+/* Leader menu shrunk to an icon strip on a laptop (owner decision, 14 December 2026): about 180 px more for the grid. */
+.success-app .la-rail-toggle{display:none}
+@media(min-width:1024px){
+ .success-app .leader-app .ta-side-brand{position:relative}
+ .success-app .la-rail-toggle{display:inline-flex;margin-left:auto;padding:6px;border-radius:9px;color:var(--muted)}
+ .success-app .la-rail-toggle:hover{background:var(--bg);color:var(--ink)}
+ .success-app .ta-tabs.la-rail{width:72px;padding:22px 10px 24px;align-items:center}
+ .success-app .ta-tabs.la-rail .ta-side-brand{flex-direction:column;gap:10px;padding:0 0 16px}
+ .success-app .ta-tabs.la-rail .la-brand-name,.success-app .ta-tabs.la-rail .ta-tab-label{display:none}
+ .success-app .ta-tabs.la-rail .la-rail-toggle{margin:0}
+ .success-app .ta-tabs.la-rail .ta-tab{justify-content:center;padding:6px;width:48px;position:relative}
+ .success-app .ta-tabs.la-rail .ta-tab .ta-badge{position:absolute;top:2px;right:2px;margin:0;min-width:16px;height:16px;padding:0 4px;font-size:9.5px;line-height:16px}
+ .success-app main.teacher-app-shell:has(.ta-tabs.la-rail){padding-left:112px}
+}
