@@ -203,14 +203,14 @@ function TeacherSheet({school,teacher,onSaved,onClose}){
   {isNew?<>
    <label className="pc-field"><span>Full name (as it should show everywhere)</span><input value={f.name} maxLength={80} onChange={e=>setF({...f,name:e.target.value})}/></label>
    <label className="pc-field"><span>Email (optional)</span><input type="email" value={f.email} maxLength={200} autoComplete="off" onChange={e=>setF({...f,email:e.target.value})}/></label>
-   <label className="pc-field"><span>Mobile (optional, seen by school leaders and School Success only)</span><input type="tel" inputMode="numeric" autoComplete="off" maxLength={16} placeholder="98765 43210" value={f.mobile} onChange={e=>setF({...f,mobile:e.target.value})}/></label>
+   <label className="pc-field"><span>Mobile (optional; they can then sign in at schoolsuccess.in with it and their PIN)</span><input type="tel" inputMode="numeric" autoComplete="off" maxLength={16} placeholder="98765 43210" value={f.mobile} onChange={e=>setF({...f,mobile:e.target.value})}/></label>
    <p className="ta-note">They show on the school’s teacher link straight away and sign in with the school’s default PIN, then choose their own.</p>
    {error&&<div className="alert error" role="alert">{error}</div>}
    <div className="pc-actions"><button type="button" className="button primary" disabled={busy||!f.name.trim()} onClick={()=>void add()}>{busy?'Saving…':'Add teacher'}</button></div>
   </>:<>
    <p className="pc-who">{teacher.archived?'Archived':'Sign-in: '+(PIN_LABEL[teacher.pin]||PIN_LABEL.default)}{teacher.email?' · '+teacher.email:''}</p>
    <p className="ta-note">To fix the spelling of a name, ask School Success: their lesson plans, evidence and reviews are filed under it.</p>
-   {!teacher.archived&&<><label className="pc-field"><span>Mobile (optional)</span><input type="tel" inputMode="numeric" autoComplete="off" maxLength={16} placeholder="98765 43210" value={f.mobile} onChange={e=>setF({...f,mobile:e.target.value})}/></label>
+   {!teacher.archived&&<><label className="pc-field"><span>Mobile (optional; for signing in with mobile + PIN)</span><input type="tel" inputMode="numeric" autoComplete="off" maxLength={16} placeholder="98765 43210" value={f.mobile} onChange={e=>setF({...f,mobile:e.target.value})}/></label>
     {teacher.changedBy&&<small>Mobile last changed {when(teacher.changedAt)} by {teacher.changedBy}</small>}</>}
    {error&&<div className="alert error" role="alert">{error}</div>}{notice&&<div className="alert success" role="status">{notice}</div>}
    <div className="pc-actions">{!teacher.archived&&<><button type="button" className="button primary" disabled={busy} onClick={saveMobile}>Save mobile</button>
@@ -248,7 +248,7 @@ function TeachersTab({school}){
      <td data-label="Last changed"><small>{t.archived?'Archived':PIN_LABEL[t.pin]||PIN_LABEL.default}</small></td>
      <td className="pp-edit"><button type="button" className="button" aria-label={'Edit '+t.name} onClick={()=>setSheet(t.name)}><Pencil size={14}/>Edit</button></td></tr>)}</tbody></table></div>
   </section>}
-  <p className="ta-note pp-foot">Archived teachers leave the school link and lists; their lesson plans, evidence and reviews are kept. A PIN reset sends them back to the school’s default PIN. Mobiles are seen by school leaders and School Success only.</p>
+  <p className="ta-note pp-foot">Archived teachers leave the school link and lists; their lesson plans, evidence and reviews are kept. A PIN reset sends them back to the school’s default PIN. Mobiles are seen by school leaders and School Success only. A teacher with a saved mobile who has set their own PIN can also sign in at schoolsuccess.in with mobile + PIN.</p>
   {sheet&&(sheet==='new'||sheetTeacher)&&<TeacherSheet key={sheet} school={school} teacher={sheetTeacher} onSaved={saved} onClose={()=>setSheet(null)}/>}
  </div>;
 }

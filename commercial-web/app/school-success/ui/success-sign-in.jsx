@@ -2,9 +2,12 @@
 // School Success's own sign-in (owner decision, 24 November 2026): principals, coordinators, school management and
 // consultants sign in here, at /school-success, and stay in School Success. Accounts and access come from School
 // Success (School leaders panel and module access); the shared sign-in service only checks the password. Teachers
-// keep using their school link and PIN. Vision's own sign-in page is unchanged.
+// keep using their school link and PIN, or (14 December 2026) their mobile number + PIN here: TeacherMobileSignIn.
+// Vision's own sign-in page is unchanged.
 import {useEffect,useState} from 'react';
-import {GraduationCap,Eye,EyeOff,LogIn,KeyRound,CircleAlert,LogOut} from 'lucide-react';
+import {GraduationCap,Eye,EyeOff,LogIn,KeyRound,CircleAlert,LogOut,Smartphone,ArrowLeft,ChevronRight,School} from 'lucide-react';
+import {PinInput} from './teacher-login';
+import {saveTeacherSession} from '@/lib/school-success/teacher-session';
 import {browserClient} from '@/lib/supabase';
 import {isEmail,normalizePhone,mobileLoginEmail} from '@/lib/auth';
 import {PASSWORD_MIN,validPassword} from '@/lib/password-policy';
@@ -28,12 +31,42 @@ export async function signInWithLogin(client,login,password){
  const viaPhone=await client.auth.signInWithPassword({phone,password});
  if(viaPhone.error)throw Error(signInMessage(/disabled/i.test(viaPhone.error.message||'')?viaMobile.error:viaPhone.error));
 }
+// Teachers: mobile number + PIN (rules: lib/school-success/teacher-mobile.js). The server returns the school link's own
+// sign-in for each school where this mobile and PIN match; the phone then opens that school link, signed in.
+function TeacherMobileSignIn({onBack}){
+ const [mobile,setMobile]=useState(''),[pin,setPin]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[choices,setChoices]=useState(null);
+ function open(c){saveTeacherSession(c.teacher,c.session,c.access);location.assign('/school-success?'+new URLSearchParams({school:c.school,access:c.access,view:'teacher'}));}
+ async function signIn(e){
+  e.preventDefault();if(busy)return;setError('');
+  if(!/^[6-9]\d{9}$/.test(mobile.replace(/\D/g,'').slice(-10))){setError('Enter your 10-digit mobile number. · अपना 10 अंकों का मोबाइल नंबर डालें।');return;}
+  if(pin.length!==6){setError('Enter all 6 digits of your PIN. · अपने PIN के सभी 6 अंक भरें।');return;}
+  setBusy(true);
+  try{
+   const res=await fetch('/api/school-success/teacher-mobile',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',mobile,pin})});
+   const out=await res.json().catch(()=>({}));
+   if(!res.ok)throw Error(out.error||'Could not sign in. Please try again.');
+   if(out.schools?.length===1)open(out.schools[0]);else{setChoices(out.schools||[]);setBusy(false);}
+  }catch(err){setError(err.message);setPin('');setBusy(false);}
+ }
+ if(choices)return <div className="ss-card"><Brand/><h1>Choose your school</h1><p className="ss-lead">You teach at more than one school. · अपना विद्यालय चुनें।</p>
+  <ul className="ss-schools">{choices.map(c=><li key={c.school}><button type="button" onClick={()=>open(c)}><School size={18}/><span><b>{c.school}</b><small>{c.teacher}</small></span><ChevronRight size={18}/></button></li>)}</ul></div>;
+ return <form className="ss-card" onSubmit={signIn} noValidate><Brand/><h1>Teacher sign-in</h1>
+  <p className="ss-lead">Your mobile number and your own 6-digit PIN. · अपना मोबाइल नंबर और अपना 6 अंकों का PIN।</p>
+  {error&&<p className="ss-error" role="alert"><CircleAlert size={16}/>{error}</p>}
+  <label className="ss-field"><span>Mobile number · मोबाइल नंबर</span><input type="tel" inputMode="numeric" autoComplete="tel" placeholder="98765 43210" maxLength={16} value={mobile} onChange={e=>{setMobile(e.target.value);setError('');}}/></label>
+  <PinInput id="mobile-pin" value={pin} onChange={v=>{setPin(v);setError('');}} label="PIN" invalid={!!error}/>
+  <button className="ss-btn" disabled={busy}><LogIn size={18}/>{busy?'Signing in…':'Sign in · साइन इन'}</button>
+  <p className="ss-note">First time, or no mobile saved yet? Open your school link, choose your name and create your PIN. Your school adds your mobile number in People › Teachers.</p>
+  <p className="ss-note">Forgot your PIN? Ask your school to reset it. Tip: add this page to your phone’s home screen.</p>
+  <button type="button" className="ss-link" onClick={onBack}><ArrowLeft size={15}/>Principals and School Success staff</button></form>;
+}
 function Brand(){return <div className="ss-brand"><span><GraduationCap size={26}/></span><div><b>School Success</b><small>Supporting people. Strengthening practice.</small></div></div>;}
 
 export default function SuccessSignIn({mode='signin',message='',onDone}){
  const client=browserClient();
  const [step,setStep]=useState(mode),[login,setLogin]=useState(''),[password,setPassword]=useState(''),[show,setShow]=useState(false);
  const [next,setNext]=useState(''),[confirm,setConfirm]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[name,setName]=useState('');
+ const [teacher,setTeacher]=useState(()=>{try{return new URLSearchParams(location.search).get('teacher')==='1';}catch{return false;}});
  useEffect(()=>{if(step==='change'&&client)client.auth.getSession().then(({data})=>setName(data.session?.user?.user_metadata?.full_name||'')).catch(()=>{});},[step]);
  async function signIn(e){
   e.preventDefault();if(busy)return;setError('');
@@ -80,6 +113,7 @@ export default function SuccessSignIn({mode='signin',message='',onDone}){
   <label className="ss-field"><span>Confirm new password</span><input type="password" autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={128} required value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>
   <button className="ss-btn" disabled={busy}><KeyRound size={18}/>{busy?'Saving…':'Save and continue'}</button>
   <button type="button" className="ss-link" onClick={()=>void signOut()}>Sign out</button></form></main>;
+ if(step==='signin'&&teacher)return <main className="ss-auth"><TeacherMobileSignIn onBack={()=>setTeacher(false)}/></main>;
  return <main className="ss-auth"><form className="ss-card" onSubmit={signIn}><Brand/><h1>Sign in</h1>
   <p className="ss-lead">For principals, coordinators, school management and School Success consultants.</p>
   {error&&<p className="ss-error" role="alert"><CircleAlert size={16}/>{error}</p>}
@@ -87,5 +121,6 @@ export default function SuccessSignIn({mode='signin',message='',onDone}){
   <label className="ss-field"><span>Password</span><span className="ss-pass"><input type={show?'text':'password'} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" aria-label={show?'Hide password':'Show password'} onClick={()=>setShow(v=>!v)}>{show?<EyeOff size={18}/>:<Eye size={18}/>}</button></span></label>
   <button className="ss-btn" disabled={busy}><LogIn size={18}/>{busy?'Signing in…':'Sign in'}</button>
   <p className="ss-note">Forgot your password? Ask your School Success administrator to reset it.</p>
-  <p className="ss-note">Teachers: open your school link and sign in with your PIN.</p></form></main>;
+  <button type="button" className="ss-btn ss-btn-alt" onClick={()=>{setError('');setTeacher(true);}}><Smartphone size={18}/>Teacher sign-in (mobile + PIN)</button>
+  <p className="ss-note">Teachers can also open their school link and sign in with their PIN.</p></form></main>;
 }
