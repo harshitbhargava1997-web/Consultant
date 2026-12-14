@@ -1222,3 +1222,24 @@
 .success-app .ss-choice b{font-size:16px;color:var(--ink)}
 .success-app .ss-choice small{color:var(--muted);font-size:12.5px;line-height:1.45}
 .success-app .ss-choice-icon{width:52px;height:52px;flex:none;border-radius:14px;background:#e8f1ec;color:var(--green);display:grid;place-items:center}
+
+/* Five areas: each area's card page (owner decision, 14 December 2026). One colour per area on the icon, the left
+   edge and the count; the screens behind the cards keep their own look. */
+.success-app .la-hub{--c:#2357d9;display:grid;gap:10px;margin-bottom:24px}
+.success-app .la-hub.team{--c:#11865a}
+.success-app .la-hub.parents{--c:#c9580f}
+.success-app .la-hub.school{--c:#7a3fd1}
+.success-app .la-hub-card{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:#fff;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:14px;padding:14px 14px 14px 12px;font:inherit;color:inherit;cursor:pointer;width:100%;min-height:72px}
+.success-app .la-hub-card:hover{border-color:var(--c)}
+.success-app .la-hub-card:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.success-app .la-hub-icon{width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--c) 13%,#fff);color:var(--c);display:grid;place-items:center}
+.success-app .la-hub-text{min-width:0}
+.success-app .la-hub-text b{display:block;font-size:16px}
+.success-app .la-hub-text small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.success-app .la-hub-count{font-weight:800;font-size:20px;color:var(--c);text-align:right;white-space:nowrap;line-height:1.1}
+.success-app .la-hub-count small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.success-app .la-hub-go{color:var(--muted)}
+@media(min-width:1024px){
+ .success-app .la-hub{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+ .success-app .la-hub-card{padding:18px 16px 18px 14px}
+}

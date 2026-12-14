@@ -87,14 +87,18 @@ test('period numbers follow save order on each teacher\'s day',()=>{
  assert.equal(n.get('12'),1);assert.equal(n.get('13'),2);assert.equal(n.get('21'),1);assert.equal(n.get('22'),2);
 });
 
-test('the principal home no longer repeats the old lists; every leader has four areas: Home, Lessons, Teachers, School (14 December 2026)',()=>{
+test('the principal home no longer repeats the old lists; every leader has five areas: Home, Classroom, Team, Parents, School (14 December 2026)',()=>{
  const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
  for(const gone of ['New evidence to review','Lesson plans</h3>','Feedback given','No plan yet</h3>'])assert.ok(!src.includes(gone),gone+' removed');
- assert.match(src,/AREAS=\[\['home',House,'Home'\],\['lessons',CalendarRange,'Lessons'\],\['teachers',Users,'Teachers'\],\['school',School,'School'\]\]/);
- assert.match(src,/AREA_OF=\{home:'home',weekly:'lessons',day:'lessons',feedback:'lessons',teachers:'teachers',visits:'teachers',parents:'teachers',people:'teachers',school:'school',report:'school',planner:'school',growth:'school',downloads:'school'\}/);
+ assert.match(src,/AREAS=\[\['home',House,'Home'\],\['classroom',Presentation,'Classroom'\],\['team',Users,'Team'\],\['parents',HeartHandshake,'Parents'\],\['school',School,'School'\]\]/);
+ assert.match(src,/AREA_OF=\{home:'home',weekly:'classroom',day:'classroom',feedback:'classroom',visits:'classroom',teachers:'team',staff:'team',leaders:'team',pins:'team',students:'parents',parents:'parents',school:'school',report:'school',planner:'school',growth:'school',downloads:'school'\}/);
  for(const gone of ['UNDER_MORE','OWNER_TABS','OWNER_MORE','ta-side-more',"'More'"])assert.ok(!src.includes(gone),gone+' removed: nothing hides under More');
- assert.match(src,/lessons:\[\['weekly:overview','Week overview','Week'\],\['weekly:weekly','One subject','Subject'\],\['day','One day','Day'\],\['feedback','Reviews given','Reviews'\]\]/);
- assert.match(src,/school:\[\.\.\.\(scOn\?\[\['school','Scorecard','Scores'\]\]:\[\]\),\['report','Weekly report','Report'\],\['planner','Academic planner','Planner'\],\['growth','Growth 360°','Growth'\],\['downloads','Downloads','PDFs'\]\]/);
+ assert.match(src,/classroom:\[\['weekly:overview','Week overview','Week',[^\]]*\],\['weekly:weekly','One subject','Subject',[^\]]*\],\['day','One day','Day',[^\]]*\],\['feedback','Reviews given','Reviews',[^\]]*\],\['visits','Classroom visits','Visits',[^\]]*\]\]/);
+ assert.match(src,/team:\[\['teachers','Teacher progress','Progress',[^\]]*\],\['staff','Teachers','Teachers',[^\]]*\],\['leaders','Principals and coordinators','Leaders',[^\]]*\],\['pins','Teacher PINs','PINs',[^\]]*\]\]/);
+ assert.match(src,/parents:\[\['students','Students and parents','Students',[^\]]*\],\.\.\.\(pcOn\?\[\['parents','Parent connect','Connect',[^\]]*\]\]:\[\]\)\]/);
+ assert.match(src,/school:\[\.\.\.\(scOn\?\[\['school','School scorecard','Scores',[^\]]*\]\]:\[\]\),\['report','Weekly report','Report',[^\]]*\],\['planner','Academic planner','Planner',[^\]]*\],\['growth','Growth 360°','Growth',[^\]]*\],\['downloads','Downloads','PDFs',[^\]]*\]\]/);
+ assert.match(src,/onClick=\{\(\)=>open\(k==='home'\?'home':'hub:'\+k\)\}/,'an area tab opens its card page');
+ assert.match(src,/className="la-hub-card"/);assert.doesNotMatch(src,/tab==='people'/,'People is split into Team and Parents');
  assert.match(src,/<ClassroomVisits school=\{school\} roster=\{data\.roster\|\|\[\]\} lessons=\{lessons\} compact initialTeacher=\{pick\} from=\{p0\.from\} to=\{p0\.to\}\/>/);
  assert.match(src,/No plan yet/,'shown as a flag on the teacher');
  assert.match(src,/Weekly reviews<\/option>/);assert.match(src,/Period reviews<\/option>/);
@@ -105,7 +109,6 @@ test('scorecards and parent connect show only when switched on; school managemen
  assert.match(src,/isOwner=actor=>actor\?\.title==='School management'/);
  assert.match(src,/scorecardOn=\(data,school\)=>Boolean\(data\.features\?\.\[school\]\?\.scorecard\)/);
  assert.match(src,/useState\(\(\)=>isOwner\(data\.actor\)\?\(scorecardOn\(data,school\)\?'school':'report'\):'home'\)/);
- assert.match(src,/teachers:\[\['teachers','Teachers','Teachers'\],\['visits','Classroom visits','Visits'\],\.\.\.\(pcOn\?\[\['parents','Parent connect','Parents'\]\]:\[\]\),\['people','People','People'\]\]/);
  assert.match(src,/if\(tab==='teachers'\)return shell\(/);assert.match(src,/if\(tab==='school'&&scOn\)/);
 });
 

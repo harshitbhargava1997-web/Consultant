@@ -319,6 +319,9 @@ function LeadersTab({school,viewer}){
 export default function People({school,only='',viewer=null}){
  const [tab,setTab]=useState('students');
  if(only==='students')return <StudentsTab school={school}/>;
+ // Team › Teachers and Team › Principals and coordinators (five areas, 14 December 2026).
+ if(only==='teachers')return <TeachersTab school={school}/>;
+ if(only==='leaders'&&viewer)return <LeadersTab school={school} viewer={viewer}/>;
  const tabs=[['students','Students and parents'],['teachers','Teachers'],...(viewer?[['leaders','Principals and coordinators']]:[])];
  return <>
   <div className="ta-filters pp-tabs" role="tablist" aria-label="People">{tabs.map(([k,l])=><button type="button" role="tab" key={k} aria-selected={tab===k} className={'ta-chip'+(tab===k?' on':'')} onClick={()=>setTab(k)}>{l}</button>)}</div>

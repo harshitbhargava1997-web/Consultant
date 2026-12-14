@@ -98,7 +98,7 @@ test('routes: People is for leaders and Super Admin, parents need the switch, au
  assert.match(parents,/input\.action==='rename-student'[\s\S]*mineClass\(input\.classLabel\)/);
  assert.match(parents,/input\.action==='replace-contact'[\s\S]*mineClass\(c\.class_label\)/);
  const app=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
- assert.match(app,/\['people','People','People'\]/);assert.match(app,/people:'teachers'/);
+ assert.match(app,/<People school=\{school\} only="students"\/>/);assert.match(app,/<People school=\{school\} only="teachers"\/>/);assert.match(app,/only="leaders" viewer=/);
 });
 
 import {checkTeacherName,assertNewTeacher,applyTeacherMobile,teacherRows,noEmailAddress,isNoEmail,teacherContactsKey} from '../lib/school-success/people.js';
