@@ -341,3 +341,21 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - The choice is remembered on that device.
   - With a review panel open at 1440 px, the grid now shows Monday to Saturday instead of three days.
   - Phones are unchanged: bottom tabs, no button.
+
+## 14 December: Teachers: one page per teacher (step 3)
+- **Owner:** step 3 of the leader-app design: everything about a teacher in one place instead of four screens.
+- **Built (school leaders):**
+  - **Teachers › Teachers** lists every teacher.
+    - With the scorecard on: their score and reason, weakest first.
+    - With it off: this week's periods and reviews, teachers with no plan first.
+  - Tapping a teacher opens their page:
+    - **Header:** classes and subjects, score (when on), and buttons for **Classroom visits** (opens visits filtered to them) and **Lesson PDF** (opens the download with them chosen).
+    - **This week's lessons:** periods, evidence files and reviews, with each subject as a button that opens its weekly review, and **Open their day**. A teacher with no plan this week is flagged with their last plan date.
+    - **Feedback, last 30 days:** how many reviews, how many not yet **Noted**, the latest two, and **All feedback** (the Feedback list filtered to them).
+    - **Classroom visits, last 30 days:** shared, drafts, the last visit date and how many are not yet noted.
+    - **Scorecard (when on):** the five areas.
+  - **Laptop:** the list stays on the left with the page beside it. **Phone:** the list, then the page with ← All teachers.
+  - The Teachers screen works whether or not the scorecard is switched on. It replaces the separate Scorecards screen; the School scorecard is unchanged.
+  - Opening Teachers loads the last 30 days of lessons if they are not loaded yet.
+- **Not changed:** data, permissions and routes. Everything is counted from data the app already loads (`lib/school-success/teacher-hub.js`).
+- **Not yet on the page:** per-teacher parent connect numbers. Parent connect stays its own screen under Teachers.

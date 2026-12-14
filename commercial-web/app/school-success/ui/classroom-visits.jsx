@@ -111,10 +111,10 @@ function VisitSheet({v,onClose,onEdit,onShare,busy,error}){
 
 // school: the chosen school ('' = every school the person may see; recording then asks for one). from/to: dates
 // from the staff filter bar; without them the screen has its own date fields (principal app).
-export default function ClassroomVisits({school,schools=[],roster=[],lessons:given,entries,from:fromProp,to:toProp,earlier=[],compact=false}){
+export default function ClassroomVisits({school,schools=[],roster=[],lessons:given,entries,from:fromProp,to:toProp,earlier=[],compact=false,initialTeacher=''}){
  const today=istToday(),[own,setOwn]=useState({from:monthStart(today),to:today});
  const from=fromProp||own.from,to=toProp||own.to;
- const [visits,setVisits]=useState(null),[error,setError]=useState(''),[teacher,setTeacher]=useState(''),[status,setStatus]=useState('all');
+ const [visits,setVisits]=useState(null),[error,setError]=useState(''),[teacher,setTeacher]=useState(initialTeacher),[status,setStatus]=useState('all');
  const [form,setForm]=useState(null),[open,setOpen]=useState(null),[pickSchool,setPickSchool]=useState(''),[busy,setBusy]=useState(false),[sheetError,setSheetError]=useState(''),[notice,setNotice]=useState('');
  const ready=Boolean(from&&to&&to>=from);
  // Lessons planned on the visit day, to fill in class, subject and topic (staff portal: built from the loaded entries).

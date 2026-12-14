@@ -17,7 +17,9 @@ import AcademicPlanner from './academic-planner';
 import ClassroomVisits from './classroom-visits';
 import Growth from './growth';
 import {LeaderParents} from './parents';
-import {ScorecardTeachers,ScorecardSchool} from './scorecard';
+import {ScorecardSchool} from './scorecard';
+import TeacherHub,{SubjectChip} from './teacher-hub';
+import {lastDays} from '@/lib/school-success/teacher-hub';
 import {browserClient} from '@/lib/supabase';
 
 const istToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
@@ -34,12 +36,6 @@ const isOwner=actor=>actor?.title==='School management';
 // The scorecard shows only when Super Admin has switched it on for the school (features.js). When it is off, Teachers
 // opens on Classroom visits and School on the weekly report.
 const scorecardOn=(data,school)=>Boolean(data.features?.[school]?.scorecard);
-
-function SubjectChip({s,showWeek,onOpen}){
- const state=s.done?(s.weekly?'✓ Weekly review done':'✓ Reviewed'):s.reviewed?s.reviewed+' of '+s.periods+' reviewed':'Awaiting review';
- return <button type="button" className={'la-sub '+(s.done?'ok':'wait')} onClick={onOpen}>
-  <b>{s.done&&'✓ '}{subjectLabel({...s,grade:String(s.grade).replace(/^Grade\s+/i,'')})}</b><small>{plural(s.periods,'period','periods')} · {s.done?state.slice(2):state}{showWeek?' · w/c '+formatDay(s.week).replace(/ \d{4}$/,''):''}</small></button>;
-}
 
 export default function LeaderApp({data,refresh}){
  const today=istToday(),actor=data.actor,school=[...new Set((data.roster||[]).map(r=>r.school).concat((data.entries||[]).filter(e=>e.kind==='school').map(e=>e.school||e.name)))].filter(Boolean).sort()[0]||'';
@@ -77,6 +73,10 @@ export default function LeaderApp({data,refresh}){
   <button type="button" className="ta-opt" onClick={()=>{setSheet(false);setView('pdf');}}><span className="ta-opt-icon"><FileDown size={18}/></span><span className="ta-opt-label">Download lesson PDF</span><ChevronRight size={18}/></button>
   <button type="button" className="ta-opt" onClick={()=>{setSheet(false);setView('pins');}}><span className="ta-opt-icon"><KeyRound size={18}/></span><span className="ta-opt-label">Teacher PINs</span><ChevronRight size={18}/></button>
   <button type="button" className="ta-opt danger" onClick={()=>void signOut()}><span className="ta-opt-icon"><LogOut size={18}/></span><span className="ta-opt-label">Sign out</span></button></div></>;
+ // The teacher chosen on Teachers, carried to Lesson PDF and Classroom visits.
+ const [pick,setPick]=useState(''),[hubLoading,setHubLoading]=useState(false),r30=lastDays(today);
+ useEffect(()=>{if(tab!=='teachers'||!data.period||(data.period.from<=r30.from&&data.period.to>=today))return;let live=true;setHubLoading(true);
+  refresh({from:r30.from,to:data.period.to>today?data.period.to:today}).catch(()=>{}).finally(()=>{if(live)setHubLoading(false);});return()=>{live=false;};},[tab]);
  const [rail,setRail]=useState(false);
  useEffect(()=>{try{setRail(localStorage.getItem('school-success:leader-menu')==='icons');}catch{}},[]);
  const setRailSaved=v=>{setRail(v);try{localStorage.setItem('school-success:leader-menu',v?'icons':'full');}catch{}};
@@ -85,7 +85,7 @@ export default function LeaderApp({data,refresh}){
  // Each area's screens; switched-off features are left out. 'weekly:…' picks the Weekly screen's view. The third
  // item is the short name a phone shows, so every button fits on one line (owner decision, 14 December 2026).
  const SUBS={lessons:[['weekly:overview','Week overview','Week'],['weekly:weekly','One subject','Subject'],['day','One day','Day'],['feedback','Reviews given','Reviews']],
-  teachers:[...(scOn?[['teachers','Scorecards','Scores']]:[]),['visits','Classroom visits','Visits'],...(pcOn?[['parents','Parent connect','Parents']]:[])],
+  teachers:[['teachers','Teachers','Teachers'],['visits','Classroom visits','Visits'],...(pcOn?[['parents','Parent connect','Parents']]:[])],
   school:[...(scOn?[['school','Scorecard','Scores']]:[]),['report','Weekly report','Report'],['planner','Academic planner','Planner'],['growth','Growth 360°','Growth']]};
  const area=AREA_OF[tab]||'home',current=tab==='weekly'?'weekly:'+weeklyView:tab;
  const open=k=>{if(k.startsWith('weekly:')){setWeeklyView(k.slice(7));setTab('weekly');}else setTab(k);setView('');window.scrollTo?.(0,0);};
@@ -96,14 +96,17 @@ export default function LeaderApp({data,refresh}){
  const shell=body=><div className="teacher-workspace tp ta-app leader-app">{top}{subNav}{body}{tabBar}{sheetEl}</div>;
  const title=(text,sub)=><div className="ta-hello"><small>{sub}</small><h1>{text}</h1></div>;
 
- if(view==='pdf')return shell(<><div className="ta-title"><button type="button" className="ta-back" aria-label="Back" onClick={()=>setView('')}><ArrowLeft size={18}/></button><h2>Download lesson PDF</h2></div><LeaderLessonPdf data={data} refresh={refresh} teachers={teachers}/></>);
+ if(view==='pdf')return shell(<><div className="ta-title"><button type="button" className="ta-back" aria-label="Back" onClick={()=>setView('')}><ArrowLeft size={18}/></button><h2>Download lesson PDF</h2></div><LeaderLessonPdf data={data} refresh={refresh} teachers={teachers} initialTeacher={pick}/></>);
  if(view==='pins')return shell(<><div className="ta-title"><button type="button" className="ta-back" aria-label="Back" onClick={()=>setView('')}><ArrowLeft size={18}/></button><h2>Teacher PINs</h2></div><TeacherPinAdmin schools={school?[school]:[]} initialSchool={school} open/></>);
- if(tab==='visits')return shell(<>{title('Classroom visits','Observe · share with the teacher · they tap Noted')}<ClassroomVisits school={school} roster={data.roster||[]} lessons={lessons} compact/></>);
+ if(tab==='visits')return shell(<>{title('Classroom visits','Observe · share with the teacher · they tap Noted')}<ClassroomVisits school={school} roster={data.roster||[]} lessons={lessons} compact initialTeacher={pick}/></>);
  if(tab==='growth')return shell(<>{title('School Growth 360°','Enquiries · campaigns · form links')}<Growth school={school} compact/></>);
  if(tab==='planner')return shell(<>{title('Academic planner','Plan the year · teachers see what you publish')}<AcademicPlanner school={school} compact/></>);
  const openFeedback=teacher=>{setCustom({from:addDays(today,-29),to:today});setFilter('range');setFb(f=>({...f,teacher}));go('feedback');};
  if(tab==='parents'&&pcOn)return shell(<>{title('Parent connect','Teachers’ calls and messages with families')}<LeaderParents school={school}/></>);
- if(tab==='teachers'&&scOn)return shell(<>{title('Teachers','Scorecards · weakest first')}<ScorecardTeachers school={school} onOpenFeedback={openFeedback} onOpenDay={t=>openDay(t,today)}/></>);
+ // One page per teacher (step 3, 14 December 2026); the last 30 days are loaded for their feedback.
+ if(tab==='teachers')return shell(<>{title('Teachers','One page per teacher · lessons, feedback, visits'+(scOn?', scorecard':''))}{hubLoading&&<p className="la-hint" role="status">Loading the last 30 days…</p>}
+  <TeacherHub school={school} lessons={lessons} roster={data.roster||[]} scOn={scOn} today={today} onOpenDay={openDay} onOpenWeek={openWeek} onOpenFeedback={openFeedback}
+   onPdf={t=>{setPick(t);setView('pdf');}} onVisits={t=>{setPick(t);go('visits');}}/></>);
  if(tab==='school'&&scOn)return shell(<>{title(school||'School','School scorecard')}<ScorecardSchool school={school} onOpenTeachers={()=>go('teachers')}/></>);
  if(tab==='report')return shell(<>{title('Weekly report','From your School Success team')}<LeaderReport school={school}/></>);
  // Weekly opens on the week overview grid, as the School Success team sees it (owner decision, 14 December 2026):
