@@ -6,7 +6,7 @@
 //   Week overview  — every teacher's class-and-subject weeks in the school, reviewed or awaiting review.
 // The three share one selection, so the overview opens a teacher's day or a subject's week directly.
 import {Fragment,useEffect,useRef,useState} from 'react';
-import {ArrowUpRight,CircleCheck,ClipboardCheck,RefreshCw,ChevronLeft,ChevronRight,Pencil,Highlighter,Download} from 'lucide-react';
+import {ArrowUpRight,ArrowLeft,X,CircleCheck,ClipboardCheck,RefreshCw,ChevronLeft,ChevronRight,Pencil,Highlighter,Download} from 'lucide-react';
 import {successFetch} from '@/lib/school-success/client';
 import {formatDay,formatStamp} from '@/lib/school-success/lesson-records';
 import {reviewCriteria,reviewLevels,weekLabel,reviewerLabel,mayEditReview} from '@/lib/school-success/lesson-reviews';
@@ -250,7 +250,7 @@ function SubmissionsPdf({school,teacher,subject,names,from,to}){
  }
  return <div className="wo-pdf"><button type="button" className="button" disabled={!!busy||!school} onClick={make}><Download size={15}/>{busy?busy+'…':(teacher?'Teacher PDF':'School PDF')+' · '+pdfDay(from)+' – '+pdfDay(to)}</button><label className="wo-pdf-reviews"><input type="checkbox" checked={reviews} onChange={e=>setReviews(e.target.checked)}/> Show review status in the PDF</label><small>{teacher?teacher:'All teachers'}{subject?' · '+subject:''} · period from the filter bar at the top</small>{error&&<p className="alert error" role="alert">{error}</p>}</div>;
 }
-function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,to}){
+function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,to,active}){
  const range=weekRange(sel.week),[view,setView]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[subject,setSubject]=useState(''),[show,setShow]=useState('all'),[who,setWho]=useState('');
  useEffect(()=>{setWho('');},[sel.school]);
  useEffect(()=>{if(!sel.school){setView(null);return;}let live=true;setLoading(true);setError('');
@@ -294,9 +294,9 @@ function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,
        onClick={()=>{setDayNotice('');setDayEdit({teacher:r.name,date:d,saved:s||null});}}>{s?<>{shortLabel(s)}{s.changedByLeader&&<em>✎</em>}</>:<span aria-label="Present">·</span>}</button></td>;})}<td colSpan={2}/></tr>
      {!r.groups.length?<tr><td colSpan={days.length+3} className="wo-none">{gs.length?'No plans for this subject':'No lesson plans for this week'}</td></tr>
      :r.groups.map(g=>{const all=g.lessons||[],ls=all.filter(x=>x.periodType!=='substitute'),n=ls.length;return <tr key={g.key}><td className="wo-cs">{subjectOf(g)}</td>
-      {days.map(d=>{const here=all.filter(x=>x.day===d);return <td key={d}>{here.length?here.map(x=>{const sub=x.periodType==='substitute';return <button type="button" key={x.recordId} className={'wo-pl '+(sub?'sub':(x.timing||'none'))+(x.periodType==='remedial'?' rem':'')} title={[(x.period?periodName(x.period):'')+' · '+weekday(x.day)+(typeName[x.periodType]?' · '+typeName[x.periodType]:''),x.topic,x.submittedAt?'Plan submitted '+formatStamp(x.submittedAt)+(x.timing&&!sub?' · '+timingLabel(x):''):'',x.edited?'Edited later by the teacher':'',sub?'Substitute class · not for review':x.reviewed?(x.weekly?'Reviewed in the weekly review':'Reviewed'):'Not reviewed yet — click to review'].filter(Boolean).join('\n')} onClick={()=>openDay(r.name,d)}><b>{cellLabel(x)}{x.edited&&<em className="wo-ed" aria-label="edited">✎</em>}</b><small className={x.reviewed&&!sub?'ok':''}>{sub?'not for review':x.reviewed?(x.weekly?'● Weekly':'● Reviewed'):'○ Awaiting'}</small></button>;}):<span className="wo-dot">·</span>}</td>;})}
+      {days.map(d=>{const here=all.filter(x=>x.day===d);return <td key={d}>{here.length?here.map(x=>{const sub=x.periodType==='substitute';return <button type="button" key={x.recordId} className={'wo-pl '+(sub?'sub':(x.timing||'none'))+(x.periodType==='remedial'?' rem':'')+(active?.kind==='day'&&active.teacher===r.name&&active.date===d?' wo-active':'')} aria-current={active?.kind==='day'&&active.teacher===r.name&&active.date===d?'true':undefined} title={[(x.period?periodName(x.period):'')+' · '+weekday(x.day)+(typeName[x.periodType]?' · '+typeName[x.periodType]:''),x.topic,x.submittedAt?'Plan submitted '+formatStamp(x.submittedAt)+(x.timing&&!sub?' · '+timingLabel(x):''):'',x.edited?'Edited later by the teacher':'',sub?'Substitute class · not for review':x.reviewed?(x.weekly?'Reviewed in the weekly review':'Reviewed'):'Not reviewed yet — click to review'].filter(Boolean).join('\n')} onClick={()=>openDay(r.name,d)}><b>{cellLabel(x)}{x.edited&&<em className="wo-ed" aria-label="edited">✎</em>}</b><small className={x.reviewed&&!sub?'ok':''}>{sub?'not for review':x.reviewed?(x.weekly?'● Weekly':'● Reviewed'):'○ Awaiting'}</small></button>;}):<span className="wo-dot">·</span>}</td>;})}
       <td className="wo-sum">{n?<>{ls.filter(x=>x.timing==='ahead').length} of {n} ahead<br/>{ls.filter(x=>x.reviewed).length} of {n} reviewed</>:null}{all.length>n?<>{n?<br/>:null}{all.length-n} substitute</>:null}</td>
-      <td>{n?<button type="button" className={'wo-wk '+(g.weeklyReviewed?'ok':'wait')} onClick={()=>openWeekly(r.name,g.key)}>{g.weeklyReviewed?'Weekly review done':'Awaiting weekly review'}</button>:<span className="wo-dot">—</span>}</td></tr>;})}
+      <td>{n?<button type="button" className={'wo-wk '+(g.weeklyReviewed?'ok':'wait')+(active?.kind==='weekly'&&active.teacher===r.name&&active.group===g.key?' wo-active':'')} aria-current={active?.kind==='weekly'&&active.teacher===r.name&&active.group===g.key?'true':undefined} onClick={()=>openWeekly(r.name,g.key)}>{g.weeklyReviewed?'Weekly review done':'Awaiting weekly review'}</button>:<span className="wo-dot">—</span>}</td></tr>;})}
     </Fragment>;})}
    </tbody></table></div>
    {(view.cancelled||[]).filter(c=>(!who||c.teacher===who)&&(!subject||c.subject===subject)).length>0&&<details className="wo-cancelled"><summary>Plans cancelled by teachers this week ({(view.cancelled||[]).filter(c=>(!who||c.teacher===who)&&(!subject||c.subject===subject)).length})</summary>
@@ -316,7 +316,10 @@ function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,
 // tab: 'day' | 'weekly' | 'overview' | 'report' (the weekly principal report, School Success team only). compact: inside the principal's phone dashboard.
 // tab (optional): shown screen, chosen outside (the principal's bottom tabs) — the tab strip is then hidden.
 // initial: a starting teacher, date, week or subject group; onSelect: told of every change of selection.
-export default function ReviewScreens({data,school:initialSchool='',reloadKey=0,onSaved,compact=false,initialTab='overview',tab:shownTab,onTab,initial={},onSelect,from='',to=''}){
+// sidePanel (school leaders, owner decision 14 December 2026): on the week overview, a lesson or a subject's weekly
+// review opens beside the grid (full screen on a phone) instead of moving to another screen; the grid stays and
+// refreshes after each save.
+export default function ReviewScreens({data,school:initialSchool='',reloadKey=0,onSaved,compact=false,initialTab='overview',tab:shownTab,onTab,initial={},onSelect,from='',to='',sidePanel=false}){
  const roster=data?.roster||[],schools=[...new Set(roster.map(r=>r.school))].filter(Boolean).sort();
  const [ownTab,setOwnTab]=useState(initialTab),[notice,setNotice]=useState(''),tab=shownTab||ownTab;
  // When the screen is chosen outside (the principal's Weekly tab), moving from the overview to a subject or a day is
@@ -329,6 +332,12 @@ export default function ReviewScreens({data,school:initialSchool='',reloadKey=0,
  const teachers=[...new Set(roster.filter(r=>r.school===sel.school).map(r=>r.name))].sort((a,b)=>a.localeCompare(b));
  const saved=m=>{setNotice(m);onSaved?.(m);};
  const common={sel,set,schools,teachers,reloadKey,onSaved:saved,actor:data?.actor};
+ const [side,setSide]=useState(null),[sideNotice,setSideNotice]=useState(''),[gridTick,setGridTick]=useState(0),closeRef=useRef(null);
+ const openSide=(kind,change)=>{setSide({kind,sel:{...sel,...change}});setSideNotice('');};
+ useEffect(()=>{if(!side)return;closeRef.current?.focus();const key=e=>{if(e.key==='Escape')setSide(null);};window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key);},[side?.kind]);
+ useEffect(()=>{if(tab!=='overview')setSide(null);},[tab]);
+ const sideCommon=side&&{...common,sel:side.sel,set:change=>{setSide(x=>x&&{...x,sel:{...x.sel,...change}});setSideNotice('');},reloadKey:reloadKey+gridTick,onSaved:m=>{setSideNotice(m);setGridTick(n=>n+1);onSaved?.(m);}};
+ const dayFor=(teacher,date)=>date||(sel.week<=istToday()&&istToday()<=addDays(sel.week,6)?istToday():sel.week);
  return <section className={'card lesson-records weekly-review review-screens'+(compact?' compact':'')}>
   {!shownTab&&<div className="rs-tabs" role="tablist" aria-label="Review type">{(compact?[['day','Day-wise'],['weekly','Weekly'],['overview','Overview']]:[['day','Day-wise · period by period'],['weekly','Weekly · subject-wise'],['overview','Week overview'],...(isTeam(data?.actor)?[['report','Principal report']]:[])]).map(([k,l])=><button key={k} type="button" role="tab" aria-selected={tab===k} className={tab===k?'on':''} onClick={()=>{setTab(k);setNotice('');}}>{l}</button>)}</div>}
   {notice&&<p className="alert success" role="status">{notice}</p>}
@@ -336,6 +345,14 @@ export default function ReviewScreens({data,school:initialSchool='',reloadKey=0,
   {tab==='weekly'&&<WeeklySubject {...common}/>}
   {tab==='report'&&isTeam(data?.actor)&&<PrincipalReportEditor sel={sel} set={set} schools={schools}/>}
   {tab==='overview'&&<WeekOverview sel={sel} set={set} schools={schools} roster={roster} reloadKey={reloadKey} from={from} to={to}
-   openWeekly={(teacher,group)=>{set({teacher,group});setTab('weekly',{teacher,group,week:sel.week});}} openDay={(teacher,date)=>{const change={teacher,date:date||(sel.week<=istToday()&&istToday()<=addDays(sel.week,6)?istToday():sel.week)};set(change);setTab('day',change);}}/>}
+   reloadKey={reloadKey+gridTick} active={side&&{kind:side.kind,teacher:side.sel.teacher,date:side.sel.date,group:side.sel.group}}
+   openWeekly={(teacher,group)=>{if(sidePanel)return openSide('weekly',{teacher,group,week:sel.week});set({teacher,group});setTab('weekly',{teacher,group,week:sel.week});}}
+   openDay={(teacher,date)=>{const change={teacher,date:dayFor(teacher,date)};if(sidePanel)return openSide('day',change);set(change);setTab('day',change);}}/>}
+  {side&&tab==='overview'&&<aside className="rs-panel" role="dialog" aria-modal="false" aria-labelledby="rs-panel-title">
+   <div className="rs-panel-head"><button type="button" ref={closeRef} className="rs-panel-back" onClick={()=>setSide(null)}><ArrowLeft size={16}/>Week</button>
+    <h2 id="rs-panel-title">{side.kind==='day'?'Day-wise review':'Weekly review'}<small>{side.sel.teacher}{side.kind==='day'?' · '+longDay(side.sel.date):''}</small></h2>
+    <button type="button" className="icon rs-panel-x" aria-label="Close" onClick={()=>setSide(null)}><X size={18}/></button></div>
+   <div className="rs-panel-body">{sideNotice&&<p className="alert success" role="status">{sideNotice}</p>}{side.kind==='day'?<DayWise key={side.sel.teacher} {...sideCommon}/>:<WeeklySubject key={side.sel.teacher} {...sideCommon}/>}</div>
+  </aside>}
  </section>;
 }

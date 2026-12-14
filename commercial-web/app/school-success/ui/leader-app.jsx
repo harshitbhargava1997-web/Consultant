@@ -106,7 +106,7 @@ export default function LeaderApp({data,refresh}){
  const shownReview=tab==='weekly'?weeklyView:tab;
  if(tab==='day'||tab==='weekly')return shell(<>
   {title(tab==='day'?'Day-wise review':shownReview==='overview'?'Week overview':'Weekly review',tab==='day'?'Every period of one teacher’s day':shownReview==='overview'?'Every teacher’s classes this week · tap “Awaiting weekly review” to review':'One subject’s week · period reviews alongside')}
-  <ReviewScreens key={tab+focus.n} compact tab={shownReview} onTab={(k,change)=>{if(k==='day')go('day',change);else{setWeeklyView(k);window.scrollTo?.(0,0);}}} data={data} school={school} initial={focus} onSelect={s=>setFocus(f=>f.teacher===s.teacher&&f.date===s.date&&f.week===s.week&&f.group===s.group?f:{...f,teacher:s.teacher,date:s.date,week:s.week,group:s.group})} onSaved={reload}/>
+  <ReviewScreens key={tab+focus.n} compact sidePanel tab={shownReview} onTab={(k,change)=>{if(k==='day')go('day',change);else{setWeeklyView(k);window.scrollTo?.(0,0);}}} data={data} school={school} initial={focus} onSelect={s=>setFocus(f=>f.teacher===s.teacher&&f.date===s.date&&f.week===s.week&&f.group===s.group?f:{...f,teacher:s.teacher,date:s.date,week:s.week,group:s.group})} onSaved={reload}/>
  </>);
 
  const chips=<>

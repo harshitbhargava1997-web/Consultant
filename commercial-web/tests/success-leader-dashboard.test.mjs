@@ -132,3 +132,19 @@ test('on a phone the area buttons are one bar of equal parts with short names; t
  assert.match(src,/style=\{\{'--n':SUBS\[area\]\.length\}\}/);
  assert.match(css,/@media\(max-width:639px\)\{\n \.success-app \.leader-app \.la-area-nav\{display:grid;grid-template-columns:repeat\(var\(--n,4\),minmax\(0,1fr\)\)/);
 });
+
+test('Lessons: a lesson or a weekly review opens beside the week grid, which refreshes after a save (14 December 2026)',()=>{
+ const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
+ const rs=readFileSync(new URL('../app/school-success/ui/review-screens.jsx',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../app/school-success/ui/lesson-records.css',import.meta.url),'utf8');
+ assert.match(src,/<ReviewScreens key=\{tab\+focus\.n\} compact sidePanel /,'school leaders get the side panel');
+ assert.match(rs,/sidePanel=false\}\)\{/,'the School Success team pages keep moving to the screen');
+ assert.match(rs,/if\(sidePanel\)return openSide\('weekly',\{teacher,group,week:sel\.week\}\);/);
+ assert.match(rs,/if\(sidePanel\)return openSide\('day',change\);/);
+ assert.match(rs,/onSaved:m=>\{setSideNotice\(m\);setGridTick\(n=>n\+1\);onSaved\?\.\(m\);\}/,'a save keeps the panel open and reloads the grid');
+ assert.match(rs,/reloadKey=\{reloadKey\+gridTick\}/);
+ assert.match(rs,/if\(e\.key==='Escape'\)setSide\(null\)/);
+ assert.match(css,/\.success-app \.rs-panel\{position:fixed;inset:0;z-index:45/,'full screen on a phone');
+ assert.match(css,/@media\(min-width:1024px\)\{\n \.success-app \.rs-panel\{inset:0 0 0 auto;width:clamp\(420px,40vw,600px\)/,'a right-hand panel on a laptop');
+ assert.match(css,/@media\(min-width:1400px\)\{\n \.success-app main\.teacher-app-shell:has\(\.rs-panel\)\{padding-right:clamp\(420px,40vw,600px\)\}/,'wide screens keep the grid beside it');
+});

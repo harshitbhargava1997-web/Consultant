@@ -220,3 +220,24 @@
 .success-app .ai-confirm span{font-weight:600}.success-app .ai-confirm small{color:var(--muted)}
 .success-app .hl-line.on.sug{box-shadow:none;outline:1.5px dashed #c79a00;outline-offset:1px}
 .success-app .ai-tag{display:inline-block;margin-left:6px;font-size:11px;color:#5b6b8a;background:#eef1f8;border-radius:999px;padding:1px 8px}
+/* Review side panel (school leaders, owner decision 14 December 2026). Phone and tablet: the review fills the screen,
+   with Back to the week. Laptop: a panel on the right beside the week grid; from 1400 px the page makes room for it so
+   the grid stays visible. */
+.success-app .rs-panel{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column}
+.success-app .rs-panel-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff;border-bottom:1px solid var(--line)}
+.success-app .rs-panel-head h2{flex:1;min-width:0;font-size:16px}
+.success-app .rs-panel-head h2 small{font-family:'DM Sans',sans-serif;font-weight:500;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.success-app .rs-panel-back{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:13px;color:var(--green);padding:8px 10px 8px 4px}
+.success-app .rs-panel-x{display:none}
+.success-app .rs-panel-body{flex:1;overflow:auto;padding:16px 14px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.success-app .wo-grid .wo-active{outline:2px solid var(--green);outline-offset:1px}
+@media(min-width:1024px){
+ .success-app .rs-panel{inset:0 0 0 auto;width:clamp(420px,40vw,600px);border-left:1px solid var(--line);box-shadow:-18px 0 50px #1f3a2f1f;z-index:35}
+ .success-app .rs-panel-back{display:none}
+ .success-app .rs-panel-x{display:inline-flex}
+ .success-app .rs-panel-head{padding:16px 20px}
+ .success-app .rs-panel-body{padding:18px 20px 32px}
+}
+@media(min-width:1400px){
+ .success-app main.teacher-app-shell:has(.rs-panel){padding-right:clamp(420px,40vw,600px)}
+}
