@@ -332,3 +332,12 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - After a save, the panel stays open with the confirmation, and the grid behind it reloads, so the cell changes to reviewed.
   - **One subject** and **One day** stay as full screens under Lessons, for picking any teacher or date.
 - **Not changed:** the review forms, saving, permissions and data.
+
+## 14 December: Laptop menu shrinks to an icon strip
+- **Owner:** a menu that can be closed, so the week grid gets more room. Agreed: shrink it to icons rather than hide it.
+- **Built (school leaders, laptops only):**
+  - A button at the top of the sidebar shrinks the menu from 248 px to a 72 px strip of the four icons, and opens it again.
+  - Hovering an icon shows its name, and the Home count stays as a small badge.
+  - The choice is remembered on that device.
+  - With a review panel open at 1440 px, the grid now shows Monday to Saturday instead of three days.
+  - Phones are unchanged: bottom tabs, no button.

@@ -148,3 +148,14 @@ test('Lessons: a lesson or a weekly review opens beside the week grid, which ref
  assert.match(css,/@media\(min-width:1024px\)\{\n \.success-app \.rs-panel\{inset:0 0 0 auto;width:clamp\(420px,40vw,600px\)/,'a right-hand panel on a laptop');
  assert.match(css,/@media\(min-width:1400px\)\{\n \.success-app main\.teacher-app-shell:has\(\.rs-panel\)\{padding-right:clamp\(420px,40vw,600px\)\}/,'wide screens keep the grid beside it');
 });
+
+test('laptop menu shrinks to an icon strip and remembers it; phones keep the bottom tabs (14 December 2026)',()=>{
+ const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../app/school-success/success.css',import.meta.url),'utf8');
+ assert.match(src,/try\{setRail\(localStorage\.getItem\('school-success:leader-menu'\)==='icons'\);\}catch\{\}/,'storage may be blocked');
+ assert.match(src,/className=\{'ta-tabs'\+\(rail\?' la-rail':''\)\}/);
+ assert.match(src,/aria-expanded=\{!rail\} aria-label=\{rail\?'Open the menu':'Shrink the menu to icons'\}/);
+ assert.match(src,/title=\{rail\?l:undefined\}/,'icon names on hover');
+ assert.match(css,/\.success-app \.la-rail-toggle\{display:none\}\n@media\(min-width:1024px\)\{/,'no button on a phone');
+ assert.match(css,/\.success-app main\.teacher-app-shell:has\(\.ta-tabs\.la-rail\)\{padding-left:112px\}/);
+});

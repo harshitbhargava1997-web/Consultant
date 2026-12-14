@@ -5,7 +5,7 @@
 // subject-wise review (with period reviews alongside) and the Feedback list (weekly and period reviews, with the
 // teacher's "Noted"). Reads the same school-scoped data as before.
 import {useEffect,useMemo,useState} from 'react';
-import {CalendarDays,ChevronRight,CircleCheck,KeyRound,LogOut,X,MessageSquareText,ArrowLeft,RefreshCw,House,CalendarRange,CalendarCheck2,FileDown,ChartColumn,CalendarHeart,ClipboardCheck,Megaphone,Users,School,Phone} from 'lucide-react';
+import {PanelLeftClose,PanelLeftOpen,CalendarDays,ChevronRight,CircleCheck,KeyRound,LogOut,X,MessageSquareText,ArrowLeft,RefreshCw,House,CalendarRange,CalendarCheck2,FileDown,ChartColumn,CalendarHeart,ClipboardCheck,Megaphone,Users,School,Phone} from 'lucide-react';
 import {buildLessonRecords,formatDay} from '@/lib/school-success/lesson-records';
 import {MAX_RANGE_DAYS,rangeFor,initials,leaderHome,feedbackItems,subjectLabel} from '@/lib/school-success/leader-home';
 import {weekRange} from '@/lib/school-success/day-periods';
@@ -77,6 +77,9 @@ export default function LeaderApp({data,refresh}){
   <button type="button" className="ta-opt" onClick={()=>{setSheet(false);setView('pdf');}}><span className="ta-opt-icon"><FileDown size={18}/></span><span className="ta-opt-label">Download lesson PDF</span><ChevronRight size={18}/></button>
   <button type="button" className="ta-opt" onClick={()=>{setSheet(false);setView('pins');}}><span className="ta-opt-icon"><KeyRound size={18}/></span><span className="ta-opt-label">Teacher PINs</span><ChevronRight size={18}/></button>
   <button type="button" className="ta-opt danger" onClick={()=>void signOut()}><span className="ta-opt-icon"><LogOut size={18}/></span><span className="ta-opt-label">Sign out</span></button></div></>;
+ const [rail,setRail]=useState(false);
+ useEffect(()=>{try{setRail(localStorage.getItem('school-success:leader-menu')==='icons');}catch{}},[]);
+ const setRailSaved=v=>{setRail(v);try{localStorage.setItem('school-success:leader-menu',v?'icons':'full');}catch{}};
  const scOn=scorecardOn(data,school),pcOn=Boolean(data.features?.[school]?.parentConnect);
  // Each area's screens; switched-off features are left out. 'weekly:…' picks the Weekly screen's view.
  // Each area's screens; switched-off features are left out. 'weekly:…' picks the Weekly screen's view. The third
@@ -86,7 +89,9 @@ export default function LeaderApp({data,refresh}){
   school:[...(scOn?[['school','Scorecard','Scores']]:[]),['report','Weekly report','Report'],['planner','Academic planner','Planner'],['growth','Growth 360°','Growth']]};
  const area=AREA_OF[tab]||'home',current=tab==='weekly'?'weekly:'+weeklyView:tab;
  const open=k=>{if(k.startsWith('weekly:')){setWeeklyView(k.slice(7));setTab('weekly');}else setTab(k);setView('');window.scrollTo?.(0,0);};
- const tabBar=<nav className="ta-tabs" aria-label="School leader menu"><div className="ta-side-brand"><i>S</i>School Success</div>{AREAS.map(([k,Icon,l])=><button type="button" key={k} aria-current={area===k&&!view?'page':undefined} className={'ta-tab'+(area===k&&!view?' on':'')} onClick={()=>open(k==='home'?'home':SUBS[k][0][0])}><span className="ta-tab-icon"><Icon size={20}/></span>{l}{k==='home'&&home.awaiting>0&&<span className="ta-badge">{home.awaiting}</span>}</button>)}</nav>;
+ // Laptop menu can shrink to an icon strip, remembered on this device (owner decision, 14 December 2026). Phones keep
+ // the bottom tabs; the button only shows from 1024 px.
+ const tabBar=<nav className={'ta-tabs'+(rail?' la-rail':'')} aria-label="School leader menu"><div className="ta-side-brand"><i>S</i><span className="la-brand-name">School Success</span><button type="button" className="la-rail-toggle" aria-expanded={!rail} aria-label={rail?'Open the menu':'Shrink the menu to icons'} title={rail?'Open the menu':'Shrink the menu to icons'} onClick={()=>setRailSaved(!rail)}>{rail?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button></div>{AREAS.map(([k,Icon,l])=><button type="button" key={k} title={rail?l:undefined} aria-current={area===k&&!view?'page':undefined} className={'ta-tab'+(area===k&&!view?' on':'')} onClick={()=>open(k==='home'?'home':SUBS[k][0][0])}><span className="ta-tab-icon"><Icon size={20}/></span><span className="ta-tab-label">{l}</span>{k==='home'&&home.awaiting>0&&<span className="ta-badge">{home.awaiting}</span>}</button>)}</nav>;
  const subNav=!view&&area!=='home'&&<div className="ta-filters la-area-nav" role="group" aria-label={AREAS.find(x=>x[0]===area)[2]} style={{'--n':SUBS[area].length}}>{SUBS[area].map(([k,l,sh])=><button type="button" key={k} aria-label={l} aria-pressed={current===k} className={'ta-chip'+(current===k?' on':'')} onClick={()=>open(k)}><span className="la-long">{l}</span><span className="la-short" aria-hidden="true">{sh}</span></button>)}</div>;
  const shell=body=><div className="teacher-workspace tp ta-app leader-app">{top}{subNav}{body}{tabBar}{sheetEl}</div>;
  const title=(text,sub)=><div className="ta-hello"><small>{sub}</small><h1>{text}</h1></div>;
