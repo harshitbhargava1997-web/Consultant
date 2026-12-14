@@ -18,8 +18,9 @@ import ClassroomVisits from './classroom-visits';
 import Growth from './growth';
 import {LeaderParents} from './parents';
 import {ScorecardSchool} from './scorecard';
-import TeacherHub,{SubjectChip} from './teacher-hub';
+import TeacherHub,{useLoad} from './teacher-hub';
 import {lastDays} from '@/lib/school-success/teacher-hub';
+import {principalActions,ownerActions,weekTrend} from '@/lib/school-success/leader-actions';
 import {browserClient} from '@/lib/supabase';
 
 const istToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
@@ -75,12 +76,23 @@ export default function LeaderApp({data,refresh}){
   <button type="button" className="ta-opt danger" onClick={()=>void signOut()}><span className="ta-opt-icon"><LogOut size={18}/></span><span className="ta-opt-label">Sign out</span></button></div></>;
  // The teacher chosen on Teachers, carried to Lesson PDF and Classroom visits.
  const [pick,setPick]=useState(''),[hubLoading,setHubLoading]=useState(false),r30=lastDays(today);
- useEffect(()=>{if(tab!=='teachers'||!data.period||(data.period.from<=r30.from&&data.period.to>=today))return;let live=true;setHubLoading(true);
+ useEffect(()=>{if((tab!=='teachers'&&tab!=='home')||!data.period||(data.period.from<=r30.from&&data.period.to>=today))return;let live=true;setHubLoading(true);
   refresh({from:r30.from,to:data.period.to>today?data.period.to:today}).catch(()=>{}).finally(()=>{if(live)setHubLoading(false);});return()=>{live=false;};},[tab]);
  const [rail,setRail]=useState(false);
  useEffect(()=>{try{setRail(localStorage.getItem('school-success:leader-menu')==='icons');}catch{}},[]);
  const setRailSaved=v=>{setRail(v);try{localStorage.setItem('school-success:leader-menu',v?'icons':'full');}catch{}};
  const scOn=scorecardOn(data,school),pcOn=Boolean(data.features?.[school]?.parentConnect);
+ // Home (step 4, 14 December 2026): only things to act on. Visits, parent follow-ups, admission calls and the scorecard
+ // load only while Home is open; one that fails leaves its line out and says so, never a made-up number.
+ const owner=isOwner(actor),onHome=tab==='home'&&!view&&Boolean(school);
+ const hv=useLoad('/api/school-success/classroom-visits',onHome&&!owner?{action:'list',school,from:r30.from,to:r30.to}:null,'Classroom visits could not be loaded.');
+ const hp=useLoad('/api/school-success/parents',onHome&&!owner&&pcOn?{action:'school',school,from:r30.from,to:today}:null,'Parent follow-ups could not be loaded.');
+ const hg=useLoad('/api/school-success/growth',onHome?{action:'home',school}:null,'Admission calls could not be loaded.');
+ const hs=useLoad('/api/school-success/scorecard',onHome&&owner&&scOn?{action:'school',school,from:r30.from,to:r30.to}:null,'The scorecard could not be loaded.');
+ const actions=useMemo(()=>owner?ownerActions({lessons,roster:data.roster||[],today,scores:hs.data?.teachers||null,growth:hg.data})
+  :principalActions({lessons,roster:data.roster||[],today,visits:hv.data?.visits||null,parents:hp.data,growth:hg.data}),[owner,lessons,data.roster,today,hv.data,hp.data,hg.data,hs.data]);
+ const trend=useMemo(()=>owner?weekTrend(lessons,today):[],[owner,lessons,today]);
+ const glance=useMemo(()=>leaderHome(lessons,data.roster||[],rangeFor('week',today)),[lessons,data.roster,today]);
  // Each area's screens; switched-off features are left out. 'weekly:…' picks the Weekly screen's view.
  // Each area's screens; switched-off features are left out. 'weekly:…' picks the Weekly screen's view. The third
  // item is the short name a phone shows, so every button fits on one line (owner decision, 14 December 2026).
@@ -145,25 +157,27 @@ export default function LeaderApp({data,refresh}){
   </li>)}</ul>)}
  </>);
 
+ const act=g=>{
+  if(g.kind==='week')openWeek(g.teacher,g.group,g.week);
+  else if(g.kind==='feedback'){setCustom({from:addDays(today,-29),to:today});setFilter('range');setFb({teacher:'',subject:'',type:'all',noted:g.noted||'all'});go('feedback');}
+  else if(g.kind==='overview'){setWeeklyView('overview');go('weekly');}
+  else if(g.kind==='trend')document.getElementById('la-trend')?.scrollIntoView?.({behavior:'smooth',block:'start'});
+  else go(g.kind);};
+ const failed=[hv,hp,hg,hs].filter(x=>x.error).map(x=>x.error);
+ const homeBusy=hubLoading||[hv,hp,hg,hs].some(x=>x.loading&&!x.data);
  return shell(<>
-  <div className="ta-hello"><small>{role} · {school}</small><h1>{label}</h1><p>{span}</p></div>
-  {chips}
-  {waiting||<>
-   <div className="la-stats">
-    <div className="ta-stat"><b>{home.planned}<small> / {home.staff}</small></b><span>Teachers planned</span></div>
-    <div className="ta-stat"><b>{home.files}</b><span>Evidence files shared</span></div>
-    {home.next?<button type="button" className="ta-stat la-act" onClick={()=>openWeek(home.next.teacher,home.next.group,home.next.week)}><b>{home.awaiting}</b><span>{home.awaiting===1?'Subject':'Subjects'} awaiting your review</span><em>Review now<ChevronRight size={13}/></em></button>
-    :<div className="ta-stat la-done"><b><CalendarCheck2 size={20}/></b><span>{home.subjects?'Every subject reviewed':'Nothing to review yet'}</span></div>}
-   </div>
-   <section className="ta-card la-teachers"><div className="ta-card-head"><h3>Your teachers</h3><small className="la-hint">Tap a subject to review its week</small></div>
-    {!home.teachers.length?<p className="ta-empty">No teachers yet.</p>:home.teachers.map(t=><div className="la-teacher" key={t.name}>
-     <div className="la-trow"><span className={'la-face '+tone(t.name)}>{initials(t.name)}</span>
-      {t.periods?<span className="la-text"><b>{t.name}</b><small>{plural(t.periods,'period','periods')} · {t.reviewed} reviewed</small></span>
-      :<span className="la-text"><b>{t.name} <em className="la-flag">No plan yet</em></b><small>{t.lastPlan?'Last plan: '+formatDay(t.lastPlan):'No plan in the loaded dates'}</small></span>}
-      {t.periods>0&&<button type="button" className="text-button la-open" onClick={()=>openDay(t.name,t.lastDate)}>Open day<ChevronRight size={14}/></button>}</div>
-     {t.subjects.length>0&&<div className="la-subs">{t.subjects.map(s=><SubjectChip key={s.id} s={s} showWeek={home.multiWeek} onOpen={()=>openWeek(t.name,s.group,s.week)}/>)}</div>}
-    </div>)}
-   </section>
-  </>}
+  <div className="ta-hello"><small>{role} · {school}</small><h1>{owner?'Needs your attention':'Needs you today'}</h1><p>{formatDay(today)}</p></div>
+  {homeBusy&&<p className="la-hint" role="status">Counting the last 30 days…</p>}
+  {failed.length>0&&<p className="la-hint la-warn" role="status">{failed.join(' ')} Those lines are left out.</p>}
+  {actions.length?<ul className="la-actions" aria-label={owner?'Needs your attention':'Needs you today'}>{actions.map(a=><li key={a.id}>
+   <button type="button" className={'la-action '+a.id} onClick={()=>act(a.go)}><span className="la-action-n">{a.count}</span>
+    <span className="la-action-text"><b>{a.title}</b><small>{a.detail}</small></span><span className="la-action-go">{a.cta}<ChevronRight size={14}/></span></button></li>)}</ul>
+  :!homeBusy&&<div className="ta-card ta-empty la-clear"><CalendarCheck2 size={22}/><p><b>Nothing needs you today</b><br/>Every subject is reviewed and every teacher has planned.</p></div>}
+  {owner?<section className="ta-card la-trend" id="la-trend"><div className="ta-card-head"><h3>Last 3 weeks</h3><small className="la-hint">Monday to Sunday · substitute periods left out</small></div>
+   <table><thead><tr><th>Week</th><th>Lessons</th><th>With evidence</th><th>Reviewed</th></tr></thead><tbody>{trend.map(w=><tr key={w.from}><td>{formatDay(w.from).replace(/ \d{4}$/,'')}</td><td>{w.lessons}</td><td>{w.evidencePct==null?'–':w.evidencePct+'%'}</td><td>{w.reviewedPct==null?'–':w.reviewedPct+'%'}</td></tr>)}</tbody></table></section>
+  :<section className="la-glance" aria-label="This week at a glance"><h3>This week at a glance</h3><div className="la-stats">
+   <div className="ta-stat"><b>{glance.planned}<small> / {glance.staff}</small></b><span>Teachers planned</span></div>
+   <div className="ta-stat"><b>{glance.files}</b><span>Evidence files shared</span></div>
+   <div className="ta-stat"><b>{glance.teachers.reduce((n,t)=>n+t.reviewed,0)}</b><span>Lessons reviewed</span></div></div></section>}
  </>);
 }

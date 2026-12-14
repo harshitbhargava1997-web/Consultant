@@ -1111,3 +1111,22 @@
  .success-app .th-actions{grid-column:auto;flex-wrap:nowrap}
  .success-app .th-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* Home action list (step 4, 14 December 2026): one line per thing to act on, each opens its screen. */
+.success-app .la-actions{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+.success-app .la-action{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;text-align:left;background:white;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink)}
+.success-app .la-action:hover{background:#f6f9f5;border-color:#d3e0d6}
+.success-app .la-action-n{min-width:40px;height:40px;padding:0 8px;border-radius:10px;background:#fbf0e2;color:#9a6a2c;display:flex;align-items:center;justify-content:center;font:750 18px Manrope,sans-serif}
+.success-app .la-action.review .la-action-n,.success-app .la-action.stale .la-action-n{background:var(--mint);color:var(--green)}
+.success-app .la-action.low .la-action-n,.success-app .la-action[class*='trend-'] .la-action-n{background:#fbe9e4;color:#a6513f}
+.success-app .la-action-text{min-width:0}
+.success-app .la-action-text b{display:block;font-size:14px;line-height:1.35}
+.success-app .la-action-text small{font-size:12px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.success-app .la-action-go{display:inline-flex;align-items:center;gap:3px;color:var(--green);font-size:12.5px;font-weight:650;white-space:nowrap}
+.success-app .la-clear{display:flex;align-items:center;gap:12px;color:var(--green);margin-bottom:16px}
+.success-app .la-clear p{margin:0;color:var(--ink)}
+.success-app .la-warn{color:#a6513f}
+.success-app .la-glance h3{margin:4px 0 8px;font-size:13px;color:var(--muted)}
+.success-app .la-trend{scroll-margin-top:16px}
+.success-app .la-trend table{font-size:13px}
+.success-app .la-trend td{padding:10px 12px}
+@media(max-width:639px){.success-app .la-action-go{font-size:0;gap:0}.success-app .la-action{gap:10px;padding:11px 12px}}
