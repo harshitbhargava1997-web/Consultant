@@ -36,7 +36,7 @@ export function checkRoll(value){
 }
 export function readStudents(value){
  const list=Array.isArray(value?.students)?value.students:[];
- return {students:list.filter(s=>s&&typeof s.id==='string'&&typeof s.name==='string').map(s=>({id:s.id,roll:text(s.roll),name:text(s.name),grade:text(s.grade),section:text(s.section),archived:s.archived===true,addedAt:text(s.addedAt),...(s.archivedAt?{archivedAt:text(s.archivedAt)}:{})}))};
+ return {students:list.filter(s=>s&&typeof s.id==='string'&&typeof s.name==='string').map(s=>({id:s.id,roll:text(s.roll),name:text(s.name),grade:text(s.grade),section:text(s.section),archived:s.archived===true,addedAt:text(s.addedAt),...(s.archivedAt?{archivedAt:text(s.archivedAt)}:{}),...(s.changedAt?{changedAt:text(s.changedAt),changedBy:text(s.changedBy)}:{})}))};
 }
 const sameClass=(a,b)=>a.grade===b.grade&&a.section===b.section;
 
@@ -50,8 +50,11 @@ export function parseRosterText(raw){
  const col=names=>head.findIndex(h=>names.includes(h));
  const ri=col(['rollno','roll','rollnumber']),ni=col(['firstname','name','studentname','childname']),ci=col(['class','classsection','grade']);
  if(ri<0||ni<0||ci<0)return {rows:[],error:'Use the headings roll_no, first_name and class'};
- const known=new Set([ri,ni,ci]),extra=head.some((h,i)=>!known.has(i)&&h);
- return {rows:lines.slice(1).map((l,i)=>{const c=split(l);return {line:i+2,roll:c[ri]||'',name:c[ni]||'',cls:c[ci]||''};}),extraColumns:extra};
+ // Optional parent columns (People, 14 December 2026): parent_name, relation, mobile. Used only where Parent connect is on.
+ const pi=col(['parentname','parent','fathername','mothername','guardianname']),mi=col(['mobile','parentmobile','mobileno','mobilenumber','parentphone']),li=col(['relation','relationship']);
+ const known=new Set([ri,ni,ci,pi,mi,li].filter(i=>i>=0)),extra=head.some((h,i)=>!known.has(i)&&h);
+ const parents=pi>=0||mi>=0;
+ return {rows:lines.slice(1).map((l,i)=>{const c=split(l);return {line:i+2,roll:c[ri]||'',name:c[ni]||'',cls:c[ci]||'',...(parents?{parentName:pi>=0?c[pi]||'':'',mobile:mi>=0?c[mi]||'':'',relation:li>=0?c[li]||'':''}:{})};}),extraColumns:extra,parentColumns:parents};
 }
 // What an upload would do, row by row: new, update (same class and roll, new name), same, or an error. Nothing is saved.
 export function previewImport(record,rows){
@@ -73,7 +76,9 @@ export function previewImport(record,rows){
  })};
 }
 // Applies one change to a school's students. actor: {email}. Returns {record, audit, summary} or throws a message.
-export function applyStudentChange(prev,input,{now,newId}){
+export function applyStudentChange(prev,input,{now,newId,by=''}){
+ // by: who made the change, shown as "Last changed" on People (a name and role, never written to the audit log).
+ const stamp=s=>{if(by){s.changedAt=now;s.changedBy=by;}};
  const {students}=readStudents(prev),list=students.map(s=>({...s}));
  const action=input?.action;
  if(action==='import'||action==='add'){
@@ -84,8 +89,8 @@ export function applyStudentChange(prev,input,{now,newId}){
   if(bad)throw Error((action==='add'?'':'Row '+bad.line+': ')+bad.note);
   let added=0,updated=0;
   for(const r of checked){const c=parseClass(r.cls);
-   if(r.status==='new'){if(list.length>=STUDENT_LIMIT)throw Error('A school can have at most '+STUDENT_LIMIT+' children');list.push({id:newId(),roll:r.roll,name:r.name,grade:c.grade,section:c.section,archived:false,addedAt:now});added++;}
-   if(r.status==='update'){const s=list.find(x=>!x.archived&&sameClass(x,c)&&x.roll.toLowerCase()===r.roll.toLowerCase());s.name=r.name;updated++;}}
+   if(r.status==='new'){if(list.length>=STUDENT_LIMIT)throw Error('A school can have at most '+STUDENT_LIMIT+' children');const s={id:newId(),roll:r.roll,name:r.name,grade:c.grade,section:c.section,archived:false,addedAt:now};stamp(s);list.push(s);added++;}
+   if(r.status==='update'){const s=list.find(x=>!x.archived&&sameClass(x,c)&&x.roll.toLowerCase()===r.roll.toLowerCase());s.name=r.name;stamp(s);updated++;}}
   if(action==='add'&&!added)throw Error(checked[0].status==='same'?'This child is already on the list':'A child with this roll number is already in the class');
   return {record:{students:list},audit:added||updated?'students-'+action:'',summary:{added,updated}};
  }
@@ -95,10 +100,10 @@ export function applyStudentChange(prev,input,{now,newId}){
   if(ids.length>IMPORT_LIMIT)throw Error('Select at most '+IMPORT_LIMIT+' children at a time');
   let n=0;
   for(const s of list)if(ids.includes(s.id)){
-   if(action==='archive'&&!s.archived){s.archived=true;s.archivedAt=now;n++;}
+   if(action==='archive'&&!s.archived){s.archived=true;s.archivedAt=now;stamp(s);n++;}
    if(action==='restore'&&s.archived){
     if(list.some(x=>x!==s&&!x.archived&&sameClass(x,s)&&x.roll.toLowerCase()===s.roll.toLowerCase()))throw Error('Roll '+s.roll+' in '+classLabel(s)+' is now used by another child. Change one roll number first.');
-    s.archived=false;delete s.archivedAt;n++;}
+    s.archived=false;delete s.archivedAt;stamp(s);n++;}
   }
   return {record:{students:list},audit:n?'students-'+action:'',summary:{changed:n}};
  }
@@ -108,8 +113,8 @@ export function applyStudentChange(prev,input,{now,newId}){
   if(roll.error)throw Error(roll.error);if(name.error)throw Error(name.error);if(!c)throw Error('Class must look like "LKG A", "UKG" or "Grade 1 B"');
   if(!s.archived&&list.some(x=>x!==s&&!x.archived&&sameClass(x,c)&&x.roll.toLowerCase()===roll.roll.toLowerCase()))throw Error('Roll '+roll.roll+' is already used in '+classLabel(c));
   const changed=s.roll!==roll.roll||s.name!==name.name||!sameClass(s,c);
-  Object.assign(s,{roll:roll.roll,name:name.name,grade:c.grade,section:c.section});
-  return {record:{students:list},audit:changed?'students-edit':'',summary:{changed:changed?1:0}};
+  Object.assign(s,{roll:roll.roll,name:name.name,grade:c.grade,section:c.section});if(changed)stamp(s);
+  return {record:{students:list},audit:changed?'students-edit':'',summary:{changed:changed?1:0},student:{...s}};
  }
  throw Error('Choose import, add, edit, archive or restore');
 }

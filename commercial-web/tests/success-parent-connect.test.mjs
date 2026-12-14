@@ -65,7 +65,7 @@ test('route: switch checked, teachers limited to their plan classes and own entr
  assert.match(src,/assertSchool\(a,school\)/);
  assert.match(src,/inClassSet\(label,set\)\)throw Error\('403:/);
  assert.match(src,/if\(own\.author!==by\)throw Error\('403:/);
- assert.deepEqual(TEACHER_ACTIONS,['home','add-contact','archive-contact','log','follow-up-done','archive-log']);
+ assert.deepEqual(TEACHER_ACTIONS,['home','add-contact','archive-contact','replace-contact','rename-student','log','follow-up-done','archive-log']);
  assert.doesNotMatch(src,/console\.(log|info|warn|error)/,'never logs names, numbers or notes');
  const portal=readFileSync(new URL('../app/school-success/ui/teacher-portal.jsx',import.meta.url),'utf8');
  assert.match(portal,/attempts: body\.action === 'status' \|\| body\.action === 'home' \? 3 : 1/);

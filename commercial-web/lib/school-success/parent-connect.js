@@ -37,12 +37,17 @@ const first=z.string().trim().min(1,'Write the child’s first name').max(40).re
 const child={classLabel:classField,studentId:z.string().trim().min(1).max(64).optional(),studentLabel:first};
 const note=z.string().trim().max(NOTE_MAX,'Keep the note to '+NOTE_MAX+' characters').refine(v=>!PHONE_IN_TEXT.test(v),'Phone numbers cannot go in the note. Save them as a parent instead.').optional();
 
+export const parentName=z.string().trim().min(1,'Write the parent’s name').max(80).refine(v=>!/[0-9@]/.test(v),'Use letters only for the parent’s name');
 export const parentRequest=z.discriminatedUnion('action',[
  z.object({action:z.literal('status')}).strict(),
  z.object({action:z.literal('home'),classLabel:classField.optional()}).strict(),
- z.object({action:z.literal('add-contact'),...child,parentName:z.string().trim().min(1,'Write the parent’s name').max(80).refine(v=>!/[0-9@]/.test(v),'Use letters only for the parent’s name'),
+ z.object({action:z.literal('add-contact'),...child,parentName,
   relation:z.enum(RELATIONS.map(r=>r[0])),mobile:z.string().max(20),primary:z.boolean().default(false)}).strict(),
  z.object({action:z.literal('archive-contact'),id}).strict(),
+ // People (14 December 2026): fix a parent's details (the old entry is archived, never overwritten) and a listed child's
+ // first name, for the teacher's own classes.
+ z.object({action:z.literal('replace-contact'),id,parentName,relation:z.enum(RELATIONS.map(r=>r[0])),mobile:z.string().max(20),primary:z.boolean().default(false)}).strict(),
+ z.object({action:z.literal('rename-student'),classLabel:classField,studentId:z.string().trim().min(1).max(64),name:first}).strict(),
  z.object({action:z.literal('log'),...child,kind:z.enum(KINDS.map(k=>k[0])),outcome:z.enum(['spoke','no_answer','message_sent','met']),
   topic:z.enum(TOPICS.map(t=>t[0])).optional(),note,private:z.boolean().default(false),contactId:id.optional(),dialled:z.boolean().default(false),
   followUpOn:day.optional(),happenedOn:day}).strict(),
@@ -54,7 +59,7 @@ export const parentRequest=z.discriminatedUnion('action',[
  if(r.action==='school'&&r.from>r.to)ctx.addIssue({code:'custom',message:'The start date must be before the end date.'});
  if(r.action==='school'&&(Date.parse(r.to)-Date.parse(r.from))/86400000>=LOG_DAYS)ctx.addIssue({code:'custom',message:'Choose at most '+LOG_DAYS+' days.'});
 });
-export const TEACHER_ACTIONS=['home','add-contact','archive-contact','log','follow-up-done','archive-log'];
+export const TEACHER_ACTIONS=['home','add-contact','archive-contact','replace-contact','rename-student','log','follow-up-done','archive-log'];
 export const LEADER_ACTIONS=['school','archive-log'];
 
 // Lesson rows {Grade, Section} → {labels, grades}: classes with a section, and grades planned without one.

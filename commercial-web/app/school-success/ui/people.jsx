@@ -1,0 +1,191 @@
+'use client';
+// People (owner decisions, 14 December 2026; step 6a of the leader-app design). Leader app → Teachers → People.
+//   Students and parents: the school's children by class, each with their parents' names and numbers. Leaders add,
+//   edit and archive children (never delete), upload an Excel register, and add, change or remove parents. Class
+//   teachers can fix these too for their own classes (Parent connect). Every change shows who made it.
+// Server: /api/school-success/people (lib/school-success/people.js).
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {Upload,UserPlus,Pencil,X,RefreshCw,Download,Archive,RotateCcw,Plus} from 'lucide-react';
+import {successFetch} from '@/lib/school-success/client';
+import {parseRosterText,previewImport,classLabel,GRADES,SECTIONS} from '@/lib/school-success/students';
+import {RELATIONS,normaliseMobile} from '@/lib/school-success/parent-connect';
+import {peopleRows,maskMobile} from '@/lib/school-success/people';
+
+const TEMPLATE='roll_no,first_name,class,parent_name,relation,mobile\n1,Aarav,LKG A,Sunita,Mother,9876543210\n2,Diya,LKG A,Ramesh,Father,9812345678\n';
+const relationLabel=v=>(RELATIONS.find(r=>r[0]===v)||[v,v])[1];
+const when=iso=>iso?new Date(iso).toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'}):'';
+const CLASSES=GRADES.flatMap(g=>['',...SECTIONS.slice(0,4)].map(s=>[g,s].filter(Boolean).join(' ')));
+
+async function call(school,body){
+ const r=await successFetch('/api/school-success/people',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({school,...body})});
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Could not save just now. Please try again.');return d;
+}
+
+// An Excel (.xlsx, .xls) or CSV register → the text parseRosterText reads. The Excel reader loads only when needed.
+async function readRegister(file){
+ if(file.size>5*1024*1024)throw Error('Choose a file of at most 5 MB.');
+ if(/\.(csv|txt|tsv)$/i.test(file.name))return file.text();
+ if(!/\.(xlsx|xls)$/i.test(file.name))throw Error('Choose an Excel (.xlsx) or .csv file.');
+ const XLSX=await import('xlsx');
+ const book=XLSX.read(await file.arrayBuffer(),{type:'array'}),sheet=book.Sheets[book.SheetNames[0]];
+ if(!sheet)throw Error('This file has no sheet.');
+ return XLSX.utils.sheet_to_csv(sheet,{blankrows:false});
+}
+
+function ParentForm({initial,busy,onSave,onCancel}){
+ const [f,setF]=useState(initial?{parentName:initial.name,relation:initial.relation,mobile:initial.mobile,primary:Boolean(initial.primary)}:{parentName:'',relation:'mother',mobile:'',primary:false});
+ const [error,setError]=useState('');
+ function save(){
+  if(!f.parentName.trim()){setError('Write the parent’s name.');return;}
+  if(!normaliseMobile(f.mobile)){setError('Enter a 10-digit mobile number (it starts with 6, 7, 8 or 9).');return;}
+  setError('');onSave(f).catch(e=>setError(e.message));
+ }
+ return <div className="pc-add pp-parent-form">
+  <label className="pc-field"><span>Parent’s name</span><input value={f.parentName} maxLength={80} onChange={e=>setF({...f,parentName:e.target.value})}/></label>
+  <div className="pc-chips" role="group" aria-label="Relation">{RELATIONS.map(([v,en])=><button type="button" key={v} aria-pressed={f.relation===v} className={'ta-chip'+(f.relation===v?' on':'')} onClick={()=>setF({...f,relation:v})}>{en}</button>)}</div>
+  <label className="pc-field"><span>Mobile number</span><input type="tel" inputMode="numeric" autoComplete="off" maxLength={16} placeholder="98765 43210" value={f.mobile} onChange={e=>setF({...f,mobile:e.target.value})}/></label>
+  <label className="pc-check"><input type="checkbox" checked={f.primary} onChange={e=>setF({...f,primary:e.target.checked})}/><span>Main contact</span></label>
+  {error&&<div className="alert error" role="alert">{error}</div>}
+  <div className="pc-actions"><button type="button" className="button primary" disabled={busy} onClick={save}>{busy?'Saving…':initial?'Save changes':'Save parent'}</button><button type="button" className="button" onClick={onCancel}>Cancel</button></div>
+ </div>;
+}
+
+// The edit sheet: a child's roll, first name and class, archive or restore, and their parents.
+function StudentSheet({school,student,cls,parentConnect,onSaved,onClose}){
+ const isNew=!student;
+ const [f,setF]=useState({roll:student?.roll||'',name:student?.name||'',cls:student?classLabel(student):cls||''});
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[parentEdit,setParentEdit]=useState('');
+ async function run(body,close){
+  setBusy(true);setError('');
+  try{const d=await call(school,body);onSaved(d);if(close)onClose();return d;}catch(e){setError(e.message);throw e;}finally{setBusy(false);}
+ }
+ const saveStudent=()=>run(isNew?{action:'student-add',...f}:{action:'student-edit',id:student.id,...f},true).catch(()=>{});
+ const archive=()=>{if(window.confirm(student.archived?'Bring '+student.name+' back to the class list?':'Archive '+student.name+'? They leave the class list; their records are kept.'))run({action:student.archived?'student-restore':'student-archive',ids:[student.id]},true).catch(()=>{});};
+ const removeParent=p=>{if(window.confirm('Remove '+p.name+'’s number? Past call logs stay.'))run({action:'parent-archive',id:p.id}).catch(()=>{});};
+ const saveParent=(p,body)=>run({action:'parent-save',...(p?{id:p.id}:{}),studentId:student.id,...body}).then(()=>setParentEdit(''));
+ return <><div className="ta-sheet-bg" onClick={onClose}/><div className="ta-sheet pc-sheet pp-sheet" role="dialog" aria-modal="true" aria-label={isNew?'Add student':'Edit: '+student.name}>
+  <div className="ta-grab"/><button type="button" className="ta-sheet-x icon" aria-label="Close" onClick={onClose}><X size={18}/></button>
+  <h2 className="ta-more-title">{isNew?'Add student':'Edit: '+student.name}</h2>
+  {student?.changedBy&&<p className="pc-who">Last changed {when(student.changedAt)} by {student.changedBy}</p>}
+  <div className="pp-grid">
+   <label className="pc-field"><span>Roll no.</span><input value={f.roll} maxLength={10} onChange={e=>setF({...f,roll:e.target.value})}/></label>
+   <label className="pc-field"><span>First name</span><input value={f.name} maxLength={40} onChange={e=>setF({...f,name:e.target.value})}/></label>
+   <label className="pc-field"><span>Class</span><input value={f.cls} maxLength={20} list="pp-classes" placeholder="LKG A" onChange={e=>setF({...f,cls:e.target.value})}/></label>
+   <datalist id="pp-classes">{CLASSES.map(c=><option key={c} value={c}/>)}</datalist>
+  </div>
+  {error&&<div className="alert error" role="alert">{error}</div>}
+  <div className="pc-actions"><button type="button" className="button primary" disabled={busy} onClick={()=>void saveStudent()}>{busy?'Saving…':isNew?'Add student':'Save'}</button>
+   {!isNew&&<button type="button" className="button" disabled={busy} onClick={archive}>{student.archived?<><RotateCcw size={15}/>Restore</>:<><Archive size={15}/>Archive</>}</button>}</div>
+  {!isNew&&!student.archived&&<section className="pp-parents"><h3 className="pc-h">Parents</h3>
+   {!parentConnect?<p className="ta-note">Parents’ numbers are kept only after Parent connect is switched on for your school (it records the families’ consent). Ask School Success.</p>:<>
+    {student.parents.map(p=>parentEdit===p.id?<ParentForm key={p.id} initial={p} busy={busy} onSave={b=>saveParent(p,b)} onCancel={()=>setParentEdit('')}/>:
+     <div className="pc-parent" key={p.id}><span className="pc-parent-name"><b>{p.name}</b><small>{relationLabel(p.relation)}{p.primary?' · main contact':''} · {p.mobile}</small></span>
+      <button type="button" className="icon" aria-label={'Edit '+p.name} onClick={()=>setParentEdit(p.id)}><Pencil size={16}/></button>
+      <button type="button" className="icon" aria-label={'Remove '+p.name} onClick={()=>removeParent(p)}><X size={16}/></button></div>)}
+    {!student.parents.length&&parentEdit!=='new'&&<p className="ta-note">No parent saved yet.</p>}
+    {parentEdit==='new'?<ParentForm busy={busy} onSave={b=>saveParent(null,{...b,primary:b.primary||!student.parents.length})} onCancel={()=>setParentEdit('')}/>
+     :<div className="pc-actions"><button type="button" className="button" onClick={()=>setParentEdit('new')}><UserPlus size={15}/>Add parent</button></div>}
+   </>}
+  </section>}
+ </div></>;
+}
+
+// Upload register: read the file in the browser, show what it would do, then save.
+function UploadPanel({school,record,parentConnect,onSaved,onClose}){
+ const [preview,setPreview]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[done,setDone]=useState(null);
+ const input=useRef(null);
+ async function pick(file){
+  if(!file)return;setError('');setPreview(null);setDone(null);
+  try{
+   const parsed=parseRosterText(await readRegister(file));
+   if(parsed.error)throw Error(parsed.error+' (and optionally parent_name, relation and mobile).');
+   const rows=parsed.rows.filter(r=>r.roll||r.name||r.cls);
+   if(!rows.length)throw Error('No children found in this file.');
+   const p=previewImport(record,rows);if(p.error)throw Error(p.error);
+   const extra=new Map(rows.map(r=>[r.line,r]));
+   setPreview({rows:p.rows.map(r=>({...r,parentName:extra.get(r.line)?.parentName||'',mobile:extra.get(r.line)?.mobile||'',relation:extra.get(r.line)?.relation||''})),parentColumns:parsed.parentColumns});
+  }catch(e){setError(e.message);}finally{if(input.current)input.current.value='';}
+ }
+ const count=s=>preview?.rows.filter(r=>r.status===s).length||0;
+ const withMobile=preview?.rows.filter(r=>r.status!=='error'&&String(r.mobile).trim()).length||0;
+ async function save(){
+  setBusy(true);setError('');
+  try{
+   const rows=preview.rows.filter(r=>r.status!=='error').map(({line,roll,name,cls,parentName,mobile,relation})=>({line,roll,name,cls,...(preview.parentColumns?{parentName,mobile,relation}:{})}));
+   const d=await call(school,{action:'import',rows});onSaved(d);setDone(d);setPreview(null);
+  }catch(e){setError(e.message);}finally{setBusy(false);}
+ }
+ return <section className="ta-card pp-upload" aria-label="Upload register">
+  <div className="pp-upload-head"><h3 className="pc-h">Upload register</h3><button type="button" className="icon" aria-label="Close" onClick={onClose}><X size={18}/></button></div>
+  <p className="ta-note">An Excel or CSV sheet with the columns <b>roll_no</b>, <b>first_name</b> and <b>class</b> (for example “LKG A”). Optional: <b>parent_name</b>, <b>relation</b> and <b>mobile</b>. Only first names are kept. Nothing is saved until you check and confirm.</p>
+  <div className="pc-actions"><label className="button primary pp-file"><Upload size={15}/>Choose file<input ref={input} type="file" accept=".xlsx,.xls,.csv,text/csv" aria-label="Register file" onChange={e=>void pick(e.target.files?.[0])}/></label>
+   <a className="button" download="register-template.csv" href={'data:text/csv;charset=utf-8,'+encodeURIComponent(TEMPLATE)}><Download size={15}/>Template</a></div>
+  {error&&<div className="alert error" role="alert">{error}</div>}
+  {done&&<div className="alert success" role="status">Saved: {done.summary?.added||0} added, {done.summary?.updated||0} names updated{done.parents?(done.parents.off?'. Parents’ numbers were not saved: Parent connect is off for your school.':`, ${done.parents.added} parents added${done.parents.skipped.length?` (${done.parents.skipped.length} skipped)`:''}`):''}.</div>}
+  {preview&&<>
+   <p className="pp-counts"><b>{count('new')}</b> new · <b>{count('update')}</b> name changes · <b>{count('same')}</b> already listed · <b className={count('error')?'pp-bad':''}>{count('error')}</b> with problems{preview.parentColumns?<> · <b>{withMobile}</b> with a parent’s number</>:null}</p>
+   {preview.parentColumns&&!parentConnect&&withMobile>0&&<p className="ta-note">Parent connect is off for your school, so parents’ numbers in this file will not be saved.</p>}
+   <div className="table-scroll"><table className="sc-table pp-table"><thead><tr><th>Line</th><th>Roll</th><th>Student</th><th>Class</th>{preview.parentColumns&&<><th>Parent</th><th>Mobile</th></>}<th>What happens</th></tr></thead>
+    <tbody>{preview.rows.slice(0,200).map(r=><tr key={r.line} className={'pp-'+r.status}><td>{r.line}</td><td>{r.roll}</td><td>{r.name}</td><td>{r.cls}</td>{preview.parentColumns&&<><td>{r.parentName}</td><td>{maskMobile(normaliseMobile(r.mobile))||(r.mobile?'Not a mobile':'')}</td></>}
+     <td>{r.status==='new'?'Added':r.status==='update'?'Name updated':r.status==='same'?'Already listed':'Not saved'}{r.note&&r.status!=='same'?' · '+r.note:''}</td></tr>)}</tbody></table></div>
+   {preview.rows.length>200&&<p className="ta-note">Showing the first 200 lines.</p>}
+   <div className="pc-actions"><button type="button" className="button primary" disabled={busy||count('error')===preview.rows.length} onClick={()=>void save()}>{busy?'Saving…':'Save '+(preview.rows.length-count('error'))+' lines'}</button><button type="button" className="button" onClick={()=>setPreview(null)}>Cancel</button></div>
+  </>}
+ </section>;
+}
+
+export default function People({school}){
+ const [data,setData]=useState(null),[error,setError]=useState(''),[cls,setCls]=useState(''),[archived,setArchived]=useState(false),[sheet,setSheet]=useState(null),[upload,setUpload]=useState(false),[n,setN]=useState(0),[picked,setPicked]=useState([]),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+ useEffect(()=>{let live=true;setError('');call(school,{action:'list'}).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[school,n]);
+ const merge=d=>setData(x=>({...x,...(d.students?{students:d.students,classes:d.classes}:{}),...(d.contacts?{contacts:d.contacts}:{})}));
+ const classes=useMemo(()=>(data?.classes||[]).filter(c=>archived?c.archived:c.active),[data,archived]);
+ const shown=classes.some(c=>c.cls===cls)?cls:classes[0]?.cls||'';
+ const rows=useMemo(()=>data?peopleRows(data.students.filter(s=>s.archived===archived),data.contacts,shown):[],[data,shown,archived]);
+ if(error&&!data)return <div className="alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>setN(x=>x+1)}><RefreshCw size={14}/>Try again</button></div>;
+ if(!data)return <div className="ts-skeleton" aria-busy="true"><span/><span/></div>;
+ const withParent=rows.filter(r=>r.parents.length).length;
+ const ids=rows.map(r=>r.id),chosen=picked.filter(id=>ids.includes(id));
+ const toggle=id=>setPicked(x=>x.includes(id)?x.filter(y=>y!==id):[...x,id]);
+ // Many children at once (for example at the end of the year): archive or restore the ticked ones.
+ async function many(){
+  if(!window.confirm((archived?'Restore ':'Archive ')+chosen.length+(chosen.length===1?' child':' children')+'?'+(archived?'':' They leave the class list; their records are kept.')))return;
+  setBusy(true);setError('');setNotice('');
+  try{const d=await call(school,{action:archived?'student-restore':'student-archive',ids:chosen});merge(d);setPicked([]);setNotice((d.summary?.changed||0)+(archived?' restored.':' archived.'));}
+  catch(e){setError(e.message);}finally{setBusy(false);}
+ }
+ const sheetStudent=sheet&&sheet!=='new'?rows.find(r=>r.id===sheet)||null:null;
+ return <div className="pp">
+  <div className="pp-bar">
+   <div className="ta-filters pc-classes" role="group" aria-label="Class">{classes.map(c=><button type="button" key={c.cls} aria-pressed={shown===c.cls} className={'ta-chip'+(shown===c.cls?' on':'')} onClick={()=>{setCls(c.cls);setPicked([]);}}>{c.cls}</button>)}</div>
+   <div className="pc-actions pp-tools">
+    {!archived&&<><button type="button" className="button" onClick={()=>setUpload(u=>!u)}><Upload size={15}/>Upload register</button>
+     <button type="button" className="button primary" onClick={()=>setSheet('new')}><Plus size={15}/>Add student</button></>}
+    {chosen.length>0&&<button type="button" className="button" disabled={busy} onClick={()=>void many()}>{archived?<><RotateCcw size={15}/>Restore {chosen.length}</>:<><Archive size={15}/>Archive {chosen.length}</>}</button>}
+    <button type="button" className="text-button" aria-pressed={archived} onClick={()=>{setArchived(a=>!a);setUpload(false);setPicked([]);setNotice('');}}>{archived?'Back to current students':'Archived students'}</button>
+   </div>
+  </div>
+  {error&&<div className="alert error" role="alert">{error}</div>}{notice&&<div className="alert success" role="status">{notice}</div>}
+  {upload&&<UploadPanel school={school} record={{students:data.students}} parentConnect={data.parentConnect} onSaved={merge} onClose={()=>setUpload(false)}/>}
+  {!classes.length?<div className="ta-card ta-empty"><p>{archived?'No archived students.':'No students yet. Upload your register or add students one by one.'}</p></div>:<section className="ta-card">
+   <p className="pc-sum"><b>{shown}</b> · {rows.length} {rows.length===1?'student':'students'}{data.parentConnect&&!archived?` · ${withParent} with a parent’s number`:''}</p>
+   <div className="table-scroll"><table className="sc-table pp-table pp-list"><thead><tr><th className="pp-pick"><input type="checkbox" aria-label="Tick every child in this class" checked={chosen.length>0&&chosen.length===ids.length} onChange={e=>setPicked(e.target.checked?ids:[])}/></th><th>Roll</th><th>Student</th>{data.parentConnect&&<><th>Parent</th><th>Mobile</th></>}<th>Last changed</th><th aria-label="Edit"/></tr></thead>
+    <tbody>{rows.map(r=>{const p=r.parents[0];return <tr key={r.id}><td className="pp-pick"><input type="checkbox" aria-label={'Tick '+r.name} checked={chosen.includes(r.id)} onChange={()=>toggle(r.id)}/></td><td data-label="Roll">{r.roll}</td><td data-label="Student"><b>{r.name}</b></td>
+     {data.parentConnect&&<><td data-label="Parent">{p?<>{p.name} <small>({relationLabel(p.relation)}){r.parents.length>1?' +'+(r.parents.length-1):''}</small></>:<small className="pp-none">Not added</small>}</td><td data-label="Mobile">{p?p.masked:''}</td></>}
+     <td data-label="Last changed"><small>{r.changedBy?when(r.changedAt)+' · '+r.changedBy:r.addedAt?'Added '+when(r.addedAt):''}</small></td>
+     <td className="pp-edit"><button type="button" className="button" aria-label={'Edit '+r.name} onClick={()=>setSheet(r.id)}><Pencil size={14}/>Edit</button></td></tr>;})}</tbody></table></div>
+  </section>}
+  <p className="ta-note pp-foot">Class teachers can fix names and parents’ numbers too, for their own classes. Every change shows who made it. Children who leave are archived, never deleted.{data.parentConnect?'':' Parents’ numbers are kept only after Parent connect is switched on for your school (it records the families’ consent).'}</p>
+  {sheet&&(sheet==='new'||sheetStudent)&&<StudentSheet key={sheet} school={school} student={sheetStudent} cls={shown} parentConnect={data.parentConnect} onSaved={merge} onClose={()=>setSheet(null)}/>}
+ </div>;
+}
+
+// User management › Students and parents (owner decision, 14 December 2026): Super Admin and consultants see the same
+// screen as school leaders, for one school at a time (consultants: their assigned schools). Same list, same rules.
+export function PeopleAdmin({schools,initialSchool=''}){
+ const [school,setSchool]=useState(initialSchool&&schools.includes(initialSchool)?initialSchool:schools.length===1?schools[0]:'');
+ return <section className="card students-admin pp-admin">
+  <div className="card-head"><div><h2>Students and parents</h2><p>The same list the school’s principal, coordinators and class teachers see. Roll number, first name and class, and parents’ names and mobiles where Parent connect is on. Children who leave are archived, never deleted.</p></div></div>
+  <div className="sa-bar"><label className="field"><span>School</span><select value={school} onChange={e=>setSchool(e.target.value)}><option value="">Choose a school</option>{schools.map(s=><option key={s}>{s}</option>)}</select></label></div>
+  {school?<People key={school} school={school}/>:<p className="hint">Choose a school to see its students and parents.</p>}
+ </section>;
+}
