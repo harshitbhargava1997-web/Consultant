@@ -448,3 +448,22 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - Added teachers go into success_members, as the team's Add teacher does.
   - The audit holds only the action and "teachers:[school]", never a name or a number.
 - **Not changed:** renaming, the team's directory screen (apart from "No email"), and principals and coordinators (step 6c).
+
+## 14 December: People: principals and coordinators (step 6c)
+- **Owner decisions:**
+  - School management and principals manage the school's leader sign-ins from People. Admissions counsellors are added here too.
+  - Removed sign-ins are archived, never deleted; Super Admin restores them. The audit log holds no names or numbers.
+- **Rules (checked on the server, lib/school-success/leaders.js):**
+  - School management manages every role: School management, Principal, Coordinator, Admissions counsellor.
+  - A principal manages principals, coordinators and admissions counsellors, but not School management.
+  - A coordinator sees the list and fixes only their own name. Consultants see the list only; Super Admin keeps the Schools & teachers screen.
+  - Nobody removes themselves, resets their own password or changes their own role.
+  - The school always keeps at least one Principal or School management sign-in.
+  - Someone who is a leader at another school too: only School Success changes their name or password (they are shared between schools, and a reset by one school would let it sign in as them elsewhere). Removing them from this school is allowed.
+- **Built:**
+  - **People › Principals and coordinators:** name, role, masked mobile and sign-in status; Add a leader (name, role with a one-line description of what each role sees, mobile, starting password 123456 by default, changed at first sign-in); Edit (name, role), Reset password, Remove; "My details" for one's own name.
+  - The same sign-ins as Super Admin's screen: the shared code moved to lib/school-success/leader-accounts.js. A mobile number that already has a sign-in is refused.
+  - **Super Admin › School leaders:** a "Removed from this school" list (removed by Super Admin or by the school) with Restore. Super Admin's Remove is now restorable too.
+  - Removed sign-ins are stored per school in success_config (`leaderArchive:["School"]`: user id, role, date). No migration.
+- **Tests:** tests/success-people-leaders.test.cjs (rules; both routes against an in-memory sign-in service: add, edit, reset, remove, last-principal guard, shared leaders, restore, audit without names or numbers, consultant and other-school refusals). Existing School leaders tests unchanged and passing.
+- **Not done:** a live check against the real sign-in service; changing a leader's mobile number (stays with School Success).

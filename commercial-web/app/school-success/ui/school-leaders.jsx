@@ -27,9 +27,14 @@ export default function SchoolLeaders({schools,initialSchool=''}){
   try{await call({action:'reset',school,userId:l.userId,password:STARTING_PASSWORD});setNotice('Password reset for '+l.name+'. Starting password: '+STARTING_PASSWORD+'.');await load();}catch(e){setError(e.message);}finally{setBusy('');}
  }
  async function remove(l){
-  if(!window.confirm('Remove '+l.name+' as '+(l.title||'school leader')+' of '+school+'? Their sign-in is kept but they will no longer see this school.'))return;
+  if(!window.confirm('Remove '+l.name+' as '+(l.title||'school leader')+' of '+school+'? Their sign-in is kept but they will no longer see this school. You can restore them later.'))return;
   setBusy(l.userId);setError('');setNotice('');
   try{await call({action:'remove',school,userId:l.userId});setNotice(l.name+' no longer has access to '+school+'.');await load();}catch(e){setError(e.message);}finally{setBusy('');}
+ }
+ async function restore(l){
+  if(!window.confirm('Give '+(l.name||'this sign-in')+' ('+l.title+') access to '+school+' again?'))return;
+  setBusy(l.userId);setError('');setNotice('');
+  try{await call({action:'restore',school,userId:l.userId});setNotice((l.name||'The sign-in')+' can open '+school+' again.');await load();}catch(e){setError(e.message);}finally{setBusy('');}
  }
  useEffect(()=>{if(initialSchool)void load(initialSchool);},[]);
  const set=k=>e=>setForm(f=>({...f,[k]:e.target.value}));
@@ -44,6 +49,9 @@ export default function SchoolLeaders({schools,initialSchool=''}){
      {l.managed&&<button type="button" className="button" disabled={!!busy} onClick={()=>reset(l)}><RotateCcw size={14}/>{busy===l.userId?'…':'Reset password'}</button>}
      <button type="button" className="button" disabled={!!busy} onClick={()=>remove(l)}><UserMinus size={14}/>Remove</button></li>)}</ul>
     :<p className="hint">No school leader or counsellor has access to {school} yet.</p>)}
+   {data?.removed?.length>0&&<><h3 className="leaders-removed">Removed from {school}</h3><p className="hint">Removed here or by the school in People. Their sign-in is kept; Restore gives them this school again.</p>
+    <ul className="pin-list">{data.removed.map(l=><li key={l.userId}><div><b>{l.name||'(no name)'}</b><small>{[l.title,l.removedAt?'removed '+new Date(l.removedAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}):''].filter(Boolean).join(' · ')}</small></div>
+     <button type="button" className="button" disabled={!!busy} onClick={()=>restore(l)}><RotateCcw size={14}/>{busy===l.userId?'…':'Restore'}</button></li>)}</ul></>}
    <form className="leaders-form" onSubmit={add}>
     <h3><UserPlus size={16}/> Add principal, coordinator, school management or admissions counsellor</h3>
     <div className="form-grid">
