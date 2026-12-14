@@ -14,15 +14,17 @@ const safe=v=>String(v||'').normalize('NFKD').replace(/[^\w-]+/g,'_').replace(/^
 function save(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 const groupKey=l=>JSON.stringify([l.grade,l.section,l.subject]);
 
-export default function LeaderLessonPdf({data,refresh,teachers,initialTeacher=''}){
+export default function LeaderLessonPdf({data,refresh,teachers,initialTeacher='',from:fromProp='',to:toProp=''}){
  const today=istToday(),monday=weekRange(today).from;
  const [teacher,setTeacher]=useState(initialTeacher&&teachers.includes(initialTeacher)?initialTeacher:teachers[0]||''),[group,setGroup]=useState(''),[range,setRange]=useState({from:monday,to:addDays(monday,5)});
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const from=range.from<=range.to?range.from:range.to,to=range.from<=range.to?range.to:range.from;
+ // fromProp/toProp: the leader app's shared dates on Downloads (step 5); the leader app loads them.
+ const shared=Boolean(fromProp&&toProp),r=shared?{from:fromProp,to:toProp}:range;
+ const from=r.from<=r.to?r.from:r.to,to=r.from<=r.to?r.to:r.from;
  const days=from&&to?Math.round((Date.parse(to)-Date.parse(from))/86400000)+1:0,tooLong=days>MAX_DAYS;
  const loaded=Boolean(data.period&&from&&to&&from>=data.period.from&&to<=data.period.to);
  // Load the chosen dates when they fall outside the dates already loaded.
- useEffect(()=>{if(!from||!to||tooLong||loaded)return;let live=true;setBusy('Loading these dates…');setError('');
+ useEffect(()=>{if(shared||!from||!to||tooLong||loaded)return;let live=true;setBusy('Loading these dates…');setError('');
   refresh({from,to}).catch(e=>{if(live)setError(e.message||'Could not load these dates.');}).finally(()=>{if(live)setBusy('');});
   return ()=>{live=false;};},[from,to]);
  const lessons=useMemo(()=>loaded?buildLessonRecords(data.entries||[],from,to,{scope:'planned'}):[],[data.entries,from,to,loaded]);
@@ -53,8 +55,8 @@ export default function LeaderLessonPdf({data,refresh,teachers,initialTeacher=''
  return <section className="ta-card la-pdf">
   <p className="ta-sub">Plans, classroom evidence, reflections and reviews for one teacher, by the day each lesson was planned for. Each lesson also shows when its plan was submitted.</p>
   <label className="field"><span>Teacher</span><select value={teacher} onChange={e=>{setTeacher(e.target.value);setGroup('');}}>{teachers.map(t=><option key={t}>{t}</option>)}</select></label>
-  <div className="la-selects"><label className="field"><span>From</span><input type="date" value={range.from} onChange={e=>e.target.value&&setRange(r=>({...r,from:e.target.value}))}/></label>
-   <label className="field"><span>To</span><input type="date" value={range.to} onChange={e=>e.target.value&&setRange(r=>({...r,to:e.target.value}))}/></label></div>
+  {!shared&&<div className="la-selects"><label className="field"><span>From</span><input type="date" value={range.from} onChange={e=>e.target.value&&setRange(r=>({...r,from:e.target.value}))}/></label>
+   <label className="field"><span>To</span><input type="date" value={range.to} onChange={e=>e.target.value&&setRange(r=>({...r,to:e.target.value}))}/></label></div>}
   <label className="field"><span>Class · subject</span><select value={group} onChange={e=>setGroup(e.target.value)} disabled={!loaded}><option value="">All classes and subjects</option>{groups.map(l=><option key={groupKey(l)} value={groupKey(l)}>{classLine(l)}</option>)}</select></label>
   <p className="hint la-pdf-count">{tooLong?`Choose at most ${MAX_DAYS} days.`:!loaded?'Loading these dates…':`${chosen.length} ${chosen.length===1?'lesson':'lessons'} planned for ${formatDay(from)}${from===to?'':' – '+formatDay(to)}.`}</p>
   {error&&<p className="alert error" role="alert">{error} {!loaded&&<button type="button" className="text-button" onClick={()=>{setError('');setBusy('Loading these dates…');refresh({from,to}).catch(e=>setError(e.message)).finally(()=>setBusy(''));}}><RefreshCw size={14}/>Try again</button>}</p>}

@@ -51,8 +51,8 @@ test('the PDF is made, with topics, and without raster in node', () => {
 
 test('the button sits on the Week overview and the portal passes the filter-bar range', () => {
  const ui=readFileSync(new URL('../app/school-success/ui/review-screens.jsx',import.meta.url),'utf8');
- assert.match(ui,/function SubmissionsPdf\(\{school,teacher,subject,names,from,to\}\)/);
- assert.match(ui,/<SubmissionsPdf school=\{sel\.school\} teacher=\{who\} subject=\{subject\} names=\{names\} from=\{from\|\|range\.from\} to=\{to\|\|range\.to\}\/>/);
+ assert.match(ui,/export function SubmissionsPdf\(\{school,teacher,subject,names,from,to,where=/);
+ assert.match(ui,/<SubmissionsPdf school=\{sel\.school\} teacher=\{who\} subject=\{subject\} names=\{names\} from=\{from\|\|range\.from\} to=\{to\|\|range\.to\} where=\{from\?undefined:'the week shown'\}\/>/);
  assert.match(ui,/MAX_PDF_DAYS\)throw Error/);assert.match(ui,/action:'overview',school,week:w\.week/);
  const portal=readFileSync(new URL('../app/school-success/ui/portal.jsx',import.meta.url),'utf8');
  assert.match(portal,/<ReviewScreens key=\{school \+ from \+ to\} data=\{shown\} school=\{school\} from=\{from\} to=\{to\}/);

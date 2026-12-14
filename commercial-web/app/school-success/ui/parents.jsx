@@ -143,14 +143,15 @@ async function leaderCall(body){
  const r=await successFetch('/api/school-success/parents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Could not load parent connect. Please try again.');return d;
 }
-export function LeaderParents({school}){
+export function LeaderParents({school,from='',to=''}){
  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
  const [kind,setKind]=useState('last30'),[teacher,setTeacher]=useState(''),[data,setData]=useState(null),[error,setError]=useState(''),[n,setN]=useState(0);
- const range=scoreRange(kind,today);
- useEffect(()=>{let live=true;setError('');leaderCall({action:'school',school,from:range.from,to:range.to,...(teacher?{teacher}:{})}).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[kind,teacher,n]);
+ // from/to: the leader app's shared dates (step 5); without them the screen keeps its own chips.
+ const shared=Boolean(from&&to),range=shared?{from,to}:scoreRange(kind,today);
+ useEffect(()=>{let live=true;setError('');leaderCall({action:'school',school,from:range.from,to:range.to,...(teacher?{teacher}:{})}).then(d=>{if(live)setData(d);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[range.from,range.to,teacher,n]);
  const line=l=><><b>{l.studentLabel}</b> · {l.classLabel} · {l.teacher}<small>{short(l.happenedOn)} · {label(KINDS,l.kind)} · {outcomeLabel(l.kind,l.outcome)}{l.topic?' · '+label(TOPICS,l.topic):''}{l.dialled?' · from the portal':''}</small>{l.note&&<p>{l.private&&<Lock size={12} aria-label="Private"/>} {l.note}</p>}</>;
  return <div className="pc pc-leader">
-  <div className="ta-filters" role="group" aria-label="Dates">{RANGES.map(([k,l])=><button type="button" key={k} aria-pressed={kind===k} className={'ta-chip'+(kind===k?' on':'')} onClick={()=>setKind(k)}>{l}</button>)}<small className="pc-dates">{short(range.from)} – {short(range.to)}</small></div>
+  {!shared&&<div className="ta-filters" role="group" aria-label="Dates">{RANGES.map(([k,l])=><button type="button" key={k} aria-pressed={kind===k} className={'ta-chip'+(kind===k?' on':'')} onClick={()=>setKind(k)}>{l}</button>)}<small className="pc-dates">{short(range.from)} – {short(range.to)}</small></div>}
   {error&&<div className="alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>setN(x=>x+1)}><RefreshCw size={14}/>Try again</button></div>}
   {!data&&!error&&<div className="ts-skeleton" aria-busy="true"><span/><span/></div>}
   {data&&<>

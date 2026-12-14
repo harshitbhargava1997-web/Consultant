@@ -91,11 +91,11 @@ test('the principal home no longer repeats the old lists; every leader has four 
  const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
  for(const gone of ['New evidence to review','Lesson plans</h3>','Feedback given','No plan yet</h3>'])assert.ok(!src.includes(gone),gone+' removed');
  assert.match(src,/AREAS=\[\['home',House,'Home'\],\['lessons',CalendarRange,'Lessons'\],\['teachers',Users,'Teachers'\],\['school',School,'School'\]\]/);
- assert.match(src,/AREA_OF=\{home:'home',weekly:'lessons',day:'lessons',feedback:'lessons',teachers:'teachers',visits:'teachers',parents:'teachers',school:'school',report:'school',planner:'school',growth:'school'\}/);
+ assert.match(src,/AREA_OF=\{home:'home',weekly:'lessons',day:'lessons',feedback:'lessons',teachers:'teachers',visits:'teachers',parents:'teachers',school:'school',report:'school',planner:'school',growth:'school',downloads:'school'\}/);
  for(const gone of ['UNDER_MORE','OWNER_TABS','OWNER_MORE','ta-side-more',"'More'"])assert.ok(!src.includes(gone),gone+' removed: nothing hides under More');
  assert.match(src,/lessons:\[\['weekly:overview','Week overview','Week'\],\['weekly:weekly','One subject','Subject'\],\['day','One day','Day'\],\['feedback','Reviews given','Reviews'\]\]/);
- assert.match(src,/school:\[\.\.\.\(scOn\?\[\['school','Scorecard','Scores'\]\]:\[\]\),\['report','Weekly report','Report'\],\['planner','Academic planner','Planner'\],\['growth','Growth 360°','Growth'\]\]/);
- assert.match(src,/<ClassroomVisits school=\{school\} roster=\{data\.roster\|\|\[\]\} lessons=\{lessons\} compact initialTeacher=\{pick\}\/>/);
+ assert.match(src,/school:\[\.\.\.\(scOn\?\[\['school','Scorecard','Scores'\]\]:\[\]\),\['report','Weekly report','Report'\],\['planner','Academic planner','Planner'\],\['growth','Growth 360°','Growth'\],\['downloads','Downloads','PDFs'\]\]/);
+ assert.match(src,/<ClassroomVisits school=\{school\} roster=\{data\.roster\|\|\[\]\} lessons=\{lessons\} compact initialTeacher=\{pick\} from=\{p0\.from\} to=\{p0\.to\}\/>/);
  assert.match(src,/No plan yet/,'shown as a flag on the teacher');
  assert.match(src,/Weekly reviews<\/option>/);assert.match(src,/Period reviews<\/option>/);
 });
@@ -109,9 +109,13 @@ test('scorecards and parent connect show only when switched on; school managemen
  assert.match(src,/if\(tab==='teachers'\)return shell\(/);assert.match(src,/if\(tab==='school'&&scOn\)/);
 });
 
-test('principal date chips are Today, This week and Dates; the home counts never run on empty dates',()=>{
+test('one date bar for every leader screen with a period (step 5); the home counts never run on empty dates',()=>{
  const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
- assert.match(src,/\[\['today','Today'\],\['week','This week'\],\['range','Dates'\]\]/);
+ assert.match(src,/const DATES=\[\['week','This week'\],\['last','Last week'\],\['month','This month'\],\['last30','Last 30 days'\],\['range','Dates'\]\]/);
+ assert.match(src,/useState\('last30'\)/,'Last 30 days by default, as on Home and Teachers');
+ for(const screen of ['ClassroomVisits','LeaderParents','ScorecardSchool','LeaderLessonPdf','SubmissionsPdf','VisitsPdf'])assert.match(src,new RegExp('<'+screen+' [^>]*from=\\{p0\\.from\\} to=\\{p0\\.to\\}'),screen+' takes the shared dates');
+ assert.match(src,/if\(tab==='downloads'\)/);assert.match(src,/Downloads<\/span>/,'the profile menu opens Downloads');
+ assert.doesNotMatch(src,/view==='pdf'/,'the separate lesson PDF view is folded into Downloads');
  assert.match(src,/leaderHome\(lessons,data\.roster\|\|\[\],ready&&!tooLong\?range:rangeFor\('week',today\)\)/,'Dates with no dates chosen crashed the screen (Invalid time value)');
 });
 
