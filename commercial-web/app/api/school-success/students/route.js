@@ -1,7 +1,8 @@
 import {withRequest,actor,failure,checkOrigin,assertConsultant,assertSchool,database} from '@/lib/school-success/server';
 import {service} from '@/lib/school-success/database';
 import {configStore} from '@/lib/school-success/teacher-pin';
-import {studentsKey,readStudents,applyStudentChange,classSummary} from '@/lib/school-success/students';
+import {studentsKey,readStudents,classSummary} from '@/lib/school-success/students';
+import {changeStudents} from '@/lib/school-success/people-store';
 export const runtime='nodejs';
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 // Students in User Management (owner decision, 30 November 2026), for the Library pilot. Consultants (their schools)
@@ -23,15 +24,9 @@ export async function POST(req){return withRequest(req,async()=>{try{
  checkOrigin(req);
  const a=await staff(req),body=await req.json(),school=schoolOf(body?.school);
  assertSchool(a,school);
- const store=configStore(service()),key=studentsKey(school);
- for(let i=0;i<3;i++){
-  const saved=await store.get(key),now=new Date().toISOString();
-  const {record,audit,summary}=applyStudentChange(saved?.value,body,{now,newId:()=>crypto.randomUUID()});
-  if(audit){
-   if(!await store.put(key,record,saved?saved.revision:null))continue;
-   await database().prepare('INSERT INTO portal_audit(id,actor,action,record,created) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),a.email,audit,key,now).run();
-  }
-  return Response.json({...readStudents(record),classes:classSummary(record),summary},{headers});
- }
- throw Error('409:Someone else changed this school\'s students just now. Try again.');
+ // People (14 December 2026): the same save as the leaders' People screen, so "Last changed" and a renamed child's
+ // parents stay right. The audit line holds the action and the settings key only.
+ const db=service(),out=await changeStudents({db,cfg:configStore(db),school,input:body,by:'School Success team',newId:()=>crypto.randomUUID(),
+  audit:(action,record,now)=>database().prepare('INSERT INTO portal_audit(id,actor,action,record,created) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),a.email,action,record,now).run()});
+ return Response.json({students:out.students,classes:out.classes,summary:out.summary},{headers});
 }catch(e){return failure(e);}});}

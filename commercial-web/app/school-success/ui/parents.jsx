@@ -5,7 +5,7 @@
 //   LeaderParents:  principal, coordinator and school management More → Parent connect. Every teacher's contacts with
 //                   families in the chosen dates, open follow-ups, private notes included.
 import {useEffect,useState} from 'react';
-import {ArrowLeft,Phone,MessageCircle,Plus,RefreshCw,ChevronDown,ChevronUp,Check,X,UserPlus,Lock} from 'lucide-react';
+import {ArrowLeft,Phone,MessageCircle,Plus,RefreshCw,ChevronDown,ChevronUp,Check,X,UserPlus,Lock,Pencil} from 'lucide-react';
 import {successFetch} from '@/lib/school-success/client';
 import {RELATIONS,KINDS,OUTCOMES,TOPICS,NOTE_MAX,telLink,whatsappLink,normaliseMobile,childKey} from '@/lib/school-success/parent-connect';
 import {scoreRange} from '@/lib/school-success/scorecard';
@@ -48,8 +48,9 @@ function LogSheet({t,hi,child,contact,kind:startKind,dialled,today,save,onClose}
  </div></>;
 }
 
-function AddParent({t,hi,child,save,onDone}){
- const [f,setF]=useState({parentName:'',relation:'mother',mobile:'',primary:!child.parents.length}),[busy,setBusy]=useState(false),[error,setError]=useState('');
+// initial: a saved parent being corrected (People, 14 December 2026); the old entry is archived, never overwritten.
+function AddParent({t,hi,child,save,onDone,initial}){
+ const [f,setF]=useState(initial?{parentName:initial.name,relation:initial.relation,mobile:initial.mobile,primary:Boolean(initial.primary)}:{parentName:'',relation:'mother',mobile:'',primary:!child.parents.length}),[busy,setBusy]=useState(false),[error,setError]=useState('');
  async function submit(){
   if(!f.parentName.trim()){setError(t('Write the parent’s name.','अभिभावक का नाम लिखें।'));return;}
   if(!normaliseMobile(f.mobile)){setError(t('Enter a 10-digit mobile number.','10 अंकों का मोबाइल नंबर लिखें।'));return;}
@@ -63,13 +64,20 @@ function AddParent({t,hi,child,save,onDone}){
   <label className="pc-field"><span>{t('Mobile number','मोबाइल नंबर')}</span><input type="tel" inputMode="numeric" autoComplete="off" maxLength={16} placeholder="98765 43210" value={f.mobile} onChange={e=>setF({...f,mobile:e.target.value})}/></label>
   <label className="pc-check"><input type="checkbox" checked={f.primary} onChange={e=>setF({...f,primary:e.target.checked})}/><span>{t('Main contact','मुख्य संपर्क')}</span></label>
   {error&&<div className="alert error" role="alert">{error}</div>}
-  <div className="pc-actions"><button type="button" className="button primary" disabled={busy} onClick={()=>void submit()}>{busy?t('Saving…','सहेजा जा रहा है…'):t('Save parent','अभिभावक सहेजें')}</button><button type="button" className="button" onClick={()=>onDone(false)}>{t('Cancel','रद्द करें')}</button></div>
+  <div className="pc-actions"><button type="button" className="button primary" disabled={busy} onClick={()=>void submit()}>{busy?t('Saving…','सहेजा जा रहा है…'):initial?t('Save changes','बदलाव सहेजें'):t('Save parent','अभिभावक सहेजें')}</button><button type="button" className="button" onClick={()=>onDone(false)}>{t('Cancel','रद्द करें')}</button></div>
  </div>;
 }
 
 function ChildCard({t,hi,row,classLabel,open,onToggle,onLog,api,reload}){
- const [adding,setAdding]=useState(false);
+ const [adding,setAdding]=useState(false),[editing,setEditing]=useState(''),[renaming,setRenaming]=useState(false),[newName,setNewName]=useState(row.studentLabel),[nameError,setNameError]=useState(''),[nameBusy,setNameBusy]=useState(false);
  const child={...row,classLabel};
+ // A listed child's first name, fixed by the class teacher (People, 14 December 2026). The office sees who changed it.
+ async function rename(){
+  const n=newName.trim();if(!n||n===row.studentLabel){setRenaming(false);return;}
+  setNameBusy(true);setNameError('');
+  try{await api({action:'rename-student',classLabel,studentId:row.studentId,name:n});setRenaming(false);reload();}
+  catch(e){setNameError(e.message);}finally{setNameBusy(false);}
+ }
  const last=row.last?t('Last: ','पिछला: ')+short(row.last.on,hi)+' · '+label(KINDS,row.last.kind,hi)+' · '+outcomeLabel(row.last.kind,row.last.outcome,hi):t('Not contacted yet','अभी तक संपर्क नहीं');
  async function remove(p){if(!window.confirm(t('Remove '+p.name+'’s number? Past logs stay.',p.name+' का नंबर हटाएँ? पुराने रिकॉर्ड रहेंगे।')))return;try{await api({action:'archive-contact',id:p.id});reload();}catch(e){alert(e.message);}}
  return <li className={'pc-child'+(row.last?'':' never')}>
@@ -79,10 +87,18 @@ function ChildCard({t,hi,row,classLabel,open,onToggle,onLog,api,reload}){
    <span className="pc-count">{row.parents.length?row.parents.length+' '+t(row.parents.length===1?'parent':'parents','अभिभावक'):''}</span>{open?<ChevronUp size={18}/>:<ChevronDown size={18}/>}
   </button>
   {open&&<div className="pc-child-body">
-   {row.parents.map(p=><div className="pc-parent" key={p.id}>
+   {row.studentId&&(renaming?<div className="pc-add pc-rename">
+    <label className="pc-field"><span>{t('Child’s first name','बच्चे का पहला नाम')}</span><input value={newName} maxLength={40} onChange={e=>setNewName(e.target.value)}/></label>
+    <p className="ta-note">{t('Your class only. The office sees who changed it.','केवल आपकी कक्षा। ऑफ़िस देख सकता है कि किसने बदला।')}</p>
+    {nameError&&<div className="alert error" role="alert">{nameError}</div>}
+    <div className="pc-actions"><button type="button" className="button primary" disabled={nameBusy} onClick={()=>void rename()}>{nameBusy?t('Saving…','सहेजा जा रहा है…'):t('Save name','नाम सहेजें')}</button><button type="button" className="button" onClick={()=>{setRenaming(false);setNewName(row.studentLabel);setNameError('');}}>{t('Cancel','रद्द करें')}</button></div>
+   </div>:<button type="button" className="text-button pc-fix" onClick={()=>setRenaming(true)}><Pencil size={14}/>{t('Fix the name','नाम ठीक करें')}</button>)}
+   {row.parents.map(p=>editing===p.id?<AddParent key={p.id} t={t} hi={hi} child={child} initial={p}
+     save={b=>api({action:'replace-contact',id:p.id,parentName:b.parentName,relation:b.relation,mobile:b.mobile,primary:b.primary})} onDone={saved=>{setEditing('');if(saved)reload();}}/>:<div className="pc-parent" key={p.id}>
     <span className="pc-parent-name"><b>{p.name}</b><small>{label(RELATIONS,p.relation,hi)}{p.primary?' · '+t('main contact','मुख्य संपर्क'):''} · {masked(p.mobile)}</small></span>
     <a className="button primary pc-call" href={telLink(p.mobile)} onClick={()=>onLog(child,p,'call',true)}><Phone size={16}/>{t('Call','कॉल')}</a>
     <a className="button pc-wa" href={whatsappLink(p.mobile)} target="_blank" rel="noopener noreferrer" onClick={()=>onLog(child,p,'whatsapp',true)}><MessageCircle size={16}/>WhatsApp</a>
+    <button type="button" className="icon pc-x" aria-label={t('Edit','बदलें')} onClick={()=>setEditing(p.id)}><Pencil size={16}/></button>
     <button type="button" className="icon pc-x" aria-label={t('Remove number','नंबर हटाएँ')} onClick={()=>void remove(p)}><X size={16}/></button>
    </div>)}
    {!row.parents.length&&!adding&&<p className="ta-note">{t('No number saved. Add a parent to call from here, or log a call made from your own phone.','कोई नंबर नहीं। यहाँ से कॉल करने के लिए अभिभावक जोड़ें, या अपने फ़ोन से की गई कॉल दर्ज करें।')}</p>}

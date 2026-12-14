@@ -1,4 +1,5 @@
-import {withRequest,actor,checkOrigin,failure,assertSchool} from '@/lib/school-success/server';
+import {withRequest,actor,checkOrigin,failure,assertSchool,database} from '@/lib/school-success/server';
+import {changeStudents} from '@/lib/school-success/people-store';
 import {service} from '@/lib/school-success/database';
 import {configStore} from '@/lib/school-success/teacher-pin';
 import {studentsKey,readStudents,parseClass,classLabel} from '@/lib/school-success/students';
@@ -14,8 +15,8 @@ const istToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata
 const daysAgo=(today,n)=>new Date(Date.parse(today+'T00:00:00Z')-n*86400000).toISOString().slice(0,10);
 // Parent connect (lib/school-success/parent-connect.js; owner decisions 13 December 2026). Off until Super Admin
 // switches "Parent connect" on for the school.
-//   Teachers (school link + PIN): their own plan classes only. home, add-contact, archive-contact (any parent of their
-//   classes), log, follow-up-done and archive-log (their own entries).
+//   Teachers (school link + PIN): their own plan classes only. home, add-contact, archive-contact and replace-contact (any
+//   parent of their classes), rename-student (a listed child's first name), log, follow-up-done and archive-log (their own entries).
 //   School leaders (principal, coordinator, school management): school {from,to,teacher?} reads every log of their school,
 //   private ones included; archive-log on any entry of their school.
 //   The School Success team has no access yet (counts come with the School 360° section).
@@ -84,6 +85,20 @@ export async function POST(req){
    if(input.action==='archive-contact'){
     const c=await store.contact(db,school,input.id);mineClass(c.class_label);
     await store.archiveContact(db,{school,id:input.id,by,now});return ok({archived:true});
+   }
+   // People (14 December 2026): a parent's details fixed (old entry archived) and a listed child's first name fixed.
+   if(input.action==='replace-contact'){
+    const c=await store.contact(db,school,input.id);mineClass(c.class_label);
+    const mobile=normaliseMobile(input.mobile);if(!mobile)throw Error('Enter a 10-digit mobile number (it starts with 6, 7, 8 or 9).');
+    const row=await store.replaceContact(db,{school,old:c,input,mobile,by,now});
+    return ok({contact:{id:row.id,name:row.parent_name,relation:row.relation,mobile:row.mobile,primary:row.is_primary}});
+   }
+   if(input.action==='rename-student'){
+    const label=mineClass(input.classLabel),s=students.find(x=>x.id===input.studentId&&!x.archived);
+    if(!s||classLabel(s)!==label)throw Error('This child is not on the class list. Refresh and try again.');
+    const out=await changeStudents({db,cfg,school,input:{action:'edit',id:s.id,roll:s.roll,name:input.name,cls:classLabel(s)},by:a.name+' · Teacher',now,newId:()=>crypto.randomUUID(),
+     audit:(action,key,at)=>database().prepare('INSERT INTO portal_audit(id,actor,action,record,created) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),a.email,action,key,at).run()});
+    return ok({student:out.student&&{studentId:out.student.id,studentLabel:out.student.name}});
    }
    if(input.action==='log'){
     const label=mineClass(input.classLabel),child=childOf(label,input);

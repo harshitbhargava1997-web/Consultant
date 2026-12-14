@@ -17,6 +17,7 @@ import AcademicPlanner from './academic-planner';
 import ClassroomVisits,{VisitsPdf} from './classroom-visits';
 import Growth from './growth';
 import {LeaderParents} from './parents';
+import People from './people';
 import {ScorecardSchool} from './scorecard';
 import TeacherHub,{useLoad} from './teacher-hub';
 import {lastDays} from '@/lib/school-success/teacher-hub';
@@ -32,7 +33,7 @@ const plural=(n,one,many)=>n+' '+(n===1?one:many);
 // More. School management opens on School, everyone else on Home. Each area's screens are a row of buttons under the
 // title bar. The screens themselves are unchanged; AREA_OF says which area each one belongs to.
 const AREAS=[['home',House,'Home'],['lessons',CalendarRange,'Lessons'],['teachers',Users,'Teachers'],['school',School,'School']];
-const AREA_OF={home:'home',weekly:'lessons',day:'lessons',feedback:'lessons',teachers:'teachers',visits:'teachers',parents:'teachers',school:'school',report:'school',planner:'school',growth:'school',downloads:'school'};
+const AREA_OF={home:'home',weekly:'lessons',day:'lessons',feedback:'lessons',teachers:'teachers',visits:'teachers',parents:'teachers',people:'teachers',school:'school',report:'school',planner:'school',growth:'school',downloads:'school'};
 const isOwner=actor=>actor?.title==='School management';
 // The scorecard shows only when Super Admin has switched it on for the school (features.js). When it is off, Teachers
 // opens on Classroom visits and School on the weekly report.
@@ -100,7 +101,7 @@ export default function LeaderApp({data,refresh}){
  // Each area's screens; switched-off features are left out. 'weekly:…' picks the Weekly screen's view. The third
  // item is the short name a phone shows, so every button fits on one line (owner decision, 14 December 2026).
  const SUBS={lessons:[['weekly:overview','Week overview','Week'],['weekly:weekly','One subject','Subject'],['day','One day','Day'],['feedback','Reviews given','Reviews']],
-  teachers:[['teachers','Teachers','Teachers'],['visits','Classroom visits','Visits'],...(pcOn?[['parents','Parent connect','Parents']]:[])],
+  teachers:[['teachers','Teachers','Teachers'],['visits','Classroom visits','Visits'],...(pcOn?[['parents','Parent connect','Parents']]:[]),['people','People','People']],
   school:[...(scOn?[['school','Scorecard','Scores']]:[]),['report','Weekly report','Report'],['planner','Academic planner','Planner'],['growth','Growth 360°','Growth'],['downloads','Downloads','PDFs']]};
  const area=AREA_OF[tab]||'home',current=tab==='weekly'?'weekly:'+weeklyView:tab;
  const open=k=>{if(k.startsWith('weekly:')){setWeeklyView(k.slice(7));setTab('weekly');}else setTab(k);setView('');window.scrollTo?.(0,0);};
@@ -126,6 +127,7 @@ export default function LeaderApp({data,refresh}){
  if(tab==='growth')return shell(<>{title('School Growth 360°','Enquiries · campaigns · form links')}<Growth school={school} compact/></>);
  if(tab==='planner')return shell(<>{title('Academic planner','Plan the year · teachers see what you publish')}<AcademicPlanner school={school} compact/></>);
  const openFeedback=teacher=>{setFilter('last30');setFb(f=>({...f,teacher}));go('feedback');};
+ if(tab==='people')return shell(<>{title('People','Students and parents · class lists and numbers')}<People school={school}/></>);
  if(tab==='parents'&&pcOn)return shell(<>{title('Parent connect','Teachers’ calls and messages with families')}{dateBar}{datesWait||<LeaderParents school={school} from={p0.from} to={p0.to}/>}</>);
  // One page per teacher (step 3, 14 December 2026); the last 30 days are loaded for their feedback.
  if(tab==='teachers')return shell(<>{title('Teachers','One page per teacher · lessons, feedback, visits'+(scOn?', scorecard':''))}{hubLoading&&<p className="la-hint" role="status">Loading the last 30 days…</p>}

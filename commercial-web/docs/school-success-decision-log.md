@@ -397,3 +397,28 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - A teacher's **Lesson PDF** button on Teachers now opens Downloads with that teacher chosen.
   - The Week overview's PDF note now says "the week shown" instead of pointing to a filter bar leaders do not have.
 - **Not changed:** data, permissions, routes and the PDFs themselves.
+
+## 14 December: People: students and parents (step 6a)
+- **Owner:** step 6 of the leader-app design, in three parts: (a) students and parents, (b) teachers, (c) principals and coordinators (last, because it creates sign-in accounts). This entry is part (a).
+- **Owner decisions:**
+  - Leaders (principal, coordinator, school management) add, edit and archive their school's students, and their parents' names and mobiles, one by one or from an Excel register. Super Admin can too.
+  - Class teachers can fix a listed child's first name and change a parent's details, for their own classes.
+  - Consultants were not named, so People is not given to them. They keep User management › Students.
+  - Children who leave are archived, never deleted. A changed parent archives the old entry and adds a new one.
+  - Parents' numbers are kept only where Parent connect is on (the switch records the families' consent).
+  - Every change shows who made it ("Last changed"). The audit log holds the action and the settings key only, never a name or a number.
+- **Built:**
+  - **Teachers › People** (leader app; Super Admin through the same route). It shows:
+    - class chips and "N students · M with a parent's number";
+    - a table of roll, student, parent, masked mobile (98••••••10) and last changed, each row with Edit;
+    - an Add student button and an Archived students view.
+  - **Edit sheet:** roll, first name and class; Archive or Restore; and the child's parents (add, edit, remove) with the full number. If Parent connect is off, the sheet says so instead.
+  - **Upload register:** Excel (.xlsx, .xls) or CSV, read in the browser.
+    - Columns: roll_no, first_name and class. Optional: parent_name, relation and mobile.
+    - A preview shows what each line will do. Nothing is saved until the leader confirms.
+    - Parents are added only with a valid mobile, a saved child and a name. A number the child already has is skipped. The first parent becomes the main contact.
+  - **Teacher Parents screen:**
+    - "Fix the name" on a listed child. The child's active parents follow the new name.
+    - A pencil to change a parent's details. The old entry is archived.
+  - **"Last changed":** student changes made from User management (the team) now also record "School Success team".
+- **Not changed:** no migration (students stay in success_config; parents stay in parent_contacts), the Parent connect switch, and logins and permissions outside People.
