@@ -104,5 +104,5 @@ test('the route logs nothing and People refuses a second teacher with the same m
  const people=fs.readFileSync(path.join(root,'app/api/school-success/people/route.js'),'utf8');
  assert.equal((people.match(/mobileTakenBy\(/g)||[]).length,2,'checked on add and on saving a mobile');
  const signIn=fs.readFileSync(path.join(root,'app/school-success/ui/success-sign-in.jsx'),'utf8');
- assert.match(signIn,/Teacher sign-in \(mobile \+ PIN\)/);assert.match(signIn,/saveTeacherSession\(c\.teacher,c\.session,c\.access\)/);
+ assert.match(signIn,/School leaders and School Success team/);assert.match(signIn,/setWho\('teacher'\)/);assert.match(signIn,/saveTeacherSession\(c\.teacher,c\.session,c\.access\)/);
 });

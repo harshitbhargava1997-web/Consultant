@@ -482,3 +482,4 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - People › Teachers: mobile labels say it is used for sign-in; a duplicate mobile in the same school is refused.
 - **Tests:** tests/success-teacher-mobile.test.cjs (real PIN store, lockout and session sealing on an in-memory table).
 - **Not done:** live check against the real database; no extra rate limit beyond the per-teacher PIN lockout.
+- **Update (same day, owner decision):** the sign-in page opens with two big cards: "School leaders and School Success team" (mobile or email + password) and "Teacher" (mobile + PIN). `?staff=1` and `?teacher=1` open one directly. The school link stays for existing schools, whose teachers have no mobile saved yet. SMS one-time codes may replace the PIN on the portal later.

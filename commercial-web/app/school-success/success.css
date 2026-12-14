@@ -1214,3 +1214,11 @@
 .success-app .ss-schools button{width:100%;display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left}
 .success-app .ss-schools button span{flex:1;display:grid;gap:2px}
 .success-app .ss-schools small{color:var(--muted)}
+/* Sign-in: two cards (leaders and team · teachers) */
+.success-app .ss-choose{display:grid;gap:12px}
+.success-app .ss-choice{width:100%;display:flex;align-items:center;gap:14px;padding:18px 16px;border:1.5px solid var(--line);border-radius:18px;background:#fff;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.success-app .ss-choice:hover,.success-app .ss-choice:focus-visible{border-color:var(--green);box-shadow:0 0 0 4px #2b6d5514;outline:none}
+.success-app .ss-choice>span:nth-child(2){flex:1;display:grid;gap:4px}
+.success-app .ss-choice b{font-size:16px;color:var(--ink)}
+.success-app .ss-choice small{color:var(--muted);font-size:12.5px;line-height:1.45}
+.success-app .ss-choice-icon{width:52px;height:52px;flex:none;border-radius:14px;background:#e8f1ec;color:var(--green);display:grid;place-items:center}

@@ -58,7 +58,7 @@ function TeacherMobileSignIn({onBack}){
   <button className="ss-btn" disabled={busy}><LogIn size={18}/>{busy?'Signing in…':'Sign in · साइन इन'}</button>
   <p className="ss-note">First time, or no mobile saved yet? Open your school link, choose your name and create your PIN. Your school adds your mobile number in People › Teachers.</p>
   <p className="ss-note">Forgot your PIN? Ask your school to reset it. Tip: add this page to your phone’s home screen.</p>
-  <button type="button" className="ss-link" onClick={onBack}><ArrowLeft size={15}/>Principals and School Success staff</button></form>;
+  <button type="button" className="ss-link" onClick={onBack}><ArrowLeft size={15}/>Back · वापस</button></form>;
 }
 function Brand(){return <div className="ss-brand"><span><GraduationCap size={26}/></span><div><b>School Success</b><small>Supporting people. Strengthening practice.</small></div></div>;}
 
@@ -66,7 +66,9 @@ export default function SuccessSignIn({mode='signin',message='',onDone}){
  const client=browserClient();
  const [step,setStep]=useState(mode),[login,setLogin]=useState(''),[password,setPassword]=useState(''),[show,setShow]=useState(false);
  const [next,setNext]=useState(''),[confirm,setConfirm]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[name,setName]=useState('');
- const [teacher,setTeacher]=useState(()=>{try{return new URLSearchParams(location.search).get('teacher')==='1';}catch{return false;}});
+ // Two cards first (owner decision, 14 December 2026): school leaders and School Success staff, or teachers.
+ // ?teacher=1 or ?staff=1 opens one directly.
+ const [who,setWho]=useState(()=>{try{const q=new URLSearchParams(location.search);return q.get('teacher')==='1'?'teacher':q.get('staff')==='1'?'staff':'';}catch{return '';}});
  useEffect(()=>{if(step==='change'&&client)client.auth.getSession().then(({data})=>setName(data.session?.user?.user_metadata?.full_name||'')).catch(()=>{});},[step]);
  async function signIn(e){
   e.preventDefault();if(busy)return;setError('');
@@ -113,14 +115,19 @@ export default function SuccessSignIn({mode='signin',message='',onDone}){
   <label className="ss-field"><span>Confirm new password</span><input type="password" autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={128} required value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>
   <button className="ss-btn" disabled={busy}><KeyRound size={18}/>{busy?'Saving…':'Save and continue'}</button>
   <button type="button" className="ss-link" onClick={()=>void signOut()}>Sign out</button></form></main>;
- if(step==='signin'&&teacher)return <main className="ss-auth"><TeacherMobileSignIn onBack={()=>setTeacher(false)}/></main>;
- return <main className="ss-auth"><form className="ss-card" onSubmit={signIn}><Brand/><h1>Sign in</h1>
-  <p className="ss-lead">For principals, coordinators, school management and School Success consultants.</p>
+ if(step==='signin'&&who==='teacher')return <main className="ss-auth"><TeacherMobileSignIn onBack={()=>setWho('')}/></main>;
+ if(step==='signin'&&!who)return <main className="ss-auth"><div className="ss-card"><Brand/><h1>Sign in</h1><p className="ss-lead">Choose how you use School Success. · आप कौन हैं, चुनें।</p>
+  <div className="ss-choose">
+   <button type="button" className="ss-choice" onClick={()=>{setError('');setWho('staff');}}><span className="ss-choice-icon"><School size={26}/></span><span><b>School leaders and School Success team</b><small>Principal, coordinator, school management, admissions counsellor or consultant. Mobile number (or email) and password.</small></span><ChevronRight size={20}/></button>
+   <button type="button" className="ss-choice" onClick={()=>{setError('');setWho('teacher');}}><span className="ss-choice-icon"><Smartphone size={26}/></span><span><b>Teacher · शिक्षक</b><small>Your mobile number and your PIN. · अपना मोबाइल नंबर और PIN।</small></span><ChevronRight size={20}/></button>
+  </div>
+  <p className="ss-note">Teachers with a school link can keep using it: open the link, choose your name and enter your PIN.</p></div></main>;
+ return <main className="ss-auth"><form className="ss-card" onSubmit={signIn}><Brand/><h1>School leaders and team</h1>
+  <p className="ss-lead">For principals, coordinators, school management, admissions counsellors and School Success consultants.</p>
   {error&&<p className="ss-error" role="alert"><CircleAlert size={16}/>{error}</p>}
   <label className="ss-field"><span>Mobile number or email</span><input autoComplete="username" inputMode="email" placeholder="10-digit mobile number or email" required value={login} onChange={e=>setLogin(e.target.value)}/></label>
   <label className="ss-field"><span>Password</span><span className="ss-pass"><input type={show?'text':'password'} autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" aria-label={show?'Hide password':'Show password'} onClick={()=>setShow(v=>!v)}>{show?<EyeOff size={18}/>:<Eye size={18}/>}</button></span></label>
   <button className="ss-btn" disabled={busy}><LogIn size={18}/>{busy?'Signing in…':'Sign in'}</button>
   <p className="ss-note">Forgot your password? Ask your School Success administrator to reset it.</p>
-  <button type="button" className="ss-btn ss-btn-alt" onClick={()=>{setError('');setTeacher(true);}}><Smartphone size={18}/>Teacher sign-in (mobile + PIN)</button>
-  <p className="ss-note">Teachers can also open their school link and sign in with their PIN.</p></form></main>;
+  <button type="button" className="ss-link" onClick={()=>{setError('');setWho('');}}><ArrowLeft size={15}/>Back · I am a teacher</button></form></main>;
 }
