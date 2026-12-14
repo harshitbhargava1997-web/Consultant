@@ -423,3 +423,28 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - **User management › Students and parents** (Super Admin and consultants): a school picker, then the same People screen. It replaces the old Students screen. "Last changed" shows "School Success team" for Super Admin and "Name · Consultant" for consultants.
   - **Tick and archive many:** tick children (or the whole class) and archive or restore them together, for example at the end of the year. This was on the old team screen; leaders have it now too.
 - **Not changed:** no migration (students stay in success_config; parents stay in parent_contacts), the Parent connect switch, and logins and permissions outside People.
+
+## 14 December: People: teachers (step 6b)
+- **Owner decisions:**
+  - Leaders add teachers, archive the ones who leave and reset PINs.
+  - Fixing the spelling of a teacher's name stays with the School Success team, because history is filed under the name.
+  - A teacher's mobile is optional, has 10 digits, is visible to leaders and the team only, is shown masked in lists, and is stored in success_config (no migration).
+  - The screen keeps the name People, with the tabs Students and parents · Teachers (· Principals and coordinators in step 6c).
+- **Built:**
+  - **People › Teachers** (leaders; the same route serves Super Admin and consultants). Every teacher of the school is listed, whether they came from usage reports or were added, with:
+    - their masked mobile;
+    - their sign-in state (own PIN, default PIN, or locked);
+    - an Edit button.
+    - Archived teachers have their own view. Teachers can be ticked and archived or restored together.
+  - **Add teacher:**
+    - Full name, plus an optional email and mobile.
+    - A name already in the school, including an archived one, is refused; the leader is told to restore the archived teacher instead.
+    - The teacher shows on the school link at once and signs in with the school's default PIN.
+    - Without an email, they get an internal address ending in @school-portal.invalid. The directory shows it as "No email".
+  - **Edit sheet:** set or remove the mobile, Reset PIN (signs them out everywhere), Archive or Restore. The name is read-only, with a note to ask School Success to change it.
+- **Same rules as before:**
+  - Archiving uses the existing directory archive flags, so archived teachers leave the school link and lists and their records stay.
+  - PIN reset is the existing resetPin.
+  - Added teachers go into success_members, as the team's Add teacher does.
+  - The audit holds only the action and "teachers:[school]", never a name or a number.
+- **Not changed:** renaming, the team's directory screen (apart from "No email"), and principals and coordinators (step 6c).

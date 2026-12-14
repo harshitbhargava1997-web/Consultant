@@ -1185,3 +1185,7 @@
 }
 .success-app .pp-pick{width:34px}.success-app .pp-pick input{width:16px;height:16px;padding:0;accent-color:var(--green)}
 .success-app .pp-admin .pp{margin-top:14px}
+/* People: Teachers (step 6b) */
+.success-app .pp-tabs{margin:0 0 14px}
+.success-app .pp-count{margin:0}
+.success-app .pp-teachers td small{display:block}
