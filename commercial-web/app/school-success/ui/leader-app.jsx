@@ -5,7 +5,7 @@
 // subject-wise review (with period reviews alongside) and the Feedback list (weekly and period reviews, with the
 // teacher's "Noted"). Reads the same school-scoped data as before.
 import {useEffect,useMemo,useState} from 'react';
-import {PanelLeftClose,PanelLeftOpen,CalendarDays,ChevronRight,CircleCheck,KeyRound,LogOut,X,MessageSquareText,ArrowLeft,RefreshCw,House,CalendarRange,CalendarCheck2,FileDown,ChartColumn,CalendarHeart,ClipboardCheck,Megaphone,Users,School,Phone} from 'lucide-react';
+import {PanelLeftClose,PanelLeftOpen,CalendarDays,ChevronRight,CircleCheck,KeyRound,LogOut,X,MessageSquareText,ArrowLeft,RefreshCw,House,CalendarRange,CalendarCheck2,FileDown,ChartColumn,CalendarHeart,ClipboardCheck,Megaphone,Users,School,Phone,Presentation,HeartHandshake,UserCog,BookOpen,Clock,Eye,Star,Contact,TrendingUp} from 'lucide-react';
 import {buildLessonRecords,formatDay} from '@/lib/school-success/lesson-records';
 import {MAX_RANGE_DAYS,rangeFor,initials,leaderHome,feedbackItems,subjectLabel} from '@/lib/school-success/leader-home';
 import {weekRange} from '@/lib/school-success/day-periods';
@@ -32,8 +32,14 @@ const plural=(n,one,many)=>n+' '+(n===1?one:many);
 // menu for principals, coordinators and school management, so nothing is shown in two places and nothing hides under
 // More. School management opens on School, everyone else on Home. Each area's screens are a row of buttons under the
 // title bar. The screens themselves are unchanged; AREA_OF says which area each one belongs to.
-const AREAS=[['home',House,'Home'],['lessons',CalendarRange,'Lessons'],['teachers',Users,'Teachers'],['school',School,'School']];
-const AREA_OF={home:'home',weekly:'lessons',day:'lessons',feedback:'lessons',teachers:'teachers',visits:'teachers',parents:'teachers',people:'teachers',school:'school',report:'school',planner:'school',growth:'school',downloads:'school'};
+// Five areas (owner decision, 14 December 2026, after the clickable mock-up): Home, Classroom, Team, Parents, School.
+// Each area's tab opens a page of cards (one per screen, with a count where one is already known); the screens are unchanged.
+// People is split: its staff part goes to Team (teachers, principals and coordinators, PINs) and Students and parents to Parents.
+const AREAS=[['home',House,'Home'],['classroom',Presentation,'Classroom'],['team',Users,'Team'],['parents',HeartHandshake,'Parents'],['school',School,'School']];
+const AREA_OF={home:'home',weekly:'classroom',day:'classroom',feedback:'classroom',visits:'classroom',teachers:'team',staff:'team',leaders:'team',pins:'team',students:'parents',parents:'parents',school:'school',report:'school',planner:'school',growth:'school',downloads:'school'};
+const AREA_ASK={classroom:'Is teaching happening well?',team:'How is my staff doing, and who can sign in?',parents:'Are children and parents looked after?',school:'How is the school doing overall?'};
+// Which Home "needs you" line counts on which card.
+const ACTION_CARD={review:'weekly:overview',stale:'weekly:overview',noted:'feedback',drafts:'visits',noplan:'teachers',low:'teachers',parents:'parents',admissions:'growth'};
 const isOwner=actor=>actor?.title==='School management';
 // The scorecard shows only when Super Admin has switched it on for the school (features.js). When it is off, Teachers
 // opens on Classroom visits and School on the weekly report.
@@ -75,12 +81,12 @@ export default function LeaderApp({data,refresh}){
  const sheetEl=sheet&&<><div className="ta-sheet-bg" onClick={()=>setSheet(false)}/><div className="ta-sheet" role="dialog" aria-modal="true" aria-label="Your profile"><div className="ta-grab"/><button type="button" className="ta-sheet-x icon" aria-label="Close" onClick={()=>setSheet(false)}><X size={18}/></button>
   <div className="ta-me"><span className="ta-avatar big la-avatar">{initials(actor.name)}</span><div><b>{actor.name}</b><small>{role} · {school}</small></div></div>
   <button type="button" className="ta-opt" onClick={()=>{setSheet(false);go('downloads');}}><span className="ta-opt-icon"><FileDown size={18}/></span><span className="ta-opt-label">Downloads</span><ChevronRight size={18}/></button>
-  <button type="button" className="ta-opt" onClick={()=>{setSheet(false);setView('pins');}}><span className="ta-opt-icon"><KeyRound size={18}/></span><span className="ta-opt-label">Teacher PINs</span><ChevronRight size={18}/></button>
+  <button type="button" className="ta-opt" onClick={()=>{setSheet(false);go('pins');}}><span className="ta-opt-icon"><KeyRound size={18}/></span><span className="ta-opt-label">Teacher PINs</span><ChevronRight size={18}/></button>
   <button type="button" className="ta-opt danger" onClick={()=>void signOut()}><span className="ta-opt-icon"><LogOut size={18}/></span><span className="ta-opt-label">Sign out</span></button></div></>;
  // The teacher chosen on Teachers, carried to Lesson PDF and Classroom visits.
  const [dlTeacher,setDlTeacher]=useState('');
  const [pick,setPick]=useState(''),[hubLoading,setHubLoading]=useState(false),r30=lastDays(today);
- useEffect(()=>{if((tab!=='teachers'&&tab!=='home')||!data.period||(data.period.from<=r30.from&&data.period.to>=today))return;let live=true;setHubLoading(true);
+ useEffect(()=>{if((tab!=='teachers'&&tab!=='home'&&!tab.startsWith('hub:'))||!data.period||(data.period.from<=r30.from&&data.period.to>=today))return;let live=true;setHubLoading(true);
   refresh({from:r30.from,to:data.period.to>today?data.period.to:today}).catch(()=>{}).finally(()=>{if(live)setHubLoading(false);});return()=>{live=false;};},[tab]);
  const [rail,setRail]=useState(false);
  useEffect(()=>{try{setRail(localStorage.getItem('school-success:leader-menu')==='icons');}catch{}},[]);
@@ -88,7 +94,7 @@ export default function LeaderApp({data,refresh}){
  const scOn=scorecardOn(data,school),pcOn=Boolean(data.features?.[school]?.parentConnect);
  // Home (step 4, 14 December 2026): only things to act on. Visits, parent follow-ups, admission calls and the scorecard
  // load only while Home is open; one that fails leaves its line out and says so, never a made-up number.
- const owner=isOwner(actor),onHome=tab==='home'&&!view&&Boolean(school);
+ const owner=isOwner(actor),onHome=(tab==='home'||tab.startsWith('hub:'))&&!view&&Boolean(school);
  const hv=useLoad('/api/school-success/classroom-visits',onHome&&!owner?{action:'list',school,from:r30.from,to:r30.to}:null,'Classroom visits could not be loaded.');
  const hp=useLoad('/api/school-success/parents',onHome&&!owner&&pcOn?{action:'school',school,from:r30.from,to:today}:null,'Parent follow-ups could not be loaded.');
  const hg=useLoad('/api/school-success/growth',onHome?{action:'home',school}:null,'Admission calls could not be loaded.');
@@ -100,15 +106,17 @@ export default function LeaderApp({data,refresh}){
  // Each area's screens; switched-off features are left out. 'weekly:…' picks the Weekly screen's view.
  // Each area's screens; switched-off features are left out. 'weekly:…' picks the Weekly screen's view. The third
  // item is the short name a phone shows, so every button fits on one line (owner decision, 14 December 2026).
- const SUBS={lessons:[['weekly:overview','Week overview','Week'],['weekly:weekly','One subject','Subject'],['day','One day','Day'],['feedback','Reviews given','Reviews']],
-  teachers:[['teachers','Teachers','Teachers'],['visits','Classroom visits','Visits'],...(pcOn?[['parents','Parent connect','Parents']]:[]),['people','People','People']],
-  school:[...(scOn?[['school','Scorecard','Scores']]:[]),['report','Weekly report','Report'],['planner','Academic planner','Planner'],['growth','Growth 360°','Growth'],['downloads','Downloads','PDFs']]};
- const area=AREA_OF[tab]||'home',current=tab==='weekly'?'weekly:'+weeklyView:tab;
+ // [screen, name, short name for a phone, purpose, icon]
+ const SUBS={classroom:[['weekly:overview','Week overview','Week','Every class and subject this week, planned and reviewed',CalendarRange],['weekly:weekly','One subject','Subject','Weekly review of one class and subject',BookOpen],['day','One day','Day','Every period of one teacher’s day',Clock],['feedback','Reviews given','Reviews','Feedback sent and which teachers tapped Noted',MessageSquareText],['visits','Classroom visits','Visits','Observe a class and share notes with the teacher',Eye]],
+  team:[['teachers','Teacher progress','Progress','One page per teacher: lessons, feedback, visits'+(scOn?', scorecard':''),Star],['staff','Teachers','Teachers','Names and mobiles; add, edit or archive',Contact],['leaders','Principals and coordinators','Leaders','Leaders and admission counsellors, roles and passwords',UserCog],['pins','Teacher PINs','PINs','Starting PIN and resets',KeyRound]],
+  parents:[['students','Students and parents','Students','Children by class with their parents’ names and numbers',Users],...(pcOn?[['parents','Parent connect','Connect','Calls, messages and follow-ups by class teachers',Phone]]:[])],
+  school:[...(scOn?[['school','School scorecard','Scores','The school’s health on one page',ChartColumn]]:[]),['report','Weekly report','Report','From your School Success team',Megaphone],['planner','Academic planner','Planner','Terms, exams, holidays and events',CalendarHeart],['growth','Growth 360°','Growth','Admission enquiries, campaigns and referrals',TrendingUp],['downloads','Downloads','PDFs','Lesson PDFs, Teacher 360° and School 360°',FileDown]]};
+ const area=tab.startsWith('hub:')?tab.slice(4):AREA_OF[tab]||'home',current=tab==='weekly'?'weekly:'+weeklyView:tab;
  const open=k=>{if(k.startsWith('weekly:')){setWeeklyView(k.slice(7));setTab('weekly');}else setTab(k);setView('');window.scrollTo?.(0,0);};
  // Laptop menu can shrink to an icon strip, remembered on this device (owner decision, 14 December 2026). Phones keep
  // the bottom tabs; the button only shows from 1024 px.
- const tabBar=<nav className={'ta-tabs'+(rail?' la-rail':'')} aria-label="School leader menu"><div className="ta-side-brand"><i>S</i><span className="la-brand-name">School Success</span><button type="button" className="la-rail-toggle" aria-expanded={!rail} aria-label={rail?'Open the menu':'Shrink the menu to icons'} title={rail?'Open the menu':'Shrink the menu to icons'} onClick={()=>setRailSaved(!rail)}>{rail?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button></div>{AREAS.map(([k,Icon,l])=><button type="button" key={k} title={rail?l:undefined} aria-current={area===k&&!view?'page':undefined} className={'ta-tab'+(area===k&&!view?' on':'')} onClick={()=>open(k==='home'?'home':SUBS[k][0][0])}><span className="ta-tab-icon"><Icon size={20}/></span><span className="ta-tab-label">{l}</span>{k==='home'&&home.awaiting>0&&<span className="ta-badge">{home.awaiting}</span>}</button>)}</nav>;
- const subNav=!view&&area!=='home'&&<div className="ta-filters la-area-nav" role="group" aria-label={AREAS.find(x=>x[0]===area)[2]} style={{'--n':SUBS[area].length}}>{SUBS[area].map(([k,l,sh])=><button type="button" key={k} aria-label={l} aria-pressed={current===k} className={'ta-chip'+(current===k?' on':'')} onClick={()=>open(k)}><span className="la-long">{l}</span><span className="la-short" aria-hidden="true">{sh}</span></button>)}</div>;
+ const tabBar=<nav className={'ta-tabs'+(rail?' la-rail':'')} aria-label="School leader menu"><div className="ta-side-brand"><i>S</i><span className="la-brand-name">School Success</span><button type="button" className="la-rail-toggle" aria-expanded={!rail} aria-label={rail?'Open the menu':'Shrink the menu to icons'} title={rail?'Open the menu':'Shrink the menu to icons'} onClick={()=>setRailSaved(!rail)}>{rail?<PanelLeftOpen size={18}/>:<PanelLeftClose size={18}/>}</button></div>{AREAS.map(([k,Icon,l])=><button type="button" key={k} title={rail?l:undefined} aria-current={area===k&&!view?'page':undefined} className={'ta-tab'+(area===k&&!view?' on':'')} onClick={()=>open(k==='home'?'home':'hub:'+k)}><span className="ta-tab-icon"><Icon size={20}/></span><span className="ta-tab-label">{l}</span>{k==='home'&&home.awaiting>0&&<span className="ta-badge">{home.awaiting}</span>}</button>)}</nav>;
+ const subNav=!view&&area!=='home'&&!tab.startsWith('hub:')&&<div className="ta-filters la-area-nav" role="group" aria-label={AREAS.find(x=>x[0]===area)[2]} style={{'--n':SUBS[area].length}}>{SUBS[area].map(([k,l,sh])=><button type="button" key={k} aria-label={l} aria-pressed={current===k} className={'ta-chip'+(current===k?' on':'')} onClick={()=>open(k)}><span className="la-long">{l}</span><span className="la-short" aria-hidden="true">{sh}</span></button>)}</div>;
  const shell=body=><div className="teacher-workspace tp ta-app leader-app">{top}{subNav}{body}{tabBar}{sheetEl}</div>;
  const title=(text,sub)=><div className="ta-hello"><small>{sub}</small><h1>{text}</h1></div>;
 
@@ -122,12 +130,19 @@ export default function LeaderApp({data,refresh}){
  // Until both custom dates are chosen, or when more than 100 days are chosen, screens wait instead of guessing.
  const datesWait=tooLong?<div className="ta-card ta-empty"><p>Choose at most {MAX_RANGE_DAYS} days.</p></div>:!ready?<div className="ta-card ta-empty"><p>Choose a start and end date.</p></div>:null;
  const p0=ready&&!tooLong?range:null;
- if(view==='pins')return shell(<><div className="ta-title"><button type="button" className="ta-back" aria-label="Back" onClick={()=>setView('')}><ArrowLeft size={18}/></button><h2>Teacher PINs</h2></div><TeacherPinAdmin schools={school?[school]:[]} initialSchool={school} open/></>);
+ if(tab==='pins')return shell(<><div className="ta-title"><button type="button" className="ta-back" aria-label="Back" onClick={()=>open('hub:team')}><ArrowLeft size={18}/></button><h2>Teacher PINs</h2></div><TeacherPinAdmin schools={school?[school]:[]} initialSchool={school} open/></>);
  if(tab==='visits')return shell(<>{title('Classroom visits','Observe · share with the teacher · they tap Noted')}{dateBar}{datesWait||<ClassroomVisits school={school} roster={data.roster||[]} lessons={lessons} compact initialTeacher={pick} from={p0.from} to={p0.to}/>}</>);
  if(tab==='growth')return shell(<>{title('School Growth 360°','Enquiries · campaigns · form links')}<Growth school={school} compact/></>);
  if(tab==='planner')return shell(<>{title('Academic planner','Plan the year · teachers see what you publish')}<AcademicPlanner school={school} compact/></>);
  const openFeedback=teacher=>{setFilter('last30');setFb(f=>({...f,teacher}));go('feedback');};
- if(tab==='people')return shell(<>{title('People','Students, parents, teachers and leaders')}<People school={school} viewer={{leader:true,title:actor.title||''}}/></>);
+ if(tab==='staff')return shell(<>{title('Teachers','Names and mobiles · add, edit or archive')}<People school={school} only="teachers"/></>);
+ if(tab==='leaders')return shell(<>{title('Principals and coordinators','Leaders and admission counsellors')}<People school={school} only="leaders" viewer={{leader:true,title:actor.title||''}}/></>);
+ if(tab==='students')return shell(<>{title('Students and parents','Children by class · parents’ names and numbers')}<People school={school} only="students"/></>);
+ // An area's card page: one card per screen, with the Home count where one is known.
+ if(tab.startsWith('hub:')&&SUBS[area]){const counts={};for(const a of actions){const k=ACTION_CARD[a.id];if(k&&typeof a.count==='number')counts[k]=(counts[k]||0)+a.count;}
+  return shell(<>{title(AREAS.find(x=>x[0]===area)[2],AREA_ASK[area])}<div className={'la-hub '+area}>{SUBS[area].map(([k,l,,what,Icon])=><button type="button" key={k} className="la-hub-card" onClick={()=>open(k)}>
+   <span className="la-hub-icon"><Icon size={22}/></span><span className="la-hub-text"><b>{l}</b><small>{what}</small></span>
+   {counts[k]?<span className="la-hub-count">{counts[k]}<small>waiting</small></span>:<ChevronRight size={18} className="la-hub-go"/>}</button>)}</div></>);}
  if(tab==='parents'&&pcOn)return shell(<>{title('Parent connect','Teachers’ calls and messages with families')}{dateBar}{datesWait||<LeaderParents school={school} from={p0.from} to={p0.to}/>}</>);
  // One page per teacher (step 3, 14 December 2026); the last 30 days are loaded for their feedback.
  if(tab==='teachers')return shell(<>{title('Teachers','One page per teacher · lessons, feedback, visits'+(scOn?', scorecard':''))}{hubLoading&&<p className="la-hint" role="status">Loading the last 30 days…</p>}

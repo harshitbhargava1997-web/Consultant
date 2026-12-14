@@ -48,9 +48,9 @@ test('teacher list: weakest score first with the scorecard on (no score last); o
  assert.equal(teacherList(lessons,roster,today,null).find(t=>t.name==='Asha').awaiting,1);
 });
 
-test('leader app: Teachers opens the teacher list with one page per teacher, scorecard or not',()=>{
+test('leader app: Team › Teacher progress opens the teacher list with one page per teacher, scorecard or not',()=>{
  const src=readFileSync(new URL('../app/school-success/ui/leader-app.jsx',import.meta.url),'utf8');
- assert.match(src,/teachers:\[\['teachers','Teachers','Teachers'\],\['visits','Classroom visits','Visits'\]/);
+ assert.match(src,/team:\[\['teachers','Teacher progress','Progress',/);
  assert.match(src,/if\(tab==='teachers'\)return shell\(/,'no longer only with the scorecard on');
  const hub=readFileSync(new URL('../app/school-success/ui/teacher-hub.jsx',import.meta.url),'utf8');
  assert.match(hub,/scOn\?\{action:'school',school,from:r30\.from,to:r30\.to\}:null/,'the scorecard is only asked for when switched on');

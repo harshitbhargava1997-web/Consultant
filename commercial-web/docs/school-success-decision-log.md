@@ -488,3 +488,12 @@ Standing rules the owner set at the start (still in force): branch from `commerc
 ## 14 December: Principal home counts the last 7 days
 - **Owner decision:** "This week at a glance" on the principal and coordinator home counted from Monday, so on Monday and Tuesday it showed mostly zeros. It is now "Last 7 days" (today and the six days before): teachers planned, evidence files shared, lessons reviewed. The "Needs you today" list, the owner's "Last 3 weeks" table and the Dates chip screens are unchanged.
 - **Not built (owner agreed):** classes on People › Teachers and parents' numbers on the teacher sheet. Parents' numbers stay in Students and parents and in the class teacher's Parent connect.
+
+## 14 December: Principal app in five areas (Home, Classroom, Team, Parents, School)
+- **Owner decision (after the clickable mock-up):** the leader menu has five areas instead of four. Each area's tab opens a page of cards, one per screen, with the Home count on a card where one is known; tapping a card opens the screen, which is unchanged.
+  - Classroom: Week overview, One subject, One day, Reviews given, Classroom visits.
+  - Team: Teacher progress (the old Teachers page), Teachers (names and mobiles), Principals and coordinators, Teacher PINs.
+  - Parents: Students and parents, Parent connect (when switched on).
+  - School: School scorecard (when on), Weekly report, Academic planner, Growth 360°, Downloads.
+- People is split: its staff part goes to Team and Students and parents to Parents. No data or permission change.
+- **Next (owner decision):** daily attendance by the class teacher, then exams with a flexible results and report-card template set by the school and marks entered by teachers. Fees to be discussed. Parents' app later.
