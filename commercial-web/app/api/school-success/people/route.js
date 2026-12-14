@@ -12,6 +12,7 @@ import {changeStudents} from '@/lib/school-success/people-store';
 import {actorKey} from '@/lib/school-success/growth';
 import * as store from '@/lib/school-success/parent-connect-store';
 import {checked} from '@/lib/school-success/database';
+import {mobileTakenBy} from '@/lib/school-success/teacher-mobile';
 import {checkLeaderChange,leaderRows,leaderArchiveKey,STARTING_PASSWORD} from '@/lib/school-success/leaders';
 import {readGrants,saveGrant,schoolLeaders,createLeaderSignIn,resetLeaderPassword,roleOf} from '@/lib/school-success/leader-accounts';
 export const runtime='nodejs';
@@ -127,7 +128,12 @@ async function teacherList(db,cfg,school,archives){
 }
 async function saveMobile(cfg,school,change){
  const key=teacherContactsKey(school);
- for(let i=0;i<3;i++){const saved=await cfg.get(key);if(await cfg.put(key,applyTeacherMobile(saved?.value,change),saved?saved.revision:null))return;}
+ for(let i=0;i<3;i++){
+  const saved=await cfg.get(key),taken=mobileTakenBy(saved?.value,change.teacher,change.mobile);
+  // One mobile, one teacher in a school: it is how they sign in with mobile + PIN (teacher-mobile.js).
+  if(taken)throw Error('409:This mobile number is already saved for '+taken+'. Each teacher needs their own number.');
+  if(await cfg.put(key,applyTeacherMobile(saved?.value,change),saved?saved.revision:null))return;
+ }
  throw Error('409:Someone else changed this just now. Try again.');
 }
 async function teachers({a,school,input,db,cfg,by,now}){
@@ -144,6 +150,7 @@ async function teachers({a,school,input,db,cfg,by,now}){
   if(typed&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed))throw Error('Check the email address, or leave it empty.');
   const mobile=input.mobile?normaliseMobile(input.mobile):'';
   if(input.mobile&&String(input.mobile).trim()&&!mobile)throw Error('Enter a 10-digit mobile number, or leave it empty.');
+  if(mobile){const taken=mobileTakenBy((await cfg.get(teacherContactsKey(school)))?.value,name.name,mobile);if(taken)throw Error('409:This mobile number is already saved for '+taken+'. Each teacher needs their own number.');}
   const email=typed||noEmailAddress(crypto.randomUUID());
   if(typed)assertMemberEmailFree(await compat.prepare('SELECT * FROM portal_members WHERE email=?').bind(email).first(),{name:name.name,school},a);
   await compat.prepare("INSERT INTO portal_members(email,role,school,name) VALUES(?,'teacher',?,?) ON CONFLICT(email) DO UPDATE SET school=excluded.school,name=excluded.name").bind(email,school,name.name).run();

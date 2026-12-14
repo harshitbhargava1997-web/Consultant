@@ -467,3 +467,20 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - Removed sign-ins are stored per school in success_config (`leaderArchive:["School"]`: user id, role, date). No migration.
 - **Tests:** tests/success-people-leaders.test.cjs (rules; both routes against an in-memory sign-in service: add, edit, reset, remove, last-principal guard, shared leaders, restore, audit without names or numbers, consultant and other-school refusals). Existing School leaders tests unchanged and passing.
 - **Not done:** a live check against the real sign-in service; changing a leader's mobile number (stays with School Success).
+
+## 14 December: Teacher sign-in with mobile number + PIN
+- **Owner decision:** Option 1. Teachers may sign in at schoolsuccess.in with their mobile number and PIN, as an optional extra; the school link keeps working.
+- **Rules (lib/school-success/teacher-mobile.js):**
+  - Works only when the school has saved the teacher's mobile in People › Teachers and the teacher has already set their own PIN on the school link. A teacher still on the school's starting PIN must use the link first; otherwise anyone who knew their mobile could sign in with the starting PIN and choose a PIN for them.
+  - The screen never reveals whether a number exists: a wrong mobile, a wrong PIN, a locked PIN and a teacher without their own PIN all get the same message. An unknown number still costs one PIN check, so timing does not tell either.
+  - The PIN lockout is the school link's own (5 wrong tries, 15 minutes).
+  - Archived teachers, archived schools and schools whose teacher link was never shared are refused.
+  - One mobile belongs to one teacher within a school: People refuses a second. The same number in two schools is the same teacher, who chooses the school after the PIN; only schools where the PIN matches are offered.
+- **Built:**
+  - `/api/school-success/teacher-mobile` (login). It returns the school link's own session (the same one the link issues after a PIN), so the phone opens the teacher's school link already signed in. No new session type, nothing logged.
+  - Sign-in page: "Teacher sign-in (mobile + PIN)" (also opened directly by `/school-success?teacher=1`), with English and Hindi labels, a school choice for teachers in two schools, and a tip to add the page to the home screen.
+  - People › Teachers: mobile labels say it is used for sign-in; a duplicate mobile in the same school is refused.
+- **Tests:** tests/success-teacher-mobile.test.cjs (real PIN store, lockout and session sealing on an in-memory table).
+- **Not done:** live check against the real database; no extra rate limit beyond the per-teacher PIN lockout.
+- **Update (same day, owner decision):** the sign-in page opens with two big cards: "School leaders and School Success team" (mobile or email + password) and "Teacher" (mobile + PIN). `?staff=1` and `?teacher=1` open one directly. The school link stays for existing schools, whose teachers have no mobile saved yet. SMS one-time codes may replace the PIN on the portal later.
+- **Update (same day, owner decision: first sign-in with the starting PIN):** a teacher whose mobile the school saved directly, who never used the link, can sign in with the mobile + the school's starting PIN (123456 unless the school set its own). The app then makes them create their own PIN before anything opens (the link's own create step and change ticket), and the starting PIN stops working for them. This replaces the earlier rule "must set their own PIN on the link first". **Accepted risk (owner, while the project is in development):** someone who knows a teacher's mobile and the starting PIN could sign in first and choose the PIN. Planned fix: an SMS one-time code before the PIN is created.
