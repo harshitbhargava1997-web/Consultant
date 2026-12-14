@@ -497,3 +497,21 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - School: School scorecard (when on), Weekly report, Academic planner, Growth 360°, Downloads.
 - People is split: its staff part goes to Team and Students and parents to Parents. No data or permission change.
 - **Next (owner decision):** daily attendance by the class teacher, then exams with a flexible results and report-card template set by the school and marks entered by teachers. Fees to be discussed. Parents' app later.
+
+## 14 December: Super Admin and consultant menu in areas (Today, Schools, Teaching, People and access, Content, Data, Settings)
+- **Owner decision (after the mock-up):** the staff menu of 13 items plus two links becomes six areas and a Settings gear. Each area opens a page of cards, one per screen. Every card shows where it used to be ("Was: …"). **No screen, tab or permission changed.** The cards open the same screens as before. The list lives in `lib/school-success/admin-areas.js`, and `tests/success-admin-areas.test.mjs` checks that nothing is lost.
+  - **Today:** Overview.
+  - **Schools:** School CRM (with the follow-ups due count), School 360°, Academic planner, Growth 360°.
+  - **Teaching:** Teacher 360°, Lesson reviews, Classroom visits, Student 360°, Teacher portal.
+  - **People and access:** Schools & teachers, Students and parents, School leaders*, Consultants*, Teacher PINs, Module access* (link).
+  - **Content:** Library, Library pilot*.
+  - **Data:** Data & imports, Database & backup* (link).
+  - **Settings (gear):** Media settings*, Teacher video*.
+  - \* Super Admin only, as before. A consultant sees the same areas without Settings, and only the cards they saw before.
+- **Moved, not removed:**
+  - The 6 User management tabs are now cards that open User management on that tab. The tab row is unchanged.
+  - Module access and Database & backup were links at the foot of the menu; now they are cards.
+  - Teacher PINs was a panel at the top of School 360°; now it is its own card and page.
+  - The "← Vision" link stays in the menu.
+  - A teacher (non-staff) still sees only the Teacher portal.
+- **Next (not in this change):** choose the school once in the top bar, show dates only where they are used, and a view-only "See as principal" (a permission change: needs owner approval first).

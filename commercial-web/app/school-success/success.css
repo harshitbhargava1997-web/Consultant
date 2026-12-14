@@ -1243,3 +1243,25 @@
  .success-app .la-hub{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
  .success-app .la-hub-card{padding:18px 16px 18px 14px}
 }
+
+/* Super Admin and consultants: six areas, each a page of cards (14 December 2026). The screens behind them are unchanged. */
+.success-app .ss-area{--c:#2b6d55;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:24px}
+.success-app .ss-area.area-schools{--c:#7a3fd1}
+.success-app .ss-area.area-teaching{--c:#2357d9}
+.success-app .ss-area.area-people{--c:#11865a}
+.success-app .ss-area.area-content{--c:#c9580f}
+.success-app .ss-area.area-data{--c:#0f7c8c}
+.success-app .ss-area.area-settings{--c:#53625a}
+.success-app .ss-area-card{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:#fff;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:16px 14px 16px 12px;color:var(--ink);min-height:88px;width:100%}
+.success-app .ss-area-card:hover{border-color:var(--c);background:#fff}
+.success-app .ss-area-card:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.success-app .ss-area-icon{width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);display:grid;place-items:center}
+.success-app .ss-area-text{min-width:0}
+.success-app .ss-area-text b{display:block;font-family:Manrope,sans-serif;font-size:15px}
+.success-app .ss-area-text small{font-size:12px;line-height:1.4;margin-top:2px}
+.success-app .ss-area-was{display:inline-block;margin-top:6px;font-style:normal;font-size:10.5px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);border-radius:6px;padding:1px 7px}
+.success-app .ss-area-count{font-family:Manrope,sans-serif;font-weight:800;font-size:20px;color:var(--c);text-align:right;line-height:1.1;white-space:nowrap}
+.success-app .ss-area-count small{font-family:'DM Sans',sans-serif;font-weight:500;font-size:10px}
+.success-app .ss-area-go{color:var(--muted)}
+.success-app nav .ss-gear{margin-top:10px;border-top:1px solid var(--line);border-radius:0 0 7px 7px;padding-top:14px}
+.success-app .breadcrumb .text-button{font-size:11px;padding:0}
