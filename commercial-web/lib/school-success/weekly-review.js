@@ -40,8 +40,12 @@ export function planningOf(l){
  const submitted=istDay(l.submittedAt),day=l.plannedDate;
  const gap=submitted&&day?Math.round((Date.parse(submitted+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/86400000):null;
  return {recordId:l.recordId,day,period:l.dayNumber||0,topic:l.topic,...(l.planChange?.edits?{edited:true}:{}),submittedAt:l.submittedAt||'',timing:gap===null?null:gap<0?'ahead':gap===0?'same':'late',daysLate:gap>0?gap:0,
-  reviewed:Boolean(l.feedback),weekly:Boolean(l.feedback?.weekly)||(l.reviews||[]).some(r=>r.weekly),periodType:l.periodType||'regular'};
+  reviewed:Boolean(l.feedback),weekly:Boolean(l.feedback?.weekly)||(l.reviews||[]).some(r=>r.weekly),periodType:l.periodType||'regular',evidence:evidenceCount(l)};
 }
+// Classroom evidence shared for a lesson (owner request, 16 December 2026): the files in the same sections the review
+// shows (activities, written work, remedial, portfolio, after-class reflection) plus written reflections. The lesson
+// plan picture is the plan, not classroom evidence, so it is not counted.
+export const evidenceCount=l=>['activities','writing','remedial','portfolio','reflections','writtenReflections'].reduce((n,k)=>n+((l&&l[k])||[]).length,0);
 
 // Week overview (owner decision, 26 November 2026): every teacher's class-and-subject weeks in one school, with the
 // number of periods, how many have an Academic Review, and whether the weekly review is done.
