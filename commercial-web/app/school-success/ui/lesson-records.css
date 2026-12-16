@@ -252,3 +252,31 @@
 .success-app .wo-peek-plan p{margin:2px 0 0;white-space:pre-line;color:var(--ink);line-height:1.5}
 .success-app .wo-peek-foot{line-height:1.5;margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
 .success-app .wo-peek-foot span{color:var(--green);font-weight:600}
+/* Evidence in the hover card and the in-page evidence viewer (16 December 2026). The viewer sits on <body>, so its
+   rules are not scoped to .success-app. */
+.success-app .wo-peek-ev{padding:8px 0 2px;border-top:1px solid var(--line)}
+.success-app .wo-peek-ev>b{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--green)}
+.success-app .wo-peek-ev .hint{margin:2px 0 0}
+.success-app .wo-peek-ev-row{margin-top:6px}
+.success-app .wo-peek-ev-row small{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+.success-app .wo-peek-ev-row p{margin:2px 0 0;white-space:pre-line}
+.success-app .wo-peek-ev-files{display:flex;flex-wrap:wrap;gap:6px}
+.success-app .wo-peek-ev-file{width:64px;height:64px;padding:0;border:1px solid var(--line);border-radius:8px;background:#f4f7f5;overflow:hidden;cursor:zoom-in;display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--green)}
+.success-app .wo-peek-ev-file img{width:100%;height:100%;object-fit:cover;display:block}
+.success-app .wo-peek-ev-file:hover,.success-app .wo-peek-ev-file:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.ev-view{position:fixed;inset:0;z-index:1000;background:#0f1c17d9;display:flex;align-items:center;justify-content:center;padding:24px;font-family:inherit}
+.ev-view-card{background:#fff;border-radius:14px;width:min(1100px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px #0006}
+.ev-view-head{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-bottom:1px solid #e3e9e5}
+.ev-view-head h3{flex:1;min-width:0;margin:0;font-size:15px;color:#1d2b25;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.ev-view-head h3 small{font-size:12px;font-weight:400;color:#5d6d65}
+.ev-view-out{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#1f6f4a;white-space:nowrap}
+.ev-view-head .icon{border:0;background:#f1f4f2;border-radius:8px;width:36px;height:36px;display:grid;place-items:center;cursor:pointer;color:#1d2b25}
+.ev-view-body{position:relative;display:flex;align-items:center;justify-content:center;background:#111;min-height:min(60vh,520px);max-height:calc(100vh - 120px)}
+.ev-view-body img,.ev-view-body video{max-width:100%;max-height:calc(100vh - 120px);object-fit:contain;display:block}
+.ev-view-body iframe{width:100%;height:calc(100vh - 120px);border:0;background:#fff}
+.ev-view-audio{padding:48px 24px;width:min(520px,100%)}.ev-view-audio audio{width:100%}
+.ev-view-none{color:#fff;text-align:center;padding:40px 20px;line-height:1.7}.ev-view-none a{color:#9fe0bd;display:inline-flex;align-items:center;gap:4px}
+.ev-view-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:1;width:44px;height:44px;border-radius:50%;border:0;background:#ffffffe6;color:#1d2b25;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 14px #0004}
+.ev-view-nav.prev{left:10px}.ev-view-nav.next{right:10px}
+@media (max-width:640px){.ev-view{padding:0}.ev-view-card{border-radius:0;height:100%}.ev-view-body{flex:1;max-height:none}.ev-view-out{display:none}}
+.success-app .wo-pdf-also{font-size:13px}

@@ -18,6 +18,7 @@ import {shortLabel,statusLabel} from '@/lib/school-success/day-status';
 import DayStatus from './day-status';
 import AiDraftPanel,{isTeam} from './ai-draft-panel';
 import PrincipalReportEditor from './principal-report-editor';
+import {useEvidenceViewer,kindOf} from './evidence-viewer';
 import './lesson-records.css';
 
 const istToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
@@ -35,7 +36,11 @@ const lessonApi=body=>post('/api/school-success/lesson-reviews',body);
 const dayApi=body=>post('/api/school-success/day-status',body);
 const hasEvidence=l=>l.activities.length||l.writing.length||(l.remedial||[]).length||(l.portfolio||[]).length;
 const hasReflection=l=>l.reflections.length||(l.writtenReflections||[]).length;
-function Files({title,files}){if(!files?.length)return null;return <div className="wr-files"><span>{title}</span>{files.map(f=><a key={f.url} href={f.url} target="_blank" rel="noopener noreferrer">{f.label}<ArrowUpRight size={13}/></a>)}</div>;}
+// Files open in the in-page viewer (16 December 2026); a middle-click or Ctrl/⌘-click still opens a new tab.
+function Files({title,files}){const viewer=useEvidenceViewer();if(!files?.length)return null;
+ return <div className="wr-files"><span>{title}</span>{files.map((f,i)=><a key={f.url} href={f.url} target="_blank" rel="noopener noreferrer" onClick={e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();viewer.open(files,i,title);}}>{f.label}<ArrowUpRight size={13}/></a>)}{viewer.node}</div>;}
+// The evidence the teacher shared for a lesson, by section, for the hover card.
+const evidenceSections=l=>[['Classroom activities',l.activities],['Student written work',l.writing],['Remedial support',l.remedial],['Student portfolio / assessment',l.portfolio],['After-class reflection',l.reflections]].map(([title,files])=>[title,(files||[]).filter(f=>/^https?:\/\//i.test(f.url||''))]).filter(([,files])=>files.length);
 // Review notes allow 1,500 characters (owner decision, 6 December 2026). A form filled from a pasted reply (School
 // Success team only) marks Execution as a draft: it was judged from the written reflections alone, so the reviewer
 // confirms or changes it after checking the photos, videos and student work, and only then can save.
@@ -233,9 +238,11 @@ const cellLabel=x=>(x.period?periodName(x.period,{short:true})+' ':'')+(x.period
 // Teacher and Subject filters: all teachers = school PDF, one teacher = teacher PDF.
 const pdfDay=day=>new Date(day+'T00:00:00Z').toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'UTC'});
 const fileSafe=s=>String(s||'').normalize('NFKD').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,50)||'School';
-export function SubmissionsPdf({school,teacher,subject,names,from,to,where='period from the filter bar at the top'}){
+// 16 December 2026 (owner report): in the week overview the PDF follows the week shown in the grid, so changing the week
+// changes the PDF; the filter-bar period, when it differs, is offered as a second choice (`also`).
+export function SubmissionsPdf({school,teacher,subject,names,from:shownFrom,to:shownTo,where='period from the filter bar at the top',also=null}){
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),[reviews,setReviews]=useState(true);
- async function make(){
+ async function make(from=shownFrom,to=shownTo){
   setError('');setBusy('Loading lessons');
   try{
    const [{pdfModel,createWeekOverviewPdf,rangeWeeks,MAX_PDF_DAYS},{canvasRaster,loadLessonFont}]=await Promise.all([import('@/lib/school-success/week-overview-pdf'),import('@/lib/school-success/lesson-pdf-assets')]);
@@ -248,11 +255,18 @@ export function SubmissionsPdf({school,teacher,subject,names,from,to,where='peri
    const url=URL.createObjectURL(doc.output('blob')),a=document.createElement('a');a.href=url;a.download=`Lesson_plan_submissions_${fileSafe(teacher||school)}_${from}_${to}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }catch(e){setError(e.message||'The PDF could not be made.');}finally{setBusy('');}
  }
- return <div className="wo-pdf"><button type="button" className="button" disabled={!!busy||!school} onClick={make}><Download size={15}/>{busy?busy+'…':(teacher?'Teacher PDF':'School PDF')+' · '+pdfDay(from)+' – '+pdfDay(to)}</button><label className="wo-pdf-reviews"><input type="checkbox" checked={reviews} onChange={e=>setReviews(e.target.checked)}/> Show review status in the PDF</label><small>{teacher?teacher:'All teachers'}{subject?' · '+subject:''}{where?' · '+where:''}</small>{error&&<p className="alert error" role="alert">{error}</p>}</div>;
+ return <div className="wo-pdf"><button type="button" className="button" disabled={!!busy||!school} onClick={()=>make()}><Download size={15}/>{busy?busy+'…':(teacher?'Teacher PDF':'School PDF')+' · '+pdfDay(shownFrom)+' – '+pdfDay(shownTo)}</button>{also&&<button type="button" className="text-button wo-pdf-also" disabled={!!busy||!school} onClick={()=>make(also.from,also.to)}>Or the filter period · {pdfDay(also.from)} – {pdfDay(also.to)}</button>}<label className="wo-pdf-reviews"><input type="checkbox" checked={reviews} onChange={e=>setReviews(e.target.checked)}/> Show review status in the PDF</label><small>{teacher?teacher:'All teachers'}{subject?' · '+subject:''}{where?' · '+where:''}</small>{error&&<p className="alert error" role="alert">{error}</p>}</div>;
 }
 // Plan peek (owner request, 16 December 2026): on a laptop, resting the pointer on a lesson in the week overview shows
 // the teacher's whole plan in a card beside it, without opening anything. The plan comes from the same week read as
 // the day-wise review, loaded once per teacher and week and kept until the grid reloads. Clicking still opens the review.
+function PeekEvidence({lesson,onView}){
+ const sections=evidenceSections(lesson),written=(lesson.writtenReflections||[]).flatMap(r=>['achievement','nextStep'].map(k=>r.answers?.[k]).filter(Boolean));
+ if(!sections.length&&!written.length)return <div className="wo-peek-ev"><b>Classroom evidence</b><p className="hint">No evidence shared for this lesson yet.</p></div>;
+ return <div className="wo-peek-ev"><b>Classroom evidence</b>{sections.map(([title,files])=><div key={title} className="wo-peek-ev-row"><small>{title} · {files.length}</small><div className="wo-peek-ev-files">
+  {files.map((f,i)=>{const kind=kindOf(f);return <button type="button" key={f.url} className={'wo-peek-ev-file'+(kind==='Photo'?' photo':'')} title={f.label} aria-label={'View '+f.label} onClick={()=>onView(files,i,title)}>{kind==='Photo'?<img src={f.url} alt="" loading="lazy"/>:<span>{kind}</span>}</button>;})}
+ </div></div>)}{written.length>0&&<div className="wo-peek-ev-row"><small>Written reflection</small>{written.map((t,i)=><p key={i}>{t}</p>)}</div>}</div>;
+}
 const canHover=()=>typeof window!=='undefined'&&window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 export function peekPosition(rect,card,viewport){
  const gap=10,w=card.width,h=card.height,right=rect.right+gap+w<=viewport.width-8;
@@ -260,20 +274,20 @@ export function peekPosition(rect,card,viewport){
  const top=Math.min(Math.max(8,rect.top),Math.max(8,viewport.height-h-8));
  return {left,top};
 }
-function PlanPeek({peek,lesson,error,onEnter,onLeave}){
+function PlanPeek({peek,lesson,error,onEnter,onLeave,onView}){
  const ref=useRef(null),[pos,setPos]=useState(null);
  useEffect(()=>{const el=ref.current;if(!el)return;const r=el.getBoundingClientRect();setPos(peekPosition(peek.rect,{width:r.width,height:r.height},{width:window.innerWidth,height:window.innerHeight}));},[peek.recordId,Boolean(lesson),error]);
  const x=peek.cell,sub=x.periodType==='substitute';
  return <div ref={ref} className="wo-peek" role="tooltip" id="wo-peek" style={pos?{left:pos.left,top:pos.top}:{left:-9999,top:0}} onMouseEnter={onEnter} onMouseLeave={onLeave}>
   <div className="wo-peek-head"><b>{peek.teacher}</b><small>{[x.period?periodName(x.period):'',longDay(x.day),peek.subject,typeName[x.periodType]].filter(Boolean).join(' · ')}</small></div>
   {x.topic&&<h4>{x.topic}</h4>}
-  {lesson?<div className="wo-peek-plan">{lesson.plan.fields.map(f=><div key={f.key}><b>{f.label}</b><p>{f.text}</p></div>)}{lesson.plan.notes&&<div><b>Notes</b><p>{lesson.plan.notes}</p></div>}{!lesson.plan.fields.length&&!lesson.plan.notes&&<p className="hint">No written plan.</p>}</div>
+  {lesson?<div className="wo-peek-plan">{lesson.plan.fields.map(f=><div key={f.key}><b>{f.label}</b><p>{f.text}</p></div>)}{lesson.plan.notes&&<div><b>Notes</b><p>{lesson.plan.notes}</p></div>}{!lesson.plan.fields.length&&!lesson.plan.notes&&<p className="hint">No written plan.</p>}<PeekEvidence lesson={lesson} onView={onView}/></div>
    :error?<p className="hint">The plan could not be opened here. Click the lesson to open it.</p>:<p className="hint" role="status">Opening the plan…</p>}
-  <p className="wo-peek-foot">{[x.submittedAt?'Submitted '+formatStamp(x.submittedAt)+(x.timing&&!sub?' · '+timingLabel(x):''):'',x.edited?'Edited later by the teacher':'',sub?'Substitute class · not for review':x.reviewed?(x.weekly?'Reviewed in the weekly review':'Reviewed'):'Not reviewed yet'].filter(Boolean).join(' · ')}<br/><span>Click to open the review</span></p>
+  <p className="wo-peek-foot">{[x.submittedAt?'Submitted '+formatStamp(x.submittedAt)+(x.timing&&!sub?' · '+timingLabel(x):''):'',x.edited?'Edited later by the teacher':'',sub?'Substitute class · not for review':x.reviewed?(x.weekly?'Reviewed in the weekly review':'Reviewed'):'Not reviewed yet'].filter(Boolean).join(' · ')}<br/><span>Click the lesson to open the review · click a file to view it here</span></p>
  </div>;
 }
 function usePlanPeek(school,week,reloadKey){
- const cache=useRef(new Map()),timer=useRef(null),[peek,setPeek]=useState(null),[,tick]=useState(0);
+ const cache=useRef(new Map()),timer=useRef(null),[peek,setPeek]=useState(null),[,tick]=useState(0),viewer=useEvidenceViewer();
  useEffect(()=>{cache.current=new Map();setPeek(null);},[school,week,reloadKey]);
  useEffect(()=>()=>clearTimeout(timer.current),[]);
  const load=teacher=>{const key=teacher+'|'+week;if(cache.current.has(key))return;cache.current.set(key,{loading:true});
@@ -284,8 +298,8 @@ function usePlanPeek(school,week,reloadKey){
  const hide=()=>{clearTimeout(timer.current);timer.current=setTimeout(()=>setPeek(null),160);};
  const keep=()=>clearTimeout(timer.current);
  const entry=peek&&cache.current.get(peek.teacher+'|'+week);
- const card=peek&&<PlanPeek peek={peek} lesson={entry?.lessons?.get(peek.recordId)} error={Boolean(entry?.error||(entry?.lessons&&!entry.lessons.has(peek.recordId)))} onEnter={keep} onLeave={hide}/>;
- return {show,hide,close:()=>{clearTimeout(timer.current);setPeek(null);},card};
+ const card=peek&&<PlanPeek peek={peek} lesson={entry?.lessons?.get(peek.recordId)} error={Boolean(entry?.error||(entry?.lessons&&!entry.lessons.has(peek.recordId)))} onEnter={keep} onLeave={hide} onView={(files,i,title)=>{clearTimeout(timer.current);setPeek(null);viewer.open(files,i,title);}}/>;
+ return {show:(...a)=>{if(!viewer.isOpen)show(...a);},hide,close:()=>{clearTimeout(timer.current);setPeek(null);},card:<>{card}{viewer.node}</>};
 }
 
 function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,to,active}){
@@ -322,7 +336,7 @@ function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,
   <div className="ta-filters wr-weeks">{[[lastWeek,'Last week'],[thisWeek,'This week']].map(([w,l])=><button key={l} type="button" className={'ta-chip'+(range.from===w?' on':'')} onClick={()=>set({week:w})}>{l}</button>)}<button type="button" className="ta-chip" onClick={()=>set({week:addDays(range.from,-7)})}><ChevronLeft size={13}/>Earlier</button><button type="button" className="ta-chip" onClick={()=>set({week:addDays(range.from,7)})}>Later<ChevronRight size={13}/></button></div>
   {error&&<p className="alert error" role="alert">{error}</p>}
   {!sel.school?<p className="hint">Choose a school.</p>:loading&&!view?<p role="status">Opening the week…</p>:view&&<>
-   <SubmissionsPdf school={sel.school} teacher={who} subject={subject} names={names} from={from||range.from} to={to||range.to} where={from?undefined:'the week shown'}/>
+   <SubmissionsPdf school={sel.school} teacher={who} subject={subject} names={names} from={range.from} to={range.to} where="the week shown" also={from&&to&&(from!==range.from||to!==range.to)?{from,to}:null}/>
    <Stats items={[[lessons.length,'Lessons planned this week'+(substitutes?' (+'+substitutes+' substitute)':'')],[count('ahead'),'Planned ahead'],[count('same'),'Planned the same day'],[count('late'),'Written after the lesson'],...(remedial?[[remedial,'Remedial classes']]:[]),[lessons.filter(x=>x.reviewed).length+' of '+lessons.length,'Lessons reviewed']]}/>
    <div className="table-scroll"><table className="wo-grid"><thead><tr><th>Class · subject</th>{days.map(d=><th key={d}>{weekday(d)}</th>)}<th>This week</th><th>Weekly review</th></tr></thead><tbody>
     {rows.map(r=>{const gs=planned.get(r.name)||[];return <Fragment key={r.name}>

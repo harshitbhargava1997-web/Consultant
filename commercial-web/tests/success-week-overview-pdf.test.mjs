@@ -49,10 +49,11 @@ test('the PDF is made, with topics, and without raster in node', () => {
  const t=createWeekOverviewPdf(pdfModel({...base,teacher:'Asha Verma'}));assert.ok(t.getNumberOfPages()>=1);
 });
 
-test('the button sits on the Week overview and the portal passes the filter-bar range', () => {
+test('the Week overview PDF follows the week shown; the filter-bar range is a second choice', () => {
  const ui=readFileSync(new URL('../app/school-success/ui/review-screens.jsx',import.meta.url),'utf8');
- assert.match(ui,/export function SubmissionsPdf\(\{school,teacher,subject,names,from,to,where=/);
- assert.match(ui,/<SubmissionsPdf school=\{sel\.school\} teacher=\{who\} subject=\{subject\} names=\{names\} from=\{from\|\|range\.from\} to=\{to\|\|range\.to\} where=\{from\?undefined:'the week shown'\}\/>/);
+ assert.match(ui,/export function SubmissionsPdf\(\{school,teacher,subject,names,from:shownFrom,to:shownTo,where=/);
+ assert.match(ui,/<SubmissionsPdf school=\{sel\.school\} teacher=\{who\} subject=\{subject\} names=\{names\} from=\{range\.from\} to=\{range\.to\} where="the week shown" also=\{from&&to&&\(from!==range\.from\|\|to!==range\.to\)\?\{from,to\}:null\}\/>/);
+ assert.match(ui,/onClick=\{\(\)=>make\(also\.from,also\.to\)\}/);
  assert.match(ui,/MAX_PDF_DAYS\)throw Error/);assert.match(ui,/action:'overview',school,week:w\.week/);
  const portal=readFileSync(new URL('../app/school-success/ui/portal.jsx',import.meta.url),'utf8');
  assert.match(portal,/<ReviewScreens key=\{school \+ from \+ to\} sidePanel data=\{shown\} school=\{school\} from=\{from\} to=\{to\}/);
