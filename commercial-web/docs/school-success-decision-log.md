@@ -515,3 +515,12 @@ Standing rules the owner set at the start (still in force): branch from `commerc
   - The "← Vision" link stays in the menu.
   - A teacher (non-staff) still sees only the Teacher portal.
 - **Next (not in this change):** choose the school once in the top bar, show dates only where they are used, and a view-only "See as principal" (a permission change: needs owner approval first).
+
+## 16 December: Week overview shows the whole plan on hover, and opens reviews beside the grid for the team too
+- **Owner request:** on **Lesson reviews › Week overview**, see the teacher's complete lesson plan just by resting the pointer on a lesson, and open the review beside the grid (as principals already can) instead of moving to the Day-wise or Weekly screen.
+- **Built:**
+  - **Plan on hover (laptops and mice):** resting on a lesson for a moment shows a card beside it. The card has the teacher, period, day, class and subject, the topic, every heading of the plan with its text (learning outcome, I do, we do, you do, check learning, notes), when it was submitted (ahead, same day or late), and whether it is reviewed. The card stays on screen near the edges and can be scrolled for a long plan. It replaces the old one-line tooltip. Phones and tablets have no hover, so a tap opens the review as before.
+  - The plan comes from the same read as the Day-wise review, loaded once per teacher and week and refreshed after a save. No new data or permission.
+  - **Side panel for the School Success team (Super Admin and consultants):** clicking a lesson opens that teacher's Day-wise review in a panel on the right, and **Awaiting weekly review** opens that subject's Weekly review there. It closes with ✕ or Esc, the grid stays and reloads after a save, and from 1400 px wide the page makes room so the grid stays visible. This is the same panel principals have had since 14 December.
+  - Principals and coordinators get the hover card too.
+- **Not changed:** the review forms, saving, permissions and data. The Day-wise and Weekly tabs still work as full screens.

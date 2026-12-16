@@ -145,7 +145,7 @@ test('Lessons: a lesson or a weekly review opens beside the week grid, which ref
  const rs=readFileSync(new URL('../app/school-success/ui/review-screens.jsx',import.meta.url),'utf8');
  const css=readFileSync(new URL('../app/school-success/ui/lesson-records.css',import.meta.url),'utf8');
  assert.match(src,/<ReviewScreens key=\{tab\+focus\.n\} compact sidePanel /,'school leaders get the side panel');
- assert.match(rs,/sidePanel=false\}\)\{/,'the School Success team pages keep moving to the screen');
+ assert.match(rs,/sidePanel=false\}\)\{/,'off unless a page asks for it');
  assert.match(rs,/if\(sidePanel\)return openSide\('weekly',\{teacher,group,week:sel\.week\}\);/);
  assert.match(rs,/if\(sidePanel\)return openSide\('day',change\);/);
  assert.match(rs,/onSaved:m=>\{setSideNotice\(m\);setGridTick\(n=>n\+1\);onSaved\?\.\(m\);\}/,'a save keeps the panel open and reloads the grid');
@@ -153,7 +153,7 @@ test('Lessons: a lesson or a weekly review opens beside the week grid, which ref
  assert.match(rs,/if\(e\.key==='Escape'\)setSide\(null\)/);
  assert.match(css,/\.success-app \.rs-panel\{position:fixed;inset:0;z-index:45/,'full screen on a phone');
  assert.match(css,/@media\(min-width:1024px\)\{\n \.success-app \.rs-panel\{inset:0 0 0 auto;width:clamp\(420px,40vw,600px\)/,'a right-hand panel on a laptop');
- assert.match(css,/@media\(min-width:1400px\)\{\n \.success-app main\.teacher-app-shell:has\(\.rs-panel\)\{padding-right:clamp\(420px,40vw,600px\)\}/,'wide screens keep the grid beside it');
+ assert.match(css,/@media\(min-width:1400px\)\{\n \.success-app main\.teacher-app-shell:has\(\.rs-panel\),\.success-app \.shell>main:has\(\.rs-panel\)\{padding-right:clamp\(420px,40vw,600px\)\}/,'wide screens keep the grid beside it');
 });
 
 test('laptop menu shrinks to an icon strip and remembers it; phones keep the bottom tabs (14 December 2026)',()=>{
