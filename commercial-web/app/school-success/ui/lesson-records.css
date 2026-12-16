@@ -239,5 +239,16 @@
  .success-app .rs-panel-body{padding:18px 20px 32px}
 }
 @media(min-width:1400px){
- .success-app main.teacher-app-shell:has(.rs-panel){padding-right:clamp(420px,40vw,600px)}
+ .success-app main.teacher-app-shell:has(.rs-panel),.success-app .shell>main:has(.rs-panel){padding-right:clamp(420px,40vw,600px)}
 }
+/* Plan peek (owner request, 16 December 2026): resting the pointer on a lesson in the week overview shows the whole
+   plan in a card beside it (laptops and mice only; a tap still opens the review). */
+.success-app .wo-peek{position:fixed;z-index:60;width:min(380px,calc(100vw - 16px));max-height:min(70vh,560px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px #1f3a2f2e;padding:14px 16px;font-size:13px;line-height:1.45;color:var(--ink);text-align:left;white-space:normal}
+.success-app .wo-peek-head{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.success-app .wo-peek-head small{color:var(--muted);font-size:12px}
+.success-app .wo-peek h4{font-size:14px;margin:4px 0 8px}
+.success-app .wo-peek-plan>div{padding:6px 0;border-top:1px solid var(--line)}
+.success-app .wo-peek-plan b{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--green)}
+.success-app .wo-peek-plan p{margin:2px 0 0;white-space:pre-line;color:var(--ink);line-height:1.5}
+.success-app .wo-peek-foot{line-height:1.5;margin:10px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.success-app .wo-peek-foot span{color:var(--green);font-weight:600}

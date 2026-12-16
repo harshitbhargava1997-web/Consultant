@@ -250,8 +250,46 @@ export function SubmissionsPdf({school,teacher,subject,names,from,to,where='peri
  }
  return <div className="wo-pdf"><button type="button" className="button" disabled={!!busy||!school} onClick={make}><Download size={15}/>{busy?busy+'…':(teacher?'Teacher PDF':'School PDF')+' · '+pdfDay(from)+' – '+pdfDay(to)}</button><label className="wo-pdf-reviews"><input type="checkbox" checked={reviews} onChange={e=>setReviews(e.target.checked)}/> Show review status in the PDF</label><small>{teacher?teacher:'All teachers'}{subject?' · '+subject:''}{where?' · '+where:''}</small>{error&&<p className="alert error" role="alert">{error}</p>}</div>;
 }
+// Plan peek (owner request, 16 December 2026): on a laptop, resting the pointer on a lesson in the week overview shows
+// the teacher's whole plan in a card beside it, without opening anything. The plan comes from the same week read as
+// the day-wise review, loaded once per teacher and week and kept until the grid reloads. Clicking still opens the review.
+const canHover=()=>typeof window!=='undefined'&&window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+export function peekPosition(rect,card,viewport){
+ const gap=10,w=card.width,h=card.height,right=rect.right+gap+w<=viewport.width-8;
+ const left=right?rect.right+gap:Math.max(8,rect.left-gap-w);
+ const top=Math.min(Math.max(8,rect.top),Math.max(8,viewport.height-h-8));
+ return {left,top};
+}
+function PlanPeek({peek,lesson,error,onEnter,onLeave}){
+ const ref=useRef(null),[pos,setPos]=useState(null);
+ useEffect(()=>{const el=ref.current;if(!el)return;const r=el.getBoundingClientRect();setPos(peekPosition(peek.rect,{width:r.width,height:r.height},{width:window.innerWidth,height:window.innerHeight}));},[peek.recordId,Boolean(lesson),error]);
+ const x=peek.cell,sub=x.periodType==='substitute';
+ return <div ref={ref} className="wo-peek" role="tooltip" id="wo-peek" style={pos?{left:pos.left,top:pos.top}:{left:-9999,top:0}} onMouseEnter={onEnter} onMouseLeave={onLeave}>
+  <div className="wo-peek-head"><b>{peek.teacher}</b><small>{[x.period?periodName(x.period):'',longDay(x.day),peek.subject,typeName[x.periodType]].filter(Boolean).join(' · ')}</small></div>
+  {x.topic&&<h4>{x.topic}</h4>}
+  {lesson?<div className="wo-peek-plan">{lesson.plan.fields.map(f=><div key={f.key}><b>{f.label}</b><p>{f.text}</p></div>)}{lesson.plan.notes&&<div><b>Notes</b><p>{lesson.plan.notes}</p></div>}{!lesson.plan.fields.length&&!lesson.plan.notes&&<p className="hint">No written plan.</p>}</div>
+   :error?<p className="hint">The plan could not be opened here. Click the lesson to open it.</p>:<p className="hint" role="status">Opening the plan…</p>}
+  <p className="wo-peek-foot">{[x.submittedAt?'Submitted '+formatStamp(x.submittedAt)+(x.timing&&!sub?' · '+timingLabel(x):''):'',x.edited?'Edited later by the teacher':'',sub?'Substitute class · not for review':x.reviewed?(x.weekly?'Reviewed in the weekly review':'Reviewed'):'Not reviewed yet'].filter(Boolean).join(' · ')}<br/><span>Click to open the review</span></p>
+ </div>;
+}
+function usePlanPeek(school,week,reloadKey){
+ const cache=useRef(new Map()),timer=useRef(null),[peek,setPeek]=useState(null),[,tick]=useState(0);
+ useEffect(()=>{cache.current=new Map();setPeek(null);},[school,week,reloadKey]);
+ useEffect(()=>()=>clearTimeout(timer.current),[]);
+ const load=teacher=>{const key=teacher+'|'+week;if(cache.current.has(key))return;cache.current.set(key,{loading:true});
+  weeklyApi({action:'week',school,teacher,week}).then(d=>{cache.current.set(key,{lessons:new Map((d.groups||[]).flatMap(g=>g.lessons).map(l=>[String(l.recordId),l]))});})
+   .catch(()=>cache.current.set(key,{error:true})).finally(()=>tick(n=>n+1));};
+ const show=(e,teacher,cell,subject)=>{if(!canHover())return;const rect=e.currentTarget.getBoundingClientRect();clearTimeout(timer.current);
+  timer.current=setTimeout(()=>{load(teacher);setPeek({teacher,cell,subject,recordId:String(cell.recordId),rect});},peek?60:280);};
+ const hide=()=>{clearTimeout(timer.current);timer.current=setTimeout(()=>setPeek(null),160);};
+ const keep=()=>clearTimeout(timer.current);
+ const entry=peek&&cache.current.get(peek.teacher+'|'+week);
+ const card=peek&&<PlanPeek peek={peek} lesson={entry?.lessons?.get(peek.recordId)} error={Boolean(entry?.error||(entry?.lessons&&!entry.lessons.has(peek.recordId)))} onEnter={keep} onLeave={hide}/>;
+ return {show,hide,close:()=>{clearTimeout(timer.current);setPeek(null);},card};
+}
+
 function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,to,active}){
- const range=weekRange(sel.week),[view,setView]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[subject,setSubject]=useState(''),[show,setShow]=useState('all'),[who,setWho]=useState('');
+ const range=weekRange(sel.week),peekCard=usePlanPeek(sel.school,weekRange(sel.week).from,reloadKey),[view,setView]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[subject,setSubject]=useState(''),[show,setShow]=useState('all'),[who,setWho]=useState('');
  useEffect(()=>{setWho('');},[sel.school]);
  useEffect(()=>{if(!sel.school){setView(null);return;}let live=true;setLoading(true);setError('');
   weeklyApi({action:'overview',school:sel.school,week:range.from}).then(d=>{if(live)setView(d);}).catch(e=>{if(live){setError(e.message);setView(null);}}).finally(()=>{if(live)setLoading(false);});return ()=>{live=false;};},[sel.school,range.from,reloadKey]);
@@ -294,7 +332,8 @@ function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,
        onClick={()=>{setDayNotice('');setDayEdit({teacher:r.name,date:d,saved:s||null});}}>{s?<>{shortLabel(s)}{s.changedByLeader&&<em>✎</em>}</>:<span aria-label="Present">·</span>}</button></td>;})}<td colSpan={2}/></tr>
      {!r.groups.length?<tr><td colSpan={days.length+3} className="wo-none">{gs.length?'No plans for this subject':'No lesson plans for this week'}</td></tr>
      :r.groups.map(g=>{const all=g.lessons||[],ls=all.filter(x=>x.periodType!=='substitute'),n=ls.length;return <tr key={g.key}><td className="wo-cs">{subjectOf(g)}</td>
-      {days.map(d=>{const here=all.filter(x=>x.day===d);return <td key={d}>{here.length?here.map(x=>{const sub=x.periodType==='substitute';return <button type="button" key={x.recordId} className={'wo-pl '+(sub?'sub':(x.timing||'none'))+(x.periodType==='remedial'?' rem':'')+(active?.kind==='day'&&active.teacher===r.name&&active.date===d?' wo-active':'')} aria-current={active?.kind==='day'&&active.teacher===r.name&&active.date===d?'true':undefined} title={[(x.period?periodName(x.period):'')+' · '+weekday(x.day)+(typeName[x.periodType]?' · '+typeName[x.periodType]:''),x.topic,x.submittedAt?'Plan submitted '+formatStamp(x.submittedAt)+(x.timing&&!sub?' · '+timingLabel(x):''):'',x.edited?'Edited later by the teacher':'',sub?'Substitute class · not for review':x.reviewed?(x.weekly?'Reviewed in the weekly review':'Reviewed'):'Not reviewed yet — click to review'].filter(Boolean).join('\n')} onClick={()=>openDay(r.name,d)}><b>{cellLabel(x)}{x.edited&&<em className="wo-ed" aria-label="edited">✎</em>}</b><small className={x.reviewed&&!sub?'ok':''}>{sub?'not for review':x.reviewed?(x.weekly?'● Weekly':'● Reviewed'):'○ Awaiting'}</small></button>;}):<span className="wo-dot">·</span>}</td>;})}
+      {days.map(d=>{const here=all.filter(x=>x.day===d);return <td key={d}>{here.length?here.map(x=>{const sub=x.periodType==='substitute';return <button type="button" key={x.recordId} className={'wo-pl '+(sub?'sub':(x.timing||'none'))+(x.periodType==='remedial'?' rem':'')+(active?.kind==='day'&&active.teacher===r.name&&active.date===d?' wo-active':'')} aria-current={active?.kind==='day'&&active.teacher===r.name&&active.date===d?'true':undefined} aria-label={[(x.period?periodName(x.period):'')+' · '+weekday(x.day)+(typeName[x.periodType]?' · '+typeName[x.periodType]:''),x.topic,x.submittedAt?'Plan submitted '+formatStamp(x.submittedAt)+(x.timing&&!sub?' · '+timingLabel(x):''):'',x.edited?'Edited later by the teacher':'',sub?'Substitute class · not for review':x.reviewed?(x.weekly?'Reviewed in the weekly review':'Reviewed'):'Not reviewed yet'].filter(Boolean).join(' · ')} aria-describedby={peekCard.card?'wo-peek':undefined}
+       onMouseEnter={e=>peekCard.show(e,r.name,x,subjectOf(g))} onMouseLeave={peekCard.hide} onFocus={e=>peekCard.show(e,r.name,x,subjectOf(g))} onBlur={peekCard.hide} onClick={()=>{peekCard.close();openDay(r.name,d);}}><b>{cellLabel(x)}{x.edited&&<em className="wo-ed" aria-label="edited">✎</em>}</b><small className={x.reviewed&&!sub?'ok':''}>{sub?'not for review':x.reviewed?(x.weekly?'● Weekly':'● Reviewed'):'○ Awaiting'}</small></button>;}):<span className="wo-dot">·</span>}</td>;})}
       <td className="wo-sum">{n?<>{ls.filter(x=>x.timing==='ahead').length} of {n} ahead<br/>{ls.filter(x=>x.reviewed).length} of {n} reviewed</>:null}{all.length>n?<>{n?<br/>:null}{all.length-n} substitute</>:null}</td>
       <td>{n?<button type="button" className={'wo-wk '+(g.weeklyReviewed?'ok':'wait')+(active?.kind==='weekly'&&active.teacher===r.name&&active.group===g.key?' wo-active':'')} aria-current={active?.kind==='weekly'&&active.teacher===r.name&&active.group===g.key?'true':undefined} onClick={()=>openWeekly(r.name,g.key)}>{g.weeklyReviewed?'Weekly review done':'Awaiting weekly review'}</button>:<span className="wo-dot">—</span>}</td></tr>;})}
     </Fragment>;})}
@@ -310,6 +349,7 @@ function WeekOverview({sel,set,schools,roster,reloadKey,openWeekly,openDay,from,
    <DayStatus leader teacherName={dayEdit.teacher} date={dayEdit.date} saved={dayEdit.saved} api={body=>dayApi({...body,school:sel.school,teacher:dayEdit.teacher})}
     onSaved={s=>{setDayEdit(null);setDayTick(n=>n+1);setDayNotice(dayEdit.teacher+' · '+longDay(dayEdit.date)+': '+(s?statusLabel(s):'Present')+'. The teacher will see the change.');}}/>
   </section></div>}
+  {peekCard.card}
  </>;
 }
 

@@ -55,7 +55,7 @@ test('the button sits on the Week overview and the portal passes the filter-bar 
  assert.match(ui,/<SubmissionsPdf school=\{sel\.school\} teacher=\{who\} subject=\{subject\} names=\{names\} from=\{from\|\|range\.from\} to=\{to\|\|range\.to\} where=\{from\?undefined:'the week shown'\}\/>/);
  assert.match(ui,/MAX_PDF_DAYS\)throw Error/);assert.match(ui,/action:'overview',school,week:w\.week/);
  const portal=readFileSync(new URL('../app/school-success/ui/portal.jsx',import.meta.url),'utf8');
- assert.match(portal,/<ReviewScreens key=\{school \+ from \+ to\} data=\{shown\} school=\{school\} from=\{from\} to=\{to\}/);
+ assert.match(portal,/<ReviewScreens key=\{school \+ from \+ to\} sidePanel data=\{shown\} school=\{school\} from=\{from\} to=\{to\}/);
 });
 
 test('review status can be left out of the PDF (on by default)', () => {
