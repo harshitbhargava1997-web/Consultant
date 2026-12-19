@@ -28,3 +28,8 @@ Spreadsheets: `ipa` and `status` are two more columns at the end of a Reading Bo
 ## Next
 - **PR 2:** Teach mode and plans follow the framework's 11 parts and show the IPA (`/æ/`, not `/a/`).
 - Open from the owner's PDF: "gel" for G (starts with /dʒ/) and "keg" for K: replace with goat and kite?
+
+## Simple mode and Print book (4 December 2026, awaiting release)
+- Reading books open in **Simple mode**: one letter as six steps (Experience · Story · Sound and action · Picture words · Rhyme · Find and Read), each tagged **Print + App** or **App only**, with a live preview of the printed page and the app screen. The old editor stays under **Advanced**.
+- **Print book** opens the whole book in the owner's PDF design (cover, then a Learn page and a Find and Read page per letter) ready to print or save as PDF. Print shows /a/ for parents; the IPA stays in teacher notes. Code: `lib/school-success/library-print.js`, `app/school-success/ui/library-simple.jsx`.
+- Pictures: realistic and age appropriate (owner, 4 December); uploaded only after the owner approves them.

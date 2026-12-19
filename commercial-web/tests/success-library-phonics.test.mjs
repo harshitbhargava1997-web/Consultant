@@ -18,7 +18,7 @@ const save=(rows,{previous=null,layout=PHON}={})=>applyLibraryChange(index(),{ac
 test('the Experiential phonics pages: added once, before Learn, nothing removed', () => {
  const {layout,added}=addPhonicsLayout(null);
  assert.deepEqual(layout.pages.map(p=>p.id),['p_experience','learn','find','p_master'],'Experience comes before Learn (ELPS)');
- assert.equal(added.length,8);
+ assert.equal(added.length,9);
  assert.deepEqual(layout.pages.find(p=>p.id==='learn').blocks.map(b=>b.id),['letter','action','words','rhyme_moves']);
  assert.ok(layout.pages.find(p=>p.id==='p_master').blocks.every(b=>b.admin&&b.teacher&&!b.required),'the Phoneme master page is Super Admin only');
  assert.equal(addPhonicsLayout(layout).added.length,0,'adding again changes nothing');
